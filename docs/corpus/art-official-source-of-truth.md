@@ -838,7 +838,9 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 - **Redirects** (source `manual`): `/{sister}` and `/{sister}/vision` → canonical. Artwork `[slug]` + vision pages call `maybePermanentRedirect` on miss (middleware still sessions/throughlines/bio only — avoids per-artwork resolve tax).
 - Berlin Wall image still missing — defer.
 
-**Schema propagated (2026-12-10):** Payload fields + `beforeChange` max-vN→`primaryImage` sync; live tables `rmk_vers` / `rmk_own` via `addRemakeVersionsSchema.ts`. **Still not done:** record UI (thumbs + Layer0 magnify), corpus projection of remakeVersions.
+**Schema propagated (2026-12-10):** Payload fields + `beforeChange` max-vN→`primaryImage` sync; live tables `rmk_vers` / `rmk_own` via `addRemakeVersionsSchema.ts`.
+
+**Record UI (2026-12-10):** `RemakeVersionsRail` in the record column — non-current remakes as thumbs; click opens Layer0 `MagnifyOverlay` with that version’s caption (year / medium / catalogue / size) and prev/next across remakeVersions. Hero Layer0 stays on max vN. **Still not done:** corpus projection of remakeVersions.
 
 ---
 

@@ -1651,3 +1651,111 @@
   }
 }
 
+/* Remake versions rail (record column) */
+.artwork-page__remakes {
+  margin: 1rem 0 1.25rem;
+  padding: 0.85rem 1rem 1rem;
+  background: #efeee9;
+}
+
+.artwork-page__remakes-heading {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted, #666);
+}
+
+.artwork-page__remakes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.artwork-page__remake-thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.artwork-page__remake-thumb:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.artwork-page__remake-thumb-image {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background: #ddd;
+}
+
+.artwork-page__remake-thumb-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted, #666);
+}
+
+.artwork-page__remake-thumb-id {
+  font-weight: 600;
+  color: var(--text, #111);
+}
+
+.artwork-page__remake-magnify-caption {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 1002; /* above MagnifyOverlay (1000/1001) */
+  max-width: min(28rem, calc(100vw - 2rem));
+  padding: 0.75rem 0.9rem;
+  background: rgba(255, 255, 255, 0.92);
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  pointer-events: auto;
+}
+
+.artwork-page__remake-magnify-title {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.artwork-page__remake-magnify-line {
+  margin: 0;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted, #555);
+}
+
+.artwork-page__remake-magnify-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 12px;
+}
+
+.artwork-page__remake-magnify-nav button {
+  padding: 0.2rem 0.45rem;
+  border: 0.5px solid rgba(0, 0, 0, 0.2);
+  background: #fff;
+  cursor: pointer;
+}

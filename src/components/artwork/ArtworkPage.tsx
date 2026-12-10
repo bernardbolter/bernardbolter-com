@@ -10,6 +10,7 @@ import Layer1ObjectRecord from '@/components/artwork/Layer1ObjectRecord'
 import Layer2StatusAndProvenance from '@/components/artwork/Layer2StatusAndProvenance'
 import Layer3ArtistAccount from '@/components/artwork/Layer3ArtistAccount'
 import Layer4History from '@/components/artwork/Layer4History'
+import RemakeVersionsRail from '@/components/artwork/RemakeVersionsRail'
 import SeriesCard from '@/components/artwork/SeriesCard'
 import CorpusBackLink from '@/components/corpus/CorpusBackLink'
 import CorpusMachineLinks from '@/components/corpus/CorpusMachineLinks'
@@ -28,8 +29,10 @@ import {
   buildLayer0VideoHeroProps,
 } from '@/lib/artwork/layer0HeroProps'
 import { artworkShowsProseColumn } from '@/lib/artwork/layer3Prose'
+import { buildRemakeVersionDisplayItems } from '@/lib/artwork/remakeVersionsDisplay'
 import { visionAnalysesNewestFirst } from '@/lib/artwork/visionPage'
 import { resolveSeriesSlug } from '@/helpers/artworkCatalog'
+import { seriesColorBlurDataURLs } from '@/helpers/blurURLs'
 import { getSeriesColor } from '@/helpers/seriesColor'
 import { messagesForPublicTranscript } from '@/lib/corpus/sessionTranscript'
 import { getArtworkPageSessions } from '@/lib/payload/artworkPageSessions'
@@ -78,11 +81,21 @@ export default async function ArtworkPage({ artwork, artist }: ArtworkPageProps)
       hasReciprocalLinks: false,
     }) || hasTranscript
 
-  const seriesColor = getSeriesColor(resolveSeriesSlug(artwork) ?? 'default')
+  const seriesSlug = resolveSeriesSlug(artwork) ?? 'default'
+  const seriesColor = getSeriesColor(seriesSlug)
+  const remakeVersions = buildRemakeVersionDisplayItems(artwork)
 
   const recordColumn = (
     <>
       <Layer1ObjectRecord artwork={artwork} />
+      {remakeVersions.length > 0 ? (
+        <RemakeVersionsRail
+          versions={remakeVersions}
+          artworkTitle={artwork.title?.trim() || 'Artwork'}
+          seriesColor={seriesColor}
+          blurDataURL={seriesColorBlurDataURLs[seriesSlug] ?? seriesColorBlurDataURLs.default}
+        />
+      ) : null}
       <Layer2StatusAndProvenance
         artwork={artwork}
         artist={artist}
