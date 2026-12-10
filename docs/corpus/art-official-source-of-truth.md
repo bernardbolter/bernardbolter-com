@@ -831,9 +831,14 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 - Record UI: non-current versions as thumbnails in the record column; click opens Layer0-style magnify + nav with **that version’s** metadata (not the hero’s).
 - First catalogue entry needs no `-v1` in the slug; when a remake appears, add `v2` (etc.) on the same record and promote by vN ordering.
 
-**Merge candidates (not yet executed):** Powell (`-v1`, `-v2` → `powell-street-1895`); Lombard (`-v2` → `lombard-street-1922`). Berlin Wall image still missing — defer.
+**Merges executed (2026-12-10)** via `npx tsx src/scripts/mergeRemakeVersionRecords.ts --apply`:
+- **Powell** → `powell-street-1895`: v1=`BB-ACH-2014-017` (media #31), v2=`BB-ACH-2014-018` (#31 shared — held until distinct file), v3=`BB-ACH-2018-009` (#300 = primaryImage). Sisters `-v1`/`-v2` → `draft`; catalogueNumbers freed as `…~merged`.
+- **Lombard** → `lombard-street-1922`: v1=`BB-ACH-2014-022` (#33), v2=`BB-ACH-2017-016` (#341 = primaryImage). Sister `-v2` → `draft`.
+- **ArtSpan** `artspan-selections-2017-heron-arts` artworks `[241, 49]` → `[22, 49]`.
+- **Redirects** (source `manual`): `/{sister}` and `/{sister}/vision` → canonical. Artwork `[slug]` + vision pages call `maybePermanentRedirect` on miss (middleware still sessions/throughlines/bio only — avoids per-artwork resolve tax).
+- Berlin Wall image still missing — defer.
 
-**Schema propagated (2026-12-10):** Payload fields + `beforeChange` max-vN→`primaryImage` sync live in code. Live DB tables via `npx tsx src/scripts/addRemakeVersionsSchema.ts` — `rmk_vers` / `rmk_own` (array `dbName` is the full table name, not `artworks_`-prefixed). Verified: sample artwork returns `remakeVersions: []`. Interactive Drizzle push hangs on this DB; use the SQL script. **Still not done:** Powell/Lombard merges + redirects, record UI (thumbs + Layer0 magnify), corpus projection of remakeVersions.
+**Schema propagated (2026-12-10):** Payload fields + `beforeChange` max-vN→`primaryImage` sync; live tables `rmk_vers` / `rmk_own` via `addRemakeVersionsSchema.ts`. **Still not done:** record UI (thumbs + Layer0 magnify), corpus projection of remakeVersions.
 
 ---
 

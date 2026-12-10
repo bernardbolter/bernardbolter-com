@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 
 import VisionPage from '@/components/artwork/VisionPage'
 import CorpusBackLink from '@/components/corpus/CorpusBackLink'
@@ -15,6 +17,7 @@ import { getArtworkForPage } from '@/lib/payload/artworkPage'
 import { fetchArtworkClipEmbeddingRecord } from '@/lib/payload/clipEmbedding'
 import { fetchArtworkDinov2EmbeddingRecord } from '@/lib/payload/dinov2Embedding'
 import { getSimilarArtworksForPage } from '@/lib/payload/similarArtworksPage'
+import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import { ArtworkPageChromeProvider } from '@/providers/ArtworkPageChromeContext'
 
 export const revalidate = 3600
@@ -58,7 +61,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { slug } = await params
   const artwork = await getArtworkForPage(slug)
-  if (!artwork || typeof artwork.id !== 'number') notFound()
+  if (!artwork || typeof artwork.id !== 'number') {
+    const payload = await getPayload({ config })
+    await maybePermanentRedirect(payload, `/${slug}/vision`)
+    notFound()
+  }
 
   const clipRecord = await fetchArtworkClipEmbeddingRecord(artwork.id)
   const dinov2Record = await fetchArtworkDinov2EmbeddingRecord(artwork.id)
