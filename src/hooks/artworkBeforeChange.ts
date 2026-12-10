@@ -12,6 +12,11 @@ import {
 import { isYoutubeVideoUrl } from '@/lib/artwork/artworkGalleryImages'
 import { normalizeDurationToIso8601 } from '@/lib/artwork/durationIso'
 import { normalizeProvenanceConfidenceLayer } from '@/lib/artwork/provenanceConfidence'
+import {
+  parseRemakeLocalId,
+  resolveCurrentRemakeImageId,
+  type RemakeVersionLike,
+} from '@/lib/artwork/remakeVersions'
 
 export { parseDurationToSeconds } from '@/lib/artwork/durationIso'
 
@@ -149,6 +154,35 @@ export const artworkBeforeChange: CollectionBeforeChangeHook = async ({
   }
 
   d.totalRevenue = computeTotalRevenue(d.salesRecord, d.ownershipHistory)
+
+  // Remake versions: current image is always max vN → primaryImage.
+  // Empty array leaves primaryImage alone (single-photo works).
+  if (Object.prototype.hasOwnProperty.call(d, 'remakeVersions')) {
+    const versions = Array.isArray(d.remakeVersions)
+      ? (d.remakeVersions as RemakeVersionLike[])
+      : []
+    if (versions.length > 0) {
+      const seen = new Set<number>()
+      for (const row of versions) {
+        const n = parseRemakeLocalId(row?.localId)
+        if (n == null) {
+          throw new APIError(
+            'Each remakeVersions.localId must be v1, v2, v3… (no zero-pad, no v0).',
+            400,
+          )
+        }
+        if (seen.has(n)) {
+          throw new APIError(`Duplicate remakeVersions.localId v${n}.`, 400)
+        }
+        seen.add(n)
+      }
+      const imageId = resolveCurrentRemakeImageId(versions)
+      if (imageId == null) {
+        throw new APIError('Max remake version (vN) must include an image.', 400)
+      }
+      d.primaryImage = imageId
+    }
+  }
 
   return data
 }

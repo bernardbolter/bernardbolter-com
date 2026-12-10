@@ -1294,7 +1294,7 @@ export interface Event {
 export interface Artwork {
   id: number;
   /**
-   * Canonical high-res image for this work.
+   * Canonical high-res image for this work. When remakeVersions is non-empty, this is set from max vN on save.
    */
   primaryImage?: (number | null) | Media;
   /**
@@ -1309,6 +1309,95 @@ export interface Artwork {
    * Alt text for the poster image.
    */
   posterImageAltText?: string | null;
+  /**
+   * Same physical work remade over time. Use localId v1, v2, v3… Current image is always the highest vN (writes primaryImage). Different paintings stay separate artworks.
+   */
+  remakeVersions?:
+    | {
+        /**
+         * v1, v2, v3… — max vN is current.
+         */
+        localId: string;
+        /**
+         * Year this remake was finished.
+         */
+        yearCompleted?: number | null;
+        /**
+         * Prior catalogue number if this remake once had its own record.
+         */
+        catalogueNumber?: string | null;
+        /**
+         * Photograph of this remake.
+         */
+        image: number | Media;
+        /**
+         * Override only when this remake’s medium differs from the work.
+         */
+        medium?: string | null;
+        /**
+         * Optional; when this remake’s size differs.
+         */
+        widthWhole?: number | null;
+        widthFraction?: string | null;
+        heightWhole?: number | null;
+        heightFraction?: string | null;
+        /**
+         * Where this remake sits (may differ from other versions).
+         */
+        currentLocation?: {
+          category?: ('artists-studio' | 'private-collection' | 'institution' | 'on-loan' | 'unknown') | null;
+          /**
+           * Address or holder detail (private).
+           */
+          locationDetail?: string | null;
+        };
+        /**
+         * Provenance chain for this remake only.
+         */
+        ownershipHistory?:
+          | {
+              eventType: 'acquisition' | 'transfer' | 'consignment';
+              actor?: (number | null) | Person;
+              /**
+               * Internal owner name — never public.
+               */
+              ownerPrivate?: string | null;
+              displayName?: string | null;
+              collectorVisible?: boolean | null;
+              dateAcquired?: string | null;
+              dateRelinquished?: string | null;
+              place?: {
+                city?: string | null;
+                country?: string | null;
+              };
+              /**
+               * Staff-only notes on this event.
+               */
+              notes?: string | null;
+              /**
+               * Optional sale on this transfer.
+               */
+              sale?: {
+                saleDate?: string | null;
+                salePrice?: number | null;
+                /**
+                 * ISO currency code (text — avoids overlong enum names).
+                 */
+                saleCurrency?: string | null;
+                buyerPrivate?: string | null;
+                channel?: string | null;
+                notes?: string | null;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Notes specific to this remake.
+         */
+        notes?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   title: string;
   /**
    * Alternate title — also known as (other language or market).
@@ -3416,6 +3505,78 @@ export interface Artwork {
   createdAt: string;
 }
 /**
+ * Curators, organisers, gallerists, co-exhibitors, collaborators, and other people connected to events or artworks. One record per person — reuse across events rather than creating duplicates.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  name: string;
+  /**
+   * Full legal name if different from display name. Used for JSON-LD.
+   */
+  nameLegal?: string | null;
+  /**
+   * One person can hold multiple roles across different contexts. Select all that apply.
+   */
+  role?:
+    | (
+        | 'curator'
+        | 'gallerist'
+        | 'organiser'
+        | 'artist'
+        | 'collector'
+        | 'critic'
+        | 'collaborator'
+        | 'publisher'
+        | 'educator'
+        | 'institution'
+        | 'other'
+      )[]
+    | null;
+  /**
+   * If role includes "Other", describe it here. Also use for context-specific role clarification.
+   */
+  roleNote?: string | null;
+  /**
+   * Primary website URL.
+   */
+  website?: string | null;
+  /**
+   * Handle only, e.g. @juergenbluemlein — no full URL.
+   */
+  instagram?: string | null;
+  /**
+   * e.g. https://www.wikidata.org/entity/Q12345
+   */
+  wikidataUri?: string | null;
+  /**
+   * Getty ULAN URI — primarily for artists.
+   */
+  ulanUri?: string | null;
+  /**
+   * Any additional authority identifiers not covered above.
+   */
+  externalIdentifiers?:
+    | {
+        type?: ('isni' | 'orcid' | 'viaf' | 'loc' | 'other') | null;
+        value?: string | null;
+        /**
+         * Full URI for this identifier.
+         */
+        uri?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Internal context note — who this person is, how they connect to the practice. Never exposed publicly or in JSON-LD.
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Practice series definitions used by artworks and public series pages.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -3991,78 +4152,6 @@ export interface CapturePreset {
    * Seconds between extracted keyframes (default 10).
    */
   keyframeIntervalSec: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Curators, organisers, gallerists, co-exhibitors, collaborators, and other people connected to events or artworks. One record per person — reuse across events rather than creating duplicates.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people".
- */
-export interface Person {
-  id: number;
-  name: string;
-  /**
-   * Full legal name if different from display name. Used for JSON-LD.
-   */
-  nameLegal?: string | null;
-  /**
-   * One person can hold multiple roles across different contexts. Select all that apply.
-   */
-  role?:
-    | (
-        | 'curator'
-        | 'gallerist'
-        | 'organiser'
-        | 'artist'
-        | 'collector'
-        | 'critic'
-        | 'collaborator'
-        | 'publisher'
-        | 'educator'
-        | 'institution'
-        | 'other'
-      )[]
-    | null;
-  /**
-   * If role includes "Other", describe it here. Also use for context-specific role clarification.
-   */
-  roleNote?: string | null;
-  /**
-   * Primary website URL.
-   */
-  website?: string | null;
-  /**
-   * Handle only, e.g. @juergenbluemlein — no full URL.
-   */
-  instagram?: string | null;
-  /**
-   * e.g. https://www.wikidata.org/entity/Q12345
-   */
-  wikidataUri?: string | null;
-  /**
-   * Getty ULAN URI — primarily for artists.
-   */
-  ulanUri?: string | null;
-  /**
-   * Any additional authority identifiers not covered above.
-   */
-  externalIdentifiers?:
-    | {
-        type?: ('isni' | 'orcid' | 'viaf' | 'loc' | 'other') | null;
-        value?: string | null;
-        /**
-         * Full URI for this identifier.
-         */
-        uri?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Internal context note — who this person is, how they connect to the practice. Never exposed publicly or in JSON-LD.
-   */
-  note?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -6090,6 +6179,56 @@ export interface ArtworksSelect<T extends boolean = true> {
   primaryImageAltText?: T;
   posterImage?: T;
   posterImageAltText?: T;
+  remakeVersions?:
+    | T
+    | {
+        localId?: T;
+        yearCompleted?: T;
+        catalogueNumber?: T;
+        image?: T;
+        medium?: T;
+        widthWhole?: T;
+        widthFraction?: T;
+        heightWhole?: T;
+        heightFraction?: T;
+        currentLocation?:
+          | T
+          | {
+              category?: T;
+              locationDetail?: T;
+            };
+        ownershipHistory?:
+          | T
+          | {
+              eventType?: T;
+              actor?: T;
+              ownerPrivate?: T;
+              displayName?: T;
+              collectorVisible?: T;
+              dateAcquired?: T;
+              dateRelinquished?: T;
+              place?:
+                | T
+                | {
+                    city?: T;
+                    country?: T;
+                  };
+              notes?: T;
+              sale?:
+                | T
+                | {
+                    saleDate?: T;
+                    salePrice?: T;
+                    saleCurrency?: T;
+                    buyerPrivate?: T;
+                    channel?: T;
+                    notes?: T;
+                  };
+              id?: T;
+            };
+        notes?: T;
+        id?: T;
+      };
   title?: T;
   altTitle?: T;
   catalogueNumber?: T;
