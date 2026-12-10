@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -93,6 +94,26 @@ export async function uploadR2Jpeg(objectKey: string, body: Buffer): Promise<voi
       Key: objectKey,
       Body: body,
       ContentType: 'image/jpeg',
+    }),
+  )
+}
+
+/** Server-side copy within the public media bucket. Does not delete the source key. */
+export async function copyR2Object(sourceKey: string, destinationKey: string): Promise<void> {
+  const bucket = getR2Bucket()
+  const from = sourceKey.replace(/^\//, '')
+  const to = destinationKey.replace(/^\//, '')
+  if (!from || !to) {
+    throw new Error('copyR2Object requires non-empty source and destination keys')
+  }
+  if (from === to) return
+
+  await getS3Client().send(
+    new CopyObjectCommand({
+      Bucket: bucket,
+      CopySource: `/${bucket}/${encodeURIComponent(from).replace(/%2F/g, '/')}`,
+      Key: to,
+      MetadataDirective: 'COPY',
     }),
   )
 }
