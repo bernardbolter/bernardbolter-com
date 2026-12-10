@@ -474,4 +474,67 @@ describe('buildArtworkJsonLd', () => {
       ],
     })
   })
+
+  it('projects remakeVersions as schema.org hasPart ordered by localId', () => {
+    const jsonLd = buildArtworkJsonLd(
+      minimalArtwork({
+        remakeVersions: [
+          {
+            localId: 'v2',
+            yearCompleted: 2017,
+            catalogueNumber: 'BB-ACH-2017-016',
+            image: {
+              id: 341,
+              url: 'https://images.bernardbolter.com/lombard-street-1922-v2.jpg',
+              width: 1200,
+              height: 900,
+            } as never,
+          },
+          {
+            localId: 'v1',
+            yearCompleted: 2014,
+            catalogueNumber: 'BB-ACH-2014-022',
+            image: {
+              id: 33,
+              url: 'https://images.bernardbolter.com/lombard-street-1922.jpg',
+              width: 1200,
+              height: 900,
+            } as never,
+          },
+        ],
+      }),
+      null,
+      { baseUrl: 'https://bernardbolter.com' },
+    )
+
+    expect(jsonLd.hasPart).toEqual([
+      {
+        '@type': 'VisualArtwork',
+        alternateName: 'v1',
+        position: 1,
+        dateCreated: '2014',
+        artMedium: 'Acrylic on canvas',
+        image: 'https://images.bernardbolter.com/lombard-street-1922.jpg',
+        identifier: {
+          '@type': 'PropertyValue',
+          propertyID: 'art-official:catalogueNumber',
+          value: 'BB-ACH-2014-022',
+        },
+      },
+      {
+        '@type': 'VisualArtwork',
+        alternateName: 'v2',
+        position: 2,
+        dateCreated: '2017',
+        artMedium: 'Acrylic on canvas',
+        image: 'https://images.bernardbolter.com/lombard-street-1922-v2.jpg',
+        identifier: {
+          '@type': 'PropertyValue',
+          propertyID: 'art-official:catalogueNumber',
+          value: 'BB-ACH-2017-016',
+        },
+      },
+    ])
+  })
+
 })

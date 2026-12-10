@@ -16,6 +16,7 @@ import { isIso8601Duration, normalizeDurationToIso8601 } from '@/lib/artwork/dur
 import { applyArtworkJsonLdExtensions } from '@/lib/jsonld/artworkExtensions'
 import { isVideoArtwork } from '@/lib/jsonld/artworkMention'
 import { artistAsSchemaPerson } from '@/lib/jsonld/artistPerson'
+import { buildArtworkRemakeHasPart } from '@/lib/jsonld/artworkRemakeVersions'
 import {
   artworkHasEmbeddingMetadata,
   resolveEmbeddingMetadataList,
@@ -267,6 +268,9 @@ export function buildArtworkJsonLd(
 
   const imageUrl = mediaUrl(artwork.primaryImage) ?? mediaUrl(artwork.posterImage)
   if (imageUrl) doc.image = imageUrl
+
+  const remakeHasPart = buildArtworkRemakeHasPart(artwork)
+  if (remakeHasPart) doc.hasPart = remakeHasPart
 
   const sameAs = collectArtworkSameAsUris(artwork)
   if (sameAs.length) doc.sameAs = sameAs
