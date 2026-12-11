@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Artist, Artwork, Event } from '@/payload-types'
@@ -44,7 +45,7 @@ export async function getPublishedArtworkBySlug(slug: string): Promise<Artwork |
   })
 }
 
-export async function getPublishedEventBySlug(slug: string): Promise<Event | null> {
+async function fetchPublishedEventBySlug(slug: string): Promise<Event | null> {
   return withDbRetry(async () => {
     const payload = await getPayload({ config })
     const result = await payload.find({
@@ -63,6 +64,20 @@ export async function getPublishedEventBySlug(slug: string): Promise<Event | nul
     })
     return result.docs[0] ?? null
   })
+}
+
+/** Published event page row. Uncached Payload IO → private, no-store on /events/[slug]. */
+export async function getPublishedEventBySlug(slug: string): Promise<Event | null> {
+  const trimmed = slug.trim()
+  if (!trimmed) return null
+  if (process.env.NODE_ENV === 'development') {
+    return fetchPublishedEventBySlug(trimmed)
+  }
+  return unstable_cache(
+    () => fetchPublishedEventBySlug(trimmed),
+    ['event-page', trimmed],
+    { revalidate: 3600, tags: ['events', `event-${trimmed}`] },
+  )()
 }
 
 /** One random published artwork for 404 / discovery surfaces. */

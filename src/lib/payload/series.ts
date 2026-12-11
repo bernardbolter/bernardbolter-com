@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
 
@@ -78,7 +79,16 @@ async function fetchPublishedSeriesMentions(): Promise<SeriesMention[]> {
 
 export type { SeriesMention }
 
+const getCachedPublishedSeriesMentions = unstable_cache(
+  fetchPublishedSeriesMentions,
+  ['series-mentions'],
+  { revalidate: 3600, tags: ['series'] },
+)
+
 /** Published series names/slugs for auto-linking mentions in bio prose. */
 export async function getPublishedSeriesMentions(): Promise<SeriesMention[]> {
-  return withDbUnavailableFallback(fetchPublishedSeriesMentions, [])
+  if (process.env.NODE_ENV === 'development') {
+    return withDbUnavailableFallback(fetchPublishedSeriesMentions, [])
+  }
+  return withDbUnavailableFallback(getCachedPublishedSeriesMentions, [])
 }

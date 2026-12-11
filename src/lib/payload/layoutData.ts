@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { getPayload, type Payload } from 'payload'
 import config from '@payload-config'
@@ -282,9 +283,15 @@ function getDevCatalogueStore(): DevCatalogueStore {
   return globalWithStore[DEV_CATALOGUE_STORE_KEY]
 }
 
+const getCachedLayoutProviderData = unstable_cache(
+  fetchLayoutProviderData,
+  ['layout-provider-data'],
+  { revalidate: 3600, tags: ['artworks', 'artists', 'series'] },
+)
+
 async function fetchLayoutProviderDataCached(): Promise<LayoutProviderData> {
   if (process.env.NODE_ENV !== 'development') {
-    return fetchLayoutProviderData()
+    return getCachedLayoutProviderData()
   }
 
   const store = getDevCatalogueStore()

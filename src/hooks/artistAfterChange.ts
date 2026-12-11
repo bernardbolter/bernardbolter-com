@@ -8,7 +8,8 @@ export const artistAfterChange: CollectionAfterChangeHook = ({ context }) => {
 
   revalidateArchive({
     // artworks: reciprocal throughline/bio hrefs on /{slug} read artist entry slugs
-    tags: ['artists', 'artworks'],
+    // statement/bio: throughline + bio entry page caches
+    tags: ['artists', 'artworks', 'statement', 'bio'],
     paths: ['/', '/bio', '/statement', '/cv', '/contact', '/datenschutz', '/sitemap.xml'],
   })
 }

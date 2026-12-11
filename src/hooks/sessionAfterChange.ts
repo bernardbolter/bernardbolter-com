@@ -116,7 +116,11 @@ export const sessionAfterChange: CollectionAfterChangeHook<Session> = async ({
     paths.push(`/${slug}`, `/sessions?artwork=${slug}`)
   }
 
-  revalidateArchive({ tags: ['artworks'], paths })
+  const tags = ['artworks', 'sessions']
+  if (typeof doc.sessionId === 'string' && doc.sessionId.trim()) {
+    tags.push(`session-${doc.sessionId.trim()}`)
+  }
+  revalidateArchive({ tags, paths })
   revalidateCorpusFeed({
     artworkSlugs: [...slugs],
     eventSlugs: [...eventSlugs],

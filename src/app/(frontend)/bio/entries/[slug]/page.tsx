@@ -7,7 +7,6 @@ import BioEntryPage from '@/components/BioEntry/BioEntryPage'
 import { DocumentScrollShell } from '@/components/layout/DocumentScrollShell'
 import { JsonLdScript } from '@/components/seo/JsonLdScript'
 import { collectSessionSiblingLinks } from '@/components/shared/SessionSiblingLinks'
-import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { resolveSessionNumericId } from '@/lib/artist/accumulatingEntries'
 import { linkedArtworksToCards } from '@/lib/artist/linkedArtworksToCards'
 import { CORPUS_CONTEXT } from '@/lib/corpus/constants'
@@ -59,13 +58,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BioEntryPermalinkPage({ params }: PageProps) {
   const { slug } = await params
-  const rawArtist = await getBioPageArtist()
-  if (!rawArtist) {
+  const artist = await getBioPageArtist()
+  if (!artist) {
     const payload = await getPayload({ config })
     await maybePermanentRedirect(payload, `/bio/entries/${slug}`)
     notFound()
   }
-  const artist = await attachPublicSessionRefs(rawArtist)
 
   const entry = (artist.bioTimelineEntries ?? []).find(
     (e) => e.slug === slug && (e.visibility ?? 'public') === 'public',

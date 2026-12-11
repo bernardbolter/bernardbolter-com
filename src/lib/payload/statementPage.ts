@@ -1,6 +1,8 @@
+import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { withDbUnavailableFallback } from '@/lib/payload/buildSafeDb'
 import type { Artist, Event } from '@/payload-types'
 
@@ -13,12 +15,22 @@ async function fetchStatementPageArtist(): Promise<Artist | null> {
     depth: 3,
     overrideAccess: false,
   })
-  return result.docs[0] ?? null
+  const raw = result.docs[0] ?? null
+  return raw ? attachPublicSessionRefs(raw) : null
 }
 
-/** Artist row with populated statement related works and nested event relations. */
+const getCachedStatementPageArtist = unstable_cache(
+  fetchStatementPageArtist,
+  ['artist-statement-page'],
+  { revalidate: 3600, tags: ['artists', 'statement', 'sessions'] },
+)
+
+/** Artist row with statement works + public session refs (ISR-safe). */
 export async function getStatementPageArtist(): Promise<Artist | null> {
-  return withDbUnavailableFallback(fetchStatementPageArtist, null)
+  if (process.env.NODE_ENV === 'development') {
+    return withDbUnavailableFallback(fetchStatementPageArtist, null)
+  }
+  return withDbUnavailableFallback(getCachedStatementPageArtist, null)
 }
 
 function readEvent(entry: number | Event | null | undefined): Event | null {
@@ -26,8 +38,7 @@ function readEvent(entry: number | Event | null | undefined): Event | null {
   return entry
 }
 
-/** Fetch a single event with populated artworks for statement JSON-LD about block. */
-export async function getStatementAboutEvent(eventId: number): Promise<Event | null> {
+async function fetchStatementAboutEvent(eventId: number): Promise<Event | null> {
   const payload = await getPayload({ config })
   try {
     const event = await payload.findByID({
@@ -41,6 +52,19 @@ export async function getStatementAboutEvent(eventId: number): Promise<Event | n
   } catch {
     return null
   }
+}
+
+/** Fetch a single event with populated artworks for statement JSON-LD about block. */
+export async function getStatementAboutEvent(eventId: number): Promise<Event | null> {
+  if (!Number.isFinite(eventId)) return null
+  if (process.env.NODE_ENV === 'development') {
+    return fetchStatementAboutEvent(eventId)
+  }
+  return unstable_cache(
+    () => fetchStatementAboutEvent(eventId),
+    ['statement-about-event', String(eventId)],
+    { revalidate: 3600, tags: ['events', `event-id-${eventId}`] },
+  )()
 }
 
 export async function getStatementAboutEventFromArtist(artist: Artist): Promise<Event | null> {

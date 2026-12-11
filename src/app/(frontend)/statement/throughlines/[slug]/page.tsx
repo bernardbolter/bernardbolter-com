@@ -9,7 +9,6 @@ import { collectSessionSiblingLinks } from '@/components/shared/SessionSiblingLi
 import ThroughlinePage, {
   type ReinforcementRow,
 } from '@/components/Throughline/ThroughlinePage'
-import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { resolveSessionNumericId } from '@/lib/artist/accumulatingEntries'
 import { linkedArtworksToCards } from '@/lib/artist/linkedArtworksToCards'
 import { CORPUS_CONTEXT } from '@/lib/corpus/constants'
@@ -81,13 +80,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ThroughlinePermalinkPage({ params }: PageProps) {
   const { slug } = await params
-  const rawArtist = await getStatementPageArtist()
-  if (!rawArtist) {
+  const artist = await getStatementPageArtist()
+  if (!artist) {
     const payload = await getPayload({ config })
     await maybePermanentRedirect(payload, `/statement/throughlines/${slug}`)
     notFound()
   }
-  const artist = await attachPublicSessionRefs(rawArtist)
 
   const entry = (artist.statementThroughlines ?? []).find(
     (e) => e.slug === slug && (e.visibility ?? 'public') === 'public',

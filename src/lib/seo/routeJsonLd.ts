@@ -1,7 +1,6 @@
 import { isArtworkDetailPath } from '@/lib/routes/isArtworkDetailPath'
 import { buildArtworkJsonLd } from '@/lib/jsonld/artwork'
 import { getSiteBaseUrl } from '@/lib/jsonld/site'
-import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { getBioPageArtist } from '@/lib/payload/bioPage'
 import { getArtworkForPage } from '@/lib/payload/artworkPage'
 import { getPerson } from '@/lib/payload/person'
@@ -29,9 +28,8 @@ export async function resolveRouteJsonLd(pathname: string): Promise<RouteJsonLd 
     }
 
     if (normalized === '/bio') {
-      const raw = await getBioPageArtist()
-      if (!raw) return null
-      const artist = await attachPublicSessionRefs(raw)
+      const artist = await getBioPageArtist()
+      if (!artist) return null
       return generateBioJsonLd(artist, { baseUrl })
     }
 

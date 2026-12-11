@@ -23,6 +23,12 @@ import type { Artwork, Series, Session } from '@/payload-types'
 
 export const revalidate = 3600
 
+/**
+ * Intentionally dynamic: URL filters (`?type=`, `?artwork=`, `?series=`, `?year=`)
+ * are applied via awaited `searchParams`, which opts the route into per-request
+ * rendering (`private, no-store`). Moving filters client-side would restore ISR
+ * for the unfiltered index; not done here — filterable URLs are the product.
+ */
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }

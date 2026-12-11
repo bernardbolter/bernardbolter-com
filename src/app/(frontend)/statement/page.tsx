@@ -10,7 +10,6 @@ import {
   historicalStatementLinks,
   publicStatementThroughlines,
 } from '@/lib/artist/accumulatingEntries'
-import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { getSiteBaseUrl } from '@/lib/jsonld/site'
 import {
   getStatementAboutEventFromArtist,
@@ -29,8 +28,7 @@ export const metadata: Metadata = buildPageMetadata({
 })
 
 export default async function StatementPage() {
-  const rawArtist = await getStatementPageArtist()
-  const artist = rawArtist ? await attachPublicSessionRefs(rawArtist) : null
+  const artist = await getStatementPageArtist()
   const aboutEvent = artist ? await getStatementAboutEventFromArtist(artist) : null
   const jsonLd =
     artist ?

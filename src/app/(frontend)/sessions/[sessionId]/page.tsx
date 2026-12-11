@@ -14,6 +14,7 @@ import {
 } from '@/lib/corpus/sessionPageTitle'
 import { resolveArtworkSeo } from '@/lib/artwork/seo'
 import { getSiteBaseUrl } from '@/lib/jsonld/site'
+import { getCompletedSessionForPage } from '@/lib/payload/sessionPage'
 import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import type { Artwork } from '@/payload-types'
 
@@ -26,36 +27,9 @@ function readArtwork(value: number | Artwork | null | undefined): Artwork | null
   return value
 }
 
-async function loadCompletedSession(sessionId: string) {
-  const payload = await getPayload({ config })
-  const result = await payload.find({
-    collection: 'sessions',
-    where: {
-      and: [
-        { sessionId: { equals: sessionId } },
-        { status: { equals: 'completed' } },
-      ],
-    },
-    limit: 1,
-    depth: 1,
-    select: {
-      sessionId: true,
-      sessionType: true,
-      status: true,
-      createdAt: true,
-      completedAt: true,
-      primaryArtwork: true,
-      artworkRecord: true,
-      mentionedArtworks: true,
-      messages: true,
-    },
-  })
-  return result.docs[0] ?? null
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { sessionId } = await params
-  const session = await loadCompletedSession(sessionId)
+  const session = await getCompletedSessionForPage(sessionId)
   if (!session) {
     return {
       title: 'Session',
@@ -95,9 +69,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PublicSessionPage({ params }: PageProps) {
   const { sessionId } = await params
-  const payload = await getPayload({ config })
-  const session = await loadCompletedSession(sessionId)
+  const session = await getCompletedSessionForPage(sessionId)
   if (!session) {
+    const payload = await getPayload({ config })
     await maybePermanentRedirect(payload, `/sessions/${sessionId}`)
     notFound()
   }
