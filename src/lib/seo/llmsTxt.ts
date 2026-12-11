@@ -50,6 +50,10 @@ Same content as the HTML, structured. Prefer HTML when fetch to \`/api/*\` fails
 
 Each corpus JSON response includes a self-description block (\`art-official:tierMap\` / \`availableTiers\`) naming which exports exist for that work. Absence of a depth on a record is a real state, not a bug.
 
+## Remake versions
+
+Some works were repainted over time. Each such work still has **one** canonical HTML/JSON record (one slug). Earlier and current versions appear on that record’s JSON-LD as \`workExample\` entries, each with \`version\` (\`v1\`, \`v2\`, …), \`position\` (highest = current image), its own \`#vN\` \`@id\`, date, and catalogue number, plus \`exampleOfWork\` pointing back at the work. Old version URLs (for example \`/{slug}-v2\`) permanently redirect (308) to the canonical work.
+
 ## Lateral reading
 
 Not every question needs a deeper record of one work — some need breadth:
