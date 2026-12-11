@@ -41,7 +41,7 @@ export default function ArtworkVisualSimilarityCard({
                     src={work.imageSrc}
                     fallbackSrc={work.imageFallback}
                     alt={work.title}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-contain"
                     loading="lazy"
                     decoding="async"
                   />
