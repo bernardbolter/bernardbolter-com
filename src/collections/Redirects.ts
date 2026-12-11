@@ -1,10 +1,11 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticatedReadStaffWrite } from '@/access/staffAccess'
+import { publicReadStaffCollectionAccess } from '@/access/staffAccess'
 
 /**
- * Durable public URL redirects for permanent addresses (sessions, throughlines, bio entries).
- * Middleware resolves fromPath → final toPath (multi-hop) with 308.
+ * Durable public URL redirects for permanent addresses (sessions, throughlines,
+ * bio entries, artwork slug merges). Middleware / page resolve fromPath → toPath (308).
+ * Paths are public by nature — read is open; writes stay staff-only.
  */
 export const Redirects: CollectionConfig = {
   slug: 'redirects',
@@ -15,7 +16,7 @@ export const Redirects: CollectionConfig = {
     description:
       'Old public paths that must keep resolving. Auto-recorded when sessionId or entry slugs change; do not delete rows that appear in Arweave / cited URLs.',
   },
-  access: authenticatedReadStaffWrite,
+  access: publicReadStaffCollectionAccess,
   fields: [
     {
       name: 'fromPath',

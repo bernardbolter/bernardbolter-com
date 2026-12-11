@@ -117,10 +117,19 @@ async function resolvePublicRedirect(
 ): Promise<NextResponse | null> {
   const path =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+  // Keep in sync with isRedirectablePublicPath (sessions / throughlines / bio / artwork).
+  const artworkLike = path.match(/^\/([^/]+)(?:\/vision)?$/)
+  const artworkSlug = artworkLike?.[1]
+  const isArtworkRedirectPath = Boolean(
+    artworkSlug &&
+      !NON_ARTWORK_ROOT_SEGMENTS.has(artworkSlug.toLowerCase()) &&
+      !isReservedFrontendSlug(artworkSlug),
+  )
   if (
     !path.startsWith('/sessions/') &&
     !path.startsWith('/statement/throughlines/') &&
-    !path.startsWith('/bio/entries/')
+    !path.startsWith('/bio/entries/') &&
+    !isArtworkRedirectPath
   ) {
     return null
   }

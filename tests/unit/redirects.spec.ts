@@ -23,11 +23,15 @@ describe('normalizeRedirectPath', () => {
 })
 
 describe('isRedirectablePublicPath', () => {
-  it('matches the three public namespaces', () => {
+  it('matches sessions / throughlines / bio and artwork page paths', () => {
     expect(isRedirectablePublicPath('/sessions/a')).toBe(true)
     expect(isRedirectablePublicPath('/statement/throughlines/a')).toBe(true)
     expect(isRedirectablePublicPath('/bio/entries/a')).toBe(true)
-    expect(isRedirectablePublicPath('/venice-in-the-middle')).toBe(false)
+    expect(isRedirectablePublicPath('/venice-in-the-middle')).toBe(true)
+    expect(isRedirectablePublicPath('/powell-street-1895-v2')).toBe(true)
+    expect(isRedirectablePublicPath('/powell-street-1895-v2/vision')).toBe(true)
+    expect(isRedirectablePublicPath('/bio')).toBe(false)
+    expect(isRedirectablePublicPath('/series/megacities')).toBe(false)
   })
 })
 
