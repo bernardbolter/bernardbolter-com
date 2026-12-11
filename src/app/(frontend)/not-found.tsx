@@ -9,6 +9,9 @@ import {
 } from '@/helpers/artworkCatalog'
 import { getRandomPublishedArtworkForNotFound } from '@/lib/payload/safeRandomArtwork'
 
+/** Random discovery art + no edge/origin cache of missing URLs. */
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Page not found',
   description: 'The page you requested could not be found.',

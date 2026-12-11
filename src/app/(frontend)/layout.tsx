@@ -1,7 +1,6 @@
 // app/layout.tsx
 import type { Metadata } from 'next'
 import { Barlow, Barlow_Condensed, Source_Serif_4, Staatliches } from 'next/font/google'
-import { Suspense } from 'react'
 
 import { JsonLdScript } from '@/components/seo/JsonLdScript'
 import { SiteChrome } from '@/components/site/SiteChrome'
@@ -126,7 +125,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           >
             <SiteChrome />
             <AnimationWrapper>
-              <Suspense fallback={null}>{children}</Suspense>
+              {/*
+                Do not wrap {children} in Suspense here. A parent Suspense (or
+                loading.tsx) starts streaming before notFound() runs, so Next
+                commits HTTP 200 and soft-404s unknown artwork slugs.
+              */}
+              {children}
             </AnimationWrapper>
           </ArtworkChromeProvider>
       </body>

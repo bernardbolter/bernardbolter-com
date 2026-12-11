@@ -9,6 +9,9 @@ import {
 } from '@/helpers/artworkCatalog'
 import { getRandomPublishedArtworkForNotFound } from '@/lib/payload/safeRandomArtwork'
 
+/** Random discovery art + no edge/origin cache of missing slugs. */
+export const dynamic = 'force-dynamic'
+
 export const metadata: Metadata = {
   title: 'Artwork not found',
   description: 'This artwork could not be found in the archive.',

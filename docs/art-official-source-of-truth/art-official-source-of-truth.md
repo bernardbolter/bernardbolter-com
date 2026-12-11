@@ -446,6 +446,27 @@ Phase 3 shipped. Public corpus JSON + HTML `/corpus` read from `data/corpus/corp
 
 ---
 
+## Part 22 — Cloudflare cache survey (2026-12-11)
+
+From `remakes-quickwins-caching-spec` Part 6 (read-only on CF; rules written for Bernard, not applied by Cursor).
+
+**Confirmed live:**
+- Anonymous HTML: no `Set-Cookie` on surveyed public routes.
+- Images (`images.bernardbolter.com`): `cf-cache-status: DYNAMIC`, **no `Cache-Control`** on objects (PutObject paths omit `CacheControl`).
+- Corpus JSON already edge-cached (`HIT` / `EXPIRED` with `s-maxage=60`); HTML/images are not.
+- Existing `purgeCloudflareCache` is already wired from `revalidateArchive` + `revalidateCorpusFeed` (URL-list purge). Image hostname URLs are not in that purge list today.
+
+**Spec/overview vs reality:**
+- Overview route table lists `/series/*`, `/sessions*`, `/events/*`, throughlines as `revalidate=3600`, but live anonymous responses send `private, no-cache, no-store, max-age=0, must-revalidate`. Artwork + vision correctly send `public, s-maxage=3600` (was middleware-stamped). Home/bio/statement/cv/contact send `s-maxage=300`. Soft 404 (`/this-page-does-not-exist-xyz`) returned **HTTP 200** with artwork-like `s-maxage=3600`.
+
+**Soft 404 cause (fixed same day):** `(frontend)/loading.tsx` + layout `<Suspense>` around `{children}` start streaming before `notFound()`, so Next commits 200 (documented App Router behaviour). Middleware also stamped `public, s-maxage=3600` on every artwork-shaped path including misses. Fix: remove `loading.tsx`, unwrap layout Suspense, stop middleware Cache-Control override; not-found segments `force-dynamic`.
+
+**`private, no-store` on series/sessions/events/throughlines:** same streaming/`loading.tsx` dynamic boundary (plus `/sessions` awaiting `searchParams` for filters — that index stays per-request by design). Follow-up: ISR restore after loading removal + `unstable_cache` on uncached Payload loaders where needed.
+
+**Image Cache-Control:** Bernard chose `public, max-age=86400` (not immutable — slug-canonical keys change content when a new remake becomes primary).
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

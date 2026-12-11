@@ -8,9 +8,12 @@ const STUDIO_ROOT = '/studio'
 const STUDIO_LOGIN = '/studio/login'
 const PAYLOAD_TOKEN = 'payload-token'
 
-/** Artwork HTML surfaces that are static between edits (purged by revalidateArchive). */
-const ARTWORK_HTML_CACHE =
-  'public, s-maxage=3600, stale-while-revalidate=3600'
+/**
+ * Not-found must stay uncacheable at the edge. Previously middleware stamped
+ * ARTWORK_HTML_CACHE on every artwork-shaped path — including soft/real 404s —
+ * so unknown slugs were eligible for s-maxage=3600. Artwork ISR Cache-Control
+ * now comes from `revalidate` + `unstable_cache` on the page itself.
+ */
 
 /** Site sections that share /{segment} shape but are not artwork pages. */
 const NON_ARTWORK_ROOT_SEGMENTS = new Set([
@@ -36,23 +39,6 @@ const NON_ARTWORK_ROOT_SEGMENTS = new Set([
     ],
   ),
 ])
-
-function isCacheableArtworkHtmlPath(pathname: string): boolean {
-  if (pathname.startsWith('/api/')) return false
-  if (
-    pathname.startsWith('/admin') ||
-    pathname.startsWith('/studio') ||
-    pathname.startsWith('/preview')
-  ) {
-    return false
-  }
-  const match = pathname.match(/^\/([^/]+)(?:\/(vision))?$/)
-  if (!match) return false
-  const slug = match[1]
-  if (!slug || NON_ARTWORK_ROOT_SEGMENTS.has(slug.toLowerCase())) return false
-  if (isReservedFrontendSlug(slug)) return false
-  return true
-}
 
 /**
  * Retire redundant per-work HTML surfaces in one hop:
@@ -89,13 +75,6 @@ function withPublicApiCors(request: NextRequest, response: NextResponse): NextRe
   const headers = corsHeadersForOrigin(origin)
   for (const [key, value] of Object.entries(headers)) {
     response.headers.set(key, value)
-  }
-  return response
-}
-
-function withArtworkHtmlCache(pathname: string, response: NextResponse): NextResponse {
-  if (isCacheableArtworkHtmlPath(pathname)) {
-    response.headers.set('Cache-Control', ARTWORK_HTML_CACHE)
   }
   return response
 }
@@ -179,14 +158,11 @@ export async function middleware(request: NextRequest) {
   if (publicRedirect) return publicRedirect
 
   if (!pathname.startsWith(STUDIO_ROOT) || pathname.startsWith(STUDIO_LOGIN)) {
-    return withArtworkHtmlCache(
-      pathname,
-      withPublicApiCors(
-        request,
-        NextResponse.next({
-          request: { headers: requestHeaders },
-        }),
-      ),
+    return withPublicApiCors(
+      request,
+      NextResponse.next({
+        request: { headers: requestHeaders },
+      }),
     )
   }
 
