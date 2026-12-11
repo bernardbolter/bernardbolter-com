@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
@@ -24,8 +25,7 @@ export type ArtworkClipEmbeddingRecord = {
   generatedAt: string | null
 }
 
-/** Reads CLIP embedding vector and generated timestamp from Postgres for an artwork id. */
-export async function fetchArtworkClipEmbeddingRecord(
+async function fetchArtworkClipEmbeddingRecordUncached(
   artworkId: number,
 ): Promise<ArtworkClipEmbeddingRecord | null> {
   const payload = await getPayload({ config })
@@ -57,6 +57,27 @@ export async function fetchArtworkClipEmbeddingRecord(
         : null
 
   return { embedding, generatedAt }
+}
+
+/**
+ * Cached CLIP embedding for public vision HTML.
+ * Bust via `artworks` / `artwork-embedding-{id}` (artwork save + post-persist embedding write).
+ */
+export async function fetchArtworkClipEmbeddingRecord(
+  artworkId: number,
+): Promise<ArtworkClipEmbeddingRecord | null> {
+  if (!Number.isFinite(artworkId) || artworkId <= 0) return null
+  if (process.env.NODE_ENV === 'development') {
+    return fetchArtworkClipEmbeddingRecordUncached(artworkId)
+  }
+  return unstable_cache(
+    () => fetchArtworkClipEmbeddingRecordUncached(artworkId),
+    ['clip-embedding-record', String(artworkId)],
+    {
+      revalidate: 3600,
+      tags: ['artworks', `artwork-embedding-${artworkId}`],
+    },
+  )()
 }
 
 /** Reads `clip_embedding` from Postgres (pgvector) for an artwork id. */

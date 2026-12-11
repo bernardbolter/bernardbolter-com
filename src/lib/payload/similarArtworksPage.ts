@@ -83,7 +83,10 @@ export async function getSimilarArtworksForPage(
   return unstable_cache(
     () => fetchSimilarArtworksForPage(artworkId, limit, column),
     ['similar-artworks-page', String(artworkId), String(limit), column],
-    { revalidate: 3600, tags: ['artworks'] },
+    {
+      revalidate: 3600,
+      tags: ['artworks', `artwork-embedding-${artworkId}`],
+    },
   )()
 }
 
@@ -98,6 +101,9 @@ export async function artworkHasClipEmbedding(artworkId: number): Promise<boolea
       return Boolean(embedding?.length)
     },
     ['artwork-has-clip', String(artworkId)],
-    { revalidate: 3600, tags: ['artworks'] },
+    {
+      revalidate: 3600,
+      tags: ['artworks', `artwork-embedding-${artworkId}`],
+    },
   )()
 }

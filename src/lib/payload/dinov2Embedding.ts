@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
@@ -24,7 +25,7 @@ export type ArtworkDinov2EmbeddingRecord = {
   generatedAt: string | null
 }
 
-export async function fetchArtworkDinov2EmbeddingRecord(
+async function fetchArtworkDinov2EmbeddingRecordUncached(
   artworkId: number,
 ): Promise<ArtworkDinov2EmbeddingRecord | null> {
   const payload = await getPayload({ config })
@@ -56,6 +57,27 @@ export async function fetchArtworkDinov2EmbeddingRecord(
         : null
 
   return { embedding, generatedAt }
+}
+
+/**
+ * Cached DINOv2 embedding for public vision HTML.
+ * Bust via `artworks` / `artwork-embedding-{id}` (artwork save + embedding backfill).
+ */
+export async function fetchArtworkDinov2EmbeddingRecord(
+  artworkId: number,
+): Promise<ArtworkDinov2EmbeddingRecord | null> {
+  if (!Number.isFinite(artworkId) || artworkId <= 0) return null
+  if (process.env.NODE_ENV === 'development') {
+    return fetchArtworkDinov2EmbeddingRecordUncached(artworkId)
+  }
+  return unstable_cache(
+    () => fetchArtworkDinov2EmbeddingRecordUncached(artworkId),
+    ['dinov2-embedding-record', String(artworkId)],
+    {
+      revalidate: 3600,
+      tags: ['artworks', `artwork-embedding-${artworkId}`],
+    },
+  )()
 }
 
 export async function fetchArtworkDinov2Embedding(artworkId: number): Promise<number[] | null> {

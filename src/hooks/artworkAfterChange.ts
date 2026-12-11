@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache'
 import type { CollectionAfterChangeHook, Payload, PayloadRequest } from 'payload'
 import type { Artwork, Media } from '@/payload-types'
 
@@ -139,6 +140,13 @@ export const artworkAfterChange: CollectionAfterChangeHook = async ({
         const embedding = await generateClipEmbedding(imageUrl)
         const generatedAt = new Date()
         await persistArtworkClipEmbedding(req.payload, doc.id, embedding, generatedAt)
+        // SQL persist skips collection hooks — bust vision embedding / similar-works caches.
+        try {
+          revalidateTag('artworks', 'max')
+          revalidateTag(`artwork-embedding-${doc.id}`, 'max')
+        } catch {
+          // No Next static generation store (seed scripts)
+        }
         await maybeAppendEmbeddingMetadata(
           req.payload,
           doc,
