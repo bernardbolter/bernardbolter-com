@@ -1,0 +1,613 @@
+{
+  "@context": {
+    "art-official": "https://art-official.org/ns/",
+    "schema": "https://schema.org/",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "label": "rdfs:label",
+    "comment": "rdfs:comment",
+    "domainIncludes": "schema:domainIncludes",
+    "intent": "art-official:intent",
+    "makingNote": "art-official:makingNote",
+    "directInspiration": "art-official:directInspiration",
+    "consciousRejections": "art-official:consciousRejections",
+    "encounterNote": "art-official:encounterNote",
+    "formalContributionAssessment": "art-official:formalContributionAssessment",
+    "workContext": "art-official:workContext",
+    "intentVsOutcome": "art-official:intentVsOutcome",
+    "seriesContext": "art-official:seriesContext",
+    "artHistoricalContext": "art-official:artHistoricalContext",
+    "compositionalNotes": "art-official:compositionalNotes",
+    "sizeTier": "art-official:sizeTier",
+    "orientation": "art-official:orientation",
+    "catalogueNumber": "art-official:catalogueNumber",
+    "reasoningStatus": "art-official:reasoningStatus",
+    "dominantColors": "art-official:dominantColors",
+    "seriesHingeMarker": "art-official:seriesHingeMarker",
+    "relatedWorksAtMaking": "art-official:relatedWorksAtMaking",
+    "provenanceConfidenceLayer": "art-official:provenanceConfidenceLayer",
+    "provenanceConfidenceLevel": "art-official:provenanceConfidenceLevel",
+    "provenanceClaims": "art-official:provenanceClaims",
+    "editionTierSpec": "art-official:editionTierSpec",
+    "editionClaimSummary": "art-official:editionClaimSummary",
+    "originalEditionSize": "art-official:originalEditionSize",
+    "originalEditionApCount": "art-official:originalEditionApCount",
+    "untrackedEditionsNote": "art-official:untrackedEditionsNote",
+    "relatedWork": "art-official:relatedWork",
+    "relatedByThroughline": "art-official:relatedByThroughline",
+    "relatedByBioEvent": "art-official:relatedByBioEvent",
+    "span": "art-official:span",
+    "primarySession": "art-official:primarySession",
+    "VisionAnalysis": "art-official:VisionAnalysis",
+    "visionAnalyses": "art-official:visionAnalyses",
+    "Embedding": "art-official:Embedding",
+    "embeddings": "art-official:embeddings",
+    "model": "art-official:model",
+    "dimensions": "art-official:dimensions",
+    "specUrl": "art-official:specUrl",
+    "shortDescription": "art-official:shortDescription",
+    "VisionPage": "art-official:VisionPage",
+    "visionPageUrl": "art-official:visionPageUrl",
+    "recordUrl": "art-official:recordUrl",
+    "sessionsUrl": "art-official:sessionsUrl",
+    "sessionsPageUrl": "art-official:sessionsPageUrl",
+    "indexUrl": "art-official:indexUrl",
+    "availableTiers": "art-official:availableTiers",
+    "tierMap": "art-official:tierMap",
+    "tier": "art-official:tier",
+    "scope": "art-official:scope",
+    "depth": "art-official:depth",
+    "feedRole": "art-official:feedRole",
+    "Session": "art-official:Session",
+    "DialogueSelfAudit": "art-official:DialogueSelfAudit",
+    "artworkSlug": "art-official:artworkSlug",
+    "artworkUrl": "art-official:artworkUrl",
+    "eventSlug": "art-official:eventSlug",
+    "eventUrl": "art-official:eventUrl",
+    "coverage": "art-official:coverage",
+    "gist": "art-official:gist",
+    "gistSource": "art-official:gistSource",
+    "intentLine": "art-official:intentLine",
+    "hasThroughlineConnections": "art-official:hasThroughlineConnections",
+    "slug": "art-official:slug",
+    "corpusEndpoint": "art-official:corpusEndpoint",
+    "archiveVersion": "art-official:archiveVersion",
+    "corpusVersion": "art-official:corpusVersion",
+    "generatedAt": "art-official:generatedAt",
+    "supersedesNote": "art-official:supersedesNote",
+    "totalArtworks": "art-official:totalArtworks",
+    "totalPublished": "art-official:totalPublished",
+    "totalWorks": "art-official:totalWorks",
+    "deeperFieldsNote": "art-official:deeperFieldsNote",
+    "protocolVersion": "art-official:protocolVersion",
+    "contractVersion": "art-official:contractVersion",
+    "dateRecognized": "art-official:dateRecognized",
+    "eventDate": "art-official:eventDate",
+    "statementThroughline": "art-official:statementThroughline",
+    "ProjectEvent": "art-official:ProjectEvent",
+    "participationContext": "art-official:participationContext",
+    "corpusBiasStatement": "art-official:corpusBiasStatement",
+    "unresolved": "art-official:unresolved"
+  },
+  "@graph": [
+    {
+      "@id": "art-official:intent",
+      "@type": "rdf:Property",
+      "label": "intent",
+      "comment": "(applies to: Artwork) Artist-stated intent, captured through dialogue — never inferred.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:makingNote",
+      "@type": "rdf:Property",
+      "label": "makingNote",
+      "comment": "(applies to: Artwork) The experience of making this specific piece, kept distinct from intent and inspiration.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:directInspiration",
+      "@type": "rdf:Property",
+      "label": "directInspiration",
+      "comment": "(applies to: Artwork) The work’s immediate seed, elicited through specific visual observation rather than direct questioning.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:consciousRejections",
+      "@type": "rdf:Property",
+      "label": "consciousRejections",
+      "comment": "(applies to: Artwork) Paths deliberately not taken in making the work.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:encounterNote",
+      "@type": "rdf:Property",
+      "label": "encounterNote",
+      "comment": "(applies to: Artwork) The blind-description / re-description gap captured near the close of a cataloguing session.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:formalContributionAssessment",
+      "@type": "rdf:Property",
+      "label": "formalContributionAssessment",
+      "comment": "(applies to: Artwork) A significance assessment, arrived at indirectly rather than asked for directly.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:workContext",
+      "@type": "rdf:Property",
+      "label": "workContext",
+      "comment": "(applies to: Artwork) Raw evidence of a threshold moment in the practice — a shift, a recognition, a connection surfacing. Evidence only, never a self-assessed claim.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:intentVsOutcome",
+      "@type": "rdf:Property",
+      "label": "intentVsOutcome",
+      "comment": "(applies to: Artwork) Where the finished work landed relative to the stated intent.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:seriesContext",
+      "@type": "rdf:Property",
+      "label": "seriesContext",
+      "comment": "(applies to: Artwork) How this work sits inside its series — role, hinge, or methodological place.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:artHistoricalContext",
+      "@type": "rdf:Property",
+      "label": "artHistoricalContext",
+      "comment": "(applies to: Artwork) Art-historical framing prose for the work, distinct from structured references.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:compositionalNotes",
+      "@type": "rdf:Property",
+      "label": "compositionalNotes",
+      "comment": "(applies to: Artwork) Notes on composition and visual structure of the work.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:sizeTier",
+      "@type": "rdf:Property",
+      "label": "sizeTier",
+      "comment": "(applies to: Artwork) Physical display size band (sm / md / lg / xl) used by the archive grid.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:orientation",
+      "@type": "rdf:Property",
+      "label": "orientation",
+      "comment": "(applies to: Artwork) Portrait, landscape, or square orientation of the physical work.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:catalogueNumber",
+      "@type": "rdf:Property",
+      "label": "catalogueNumber",
+      "comment": "(applies to: Artwork) Stable catalogue identifier for the work inside this archive.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:reasoningStatus",
+      "@type": "rdf:Property",
+      "label": "reasoningStatus",
+      "comment": "(applies to: Artwork) Cataloguing completeness for the reasoned record (e.g. stub, partial, complete). Provenance of how finished the dialogue-derived fields are.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:dominantColors",
+      "@type": "rdf:Property",
+      "label": "dominantColors",
+      "comment": "(applies to: Artwork) Sampled dominant colour hex values for the primary image.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:seriesHingeMarker",
+      "@type": "rdf:Property",
+      "label": "seriesHingeMarker",
+      "comment": "(applies to: Artwork) Marks a work as a hinge or turning point inside its series.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:relatedWorksAtMaking",
+      "@type": "rdf:Property",
+      "label": "relatedWorksAtMaking",
+      "comment": "(applies to: Artwork) Works related at the time of making, with relation type and optional note.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:provenanceConfidenceLayer",
+      "@type": "rdf:Property",
+      "label": "provenanceConfidenceLayer",
+      "comment": "(applies to: Ownership event) Four-level confidence enum (documented-fact | credible-inference | institutional-assertion | speculation) attached to a specific claim, not a whole record."
+    },
+    {
+      "@id": "art-official:provenanceConfidenceLevel",
+      "@type": "rdf:Property",
+      "label": "provenanceConfidenceLevel",
+      "comment": "(applies to: Artwork) Derived overall provenance confidence signal for public JSON-LD.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:provenanceClaims",
+      "@type": "rdf:Property",
+      "label": "provenanceClaims",
+      "comment": "(applies to: Artwork) Public provenance claim summaries derived from the confidence layer.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:editionTierSpec",
+      "@type": "rdf:Property",
+      "label": "editionTierSpec",
+      "comment": "(applies to: Artwork) Structured edition-tier specifications (size, dimensions, substrate, technique).",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:editionClaimSummary",
+      "@type": "rdf:Property",
+      "label": "editionClaimSummary",
+      "comment": "(applies to: Artwork) Per-tier claimed-count summary strings for limited editions.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:originalEditionSize",
+      "@type": "rdf:Property",
+      "label": "originalEditionSize",
+      "comment": "(applies to: Artwork) Edition size of the original (non-print) tier when present.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:originalEditionApCount",
+      "@type": "rdf:Property",
+      "label": "originalEditionApCount",
+      "comment": "(applies to: Artwork) Artist’s-proof count on the original tier when present.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:untrackedEditionsNote",
+      "@type": "rdf:Property",
+      "label": "untrackedEditionsNote",
+      "comment": "(applies to: Artwork) Free-text note when editions exist but are not tracked as a limited registry.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:relatedWork",
+      "@type": "rdf:Property",
+      "label": "relatedWork",
+      "comment": "(applies to: Artwork) Explicit related-work links from the artwork record.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:relatedByThroughline",
+      "@type": "rdf:Property",
+      "label": "relatedByThroughline",
+      "comment": "(applies to: Artwork) Lateral links to statement throughlines that include this work — archive distinguishing feature.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:relatedByBioEvent",
+      "@type": "rdf:Property",
+      "label": "relatedByBioEvent",
+      "comment": "(applies to: Artwork) Lateral links to biography timeline entries that include this work.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:span",
+      "@type": "rdf:Property",
+      "label": "span",
+      "comment": "(applies to: Throughline / bio connector) Optional span label on a connector (year range or work count)."
+    },
+    {
+      "@id": "art-official:primarySession",
+      "@type": "rdf:Property",
+      "label": "primarySession",
+      "comment": "(applies to: Artwork) Primary Art/Official cataloguing session for this work (CreativeWork @id / date / url).",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:VisionAnalysis",
+      "@type": "rdfs:Class",
+      "label": "VisionAnalysis",
+      "comment": "(applies to: Vision analysis) A dated model reading of the artwork image — text plus model identity as provenance."
+    },
+    {
+      "@id": "art-official:visionAnalyses",
+      "@type": "rdf:Property",
+      "label": "visionAnalyses",
+      "comment": "(applies to: Artwork / VisionPage) Array of VisionAnalysis entries attached to a work or vision page."
+    },
+    {
+      "@id": "art-official:Embedding",
+      "@type": "rdfs:Class",
+      "label": "Embedding",
+      "comment": "(applies to: Vision / similarity) Image embedding metadata (model, dimensions, optional vector) used for visual similarity."
+    },
+    {
+      "@id": "art-official:embeddings",
+      "@type": "rdf:Property",
+      "label": "embeddings",
+      "comment": "(applies to: Artwork / VisionPage) Array of Embedding entries for the work."
+    },
+    {
+      "@id": "art-official:model",
+      "@type": "rdf:Property",
+      "label": "model",
+      "comment": "(applies to: VisionAnalysis / Embedding / DialogueSelfAudit) Model identifier that produced the analysis, embedding, or session audit."
+    },
+    {
+      "@id": "art-official:dimensions",
+      "@type": "rdf:Property",
+      "label": "dimensions",
+      "comment": "(applies to: Embedding) Vector dimensionality of an embedding."
+    },
+    {
+      "@id": "art-official:specUrl",
+      "@type": "rdf:Property",
+      "label": "specUrl",
+      "comment": "(applies to: Embedding) URL of the model card or embedding specification."
+    },
+    {
+      "@id": "art-official:shortDescription",
+      "@type": "rdf:Property",
+      "label": "shortDescription",
+      "comment": "(applies to: Embedding) Short human description of what the embedding captures."
+    },
+    {
+      "@id": "art-official:VisionPage",
+      "@type": "rdfs:Class",
+      "label": "VisionPage",
+      "comment": "(applies to: HTML vision page) JSON-LD type for /{slug}/vision — embeddings and analyses for one work."
+    },
+    {
+      "@id": "art-official:visionPageUrl",
+      "@type": "rdf:Property",
+      "label": "visionPageUrl",
+      "comment": "(applies to: Artwork) URL of the HTML vision page for this work, when embeddings or analyses exist.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:recordUrl",
+      "@type": "rdf:Property",
+      "label": "recordUrl",
+      "comment": "(applies to: Artwork / Session envelope) URL of the work’s JSON corpus export (/api/corpus/{slug})."
+    },
+    {
+      "@id": "art-official:sessionsUrl",
+      "@type": "rdf:Property",
+      "label": "sessionsUrl",
+      "comment": "(applies to: Artwork) URL of the work-scoped sessions JSON export.",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:sessionsPageUrl",
+      "@type": "rdf:Property",
+      "label": "sessionsPageUrl",
+      "comment": "(applies to: Artwork) HTML anchor for transcripts on the artwork page (/{slug}#sessions).",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:indexUrl",
+      "@type": "rdf:Property",
+      "label": "indexUrl",
+      "comment": "(applies to: Corpus envelope) URL of the corpus index JSON export."
+    },
+    {
+      "@id": "art-official:availableTiers",
+      "@type": "rdf:Property",
+      "label": "availableTiers",
+      "comment": "(applies to: Artwork) Which corpus export depths exist for this work (booleans keyed by depth id).",
+      "domainIncludes": "schema:VisualArtwork"
+    },
+    {
+      "@id": "art-official:tierMap",
+      "@type": "rdf:Property",
+      "label": "tierMap",
+      "comment": "(applies to: Corpus / session envelope) Self-description of corpus export addresses (stable URLs) and what each depth holds."
+    },
+    {
+      "@id": "art-official:tier",
+      "@type": "rdf:Property",
+      "label": "tier",
+      "comment": "(applies to: Corpus envelope) Numeric depth id of this response in the corpus export map."
+    },
+    {
+      "@id": "art-official:scope",
+      "@type": "rdf:Property",
+      "label": "scope",
+      "comment": "(applies to: Corpus envelope) Whether this response covers the corpus, a subset, or a single work."
+    },
+    {
+      "@id": "art-official:depth",
+      "@type": "rdf:Property",
+      "label": "depth",
+      "comment": "(applies to: Corpus envelope) Named depth of this response (gist, survey, record, sessions, vision)."
+    },
+    {
+      "@id": "art-official:feedRole",
+      "@type": "rdf:Property",
+      "label": "feedRole",
+      "comment": "(applies to: Corpus list) Role of a list feed when it is not a numbered ladder rung (e.g. bulk-export)."
+    },
+    {
+      "@id": "art-official:Session",
+      "@type": "rdfs:Class",
+      "label": "Session",
+      "comment": "(applies to: Cataloguing session) An Art/Official cataloguing dialogue — transcript and process integrity fields."
+    },
+    {
+      "@id": "art-official:DialogueSelfAudit",
+      "@type": "rdfs:Class",
+      "label": "DialogueSelfAudit",
+      "comment": "(applies to: Session) Process-integrity block on a session: model, notes, weak phases, and draft accuracy flags — provenance of how the record was made."
+    },
+    {
+      "@id": "art-official:artworkSlug",
+      "@type": "rdf:Property",
+      "label": "artworkSlug",
+      "comment": "(applies to: Session envelope) Slug of the artwork this sessions export is scoped to."
+    },
+    {
+      "@id": "art-official:artworkUrl",
+      "@type": "rdf:Property",
+      "label": "artworkUrl",
+      "comment": "(applies to: Session envelope) HTML URL of the artwork this sessions export is scoped to."
+    },
+    {
+      "@id": "art-official:eventSlug",
+      "@type": "rdf:Property",
+      "label": "eventSlug",
+      "comment": "(applies to: Session envelope) Slug of the event when the sessions export is event-scoped."
+    },
+    {
+      "@id": "art-official:eventUrl",
+      "@type": "rdf:Property",
+      "label": "eventUrl",
+      "comment": "(applies to: Session envelope) HTML URL of the event when the sessions export is event-scoped."
+    },
+    {
+      "@id": "art-official:coverage",
+      "@type": "rdf:Property",
+      "label": "coverage",
+      "comment": "(applies to: Corpus / session envelope) Counts and coverage signals for what this response includes."
+    },
+    {
+      "@id": "art-official:gist",
+      "@type": "rdf:Property",
+      "label": "gist",
+      "comment": "(applies to: Corpus index entry) Short triage text for a work in the corpus index."
+    },
+    {
+      "@id": "art-official:gistSource",
+      "@type": "rdf:Property",
+      "label": "gistSource",
+      "comment": "(applies to: Corpus index entry) Which field the gist was derived from — provenance of the triage sentence."
+    },
+    {
+      "@id": "art-official:intentLine",
+      "@type": "rdf:Property",
+      "label": "intentLine",
+      "comment": "(applies to: Corpus survey entry) Short intent line at survey depth."
+    },
+    {
+      "@id": "art-official:hasThroughlineConnections",
+      "@type": "rdf:Property",
+      "label": "hasThroughlineConnections",
+      "comment": "(applies to: Corpus index entry) Boolean coverage signal that throughline links exist for this work."
+    },
+    {
+      "@id": "art-official:slug",
+      "@type": "rdf:Property",
+      "label": "slug",
+      "comment": "(applies to: Corpus index entry) URL slug for the work inside this archive."
+    },
+    {
+      "@id": "art-official:corpusEndpoint",
+      "@type": "rdf:Property",
+      "label": "corpusEndpoint",
+      "comment": "(applies to: Homepage / WebSite) URL of the corpus index JSON export advertised from site JSON-LD."
+    },
+    {
+      "@id": "art-official:archiveVersion",
+      "@type": "rdf:Property",
+      "label": "archiveVersion",
+      "comment": "(applies to: Homepage / WebSite) Version label for the archive site JSON-LD."
+    },
+    {
+      "@id": "art-official:corpusVersion",
+      "@type": "rdf:Property",
+      "label": "corpusVersion",
+      "comment": "(applies to: Corpus artifact) Version string for a nightly corpus artifact."
+    },
+    {
+      "@id": "art-official:generatedAt",
+      "@type": "rdf:Property",
+      "label": "generatedAt",
+      "comment": "(applies to: Corpus artifact / briefing) ISO timestamp when a corpus artifact or briefing was generated."
+    },
+    {
+      "@id": "art-official:supersedesNote",
+      "@type": "rdf:Property",
+      "label": "supersedesNote",
+      "comment": "(applies to: Corpus artifact / briefing) How this snapshot relates to live endpoints and prior copies."
+    },
+    {
+      "@id": "art-official:totalArtworks",
+      "@type": "rdf:Property",
+      "label": "totalArtworks",
+      "comment": "(applies to: Corpus artifact) Count of artworks in the artifact."
+    },
+    {
+      "@id": "art-official:totalPublished",
+      "@type": "rdf:Property",
+      "label": "totalPublished",
+      "comment": "(applies to: Corpus artifact) Count of published artworks in the artifact."
+    },
+    {
+      "@id": "art-official:totalWorks",
+      "@type": "rdf:Property",
+      "label": "totalWorks",
+      "comment": "(applies to: Corpus briefing) Work count advertised on a briefing document."
+    },
+    {
+      "@id": "art-official:deeperFieldsNote",
+      "@type": "rdf:Property",
+      "label": "deeperFieldsNote",
+      "comment": "(applies to: Corpus briefing) Note pointing readers to deeper live fields beyond the briefing."
+    },
+    {
+      "@id": "art-official:protocolVersion",
+      "@type": "rdf:Property",
+      "label": "protocolVersion",
+      "comment": "(applies to: Corpus briefing / contract) Art/Official protocol version string."
+    },
+    {
+      "@id": "art-official:contractVersion",
+      "@type": "rdf:Property",
+      "label": "contractVersion",
+      "comment": "(applies to: Corpus briefing / contract) Art/Official contract version string."
+    },
+    {
+      "@id": "art-official:dateRecognized",
+      "@type": "rdf:Property",
+      "label": "dateRecognized",
+      "comment": "(applies to: Throughline) When a throughline claim was recognized in the practice."
+    },
+    {
+      "@id": "art-official:eventDate",
+      "@type": "rdf:Property",
+      "label": "eventDate",
+      "comment": "(applies to: Bio entry) Date associated with a biographical timeline entry."
+    },
+    {
+      "@id": "art-official:statementThroughline",
+      "@type": "rdf:Property",
+      "label": "statementThroughline",
+      "comment": "(applies to: Statement JSON-LD) PropertyValue id for a statement throughline entry."
+    },
+    {
+      "@id": "art-official:ProjectEvent",
+      "@type": "rdfs:Class",
+      "label": "ProjectEvent",
+      "comment": "(applies to: Practice (proposed)) Corpus readings, threshold recognitions, published dialogues — each requires a statement of exactly what the witness had access to (blind or conditioned, and with what)."
+    },
+    {
+      "@id": "art-official:participationContext",
+      "@type": "rdf:Property",
+      "label": "participationContext",
+      "comment": "(applies to: Corpus / event record) Named in the white paper’s open questions as a proposed mediation-tracking field; not yet implemented in the reference site."
+    },
+    {
+      "@id": "art-official:corpusBiasStatement",
+      "@type": "rdf:Property",
+      "label": "corpusBiasStatement",
+      "comment": "(applies to: Corpus-level) Named in the white paper’s open questions as a proposed field for stating known corpus-selection bias explicitly; not yet implemented in the reference site."
+    },
+    {
+      "@id": "art-official:unresolved",
+      "@type": "rdf:Property",
+      "label": "unresolved",
+      "comment": "(applies to: Vision analysis pass) Mandatory field on every blind vision pass — “I don’t know what this is doing but I keep coming back to it,” treated as signal, not gap."
+    }
+  ]
+}
