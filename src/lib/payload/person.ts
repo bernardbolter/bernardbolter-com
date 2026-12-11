@@ -19,7 +19,8 @@ async function fetchArtistRecord(): Promise<Artist | null> {
 }
 
 const getCachedPerson = unstable_cache(fetchArtistRecord, ['artist-site-record'], {
-  revalidate: 300,
+  revalidate: 3600,
+  // Bust via artistAfterChange → revalidateArchive({ tags: ['artists', ...] })
   tags: ['artists'],
 })
 

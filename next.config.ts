@@ -13,8 +13,8 @@ const nextConfig: NextConfig = {
   /**
    * Caps ISR `stale-while-revalidate` (Next default is 31536000 ≈ 1 year).
    * Header math: stale-while-revalidate = expireTime − s-maxage.
-   * Homepage s-maxage is 300 (shortest unstable_cache in the tree: getPerson),
-   * so this yields stale-while-revalidate=3300 — not a year of CDN stale HTML.
+   * Public HTML loaders use revalidate 3600 (incl. getPerson); with expireTime
+   * 3600, stale-while-revalidate collapses to 0 unless a shorter cache remains.
    */
   expireTime: 3600,
   experimental: {
