@@ -842,7 +842,7 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Record UI (2026-12-10):** `RemakeVersionsRail` in the record column — non-current remakes as thumbs; click opens Layer0 `MagnifyOverlay` with that version’s caption (year / medium / catalogue / size) and prev/next across remakeVersions. Hero Layer0 stays on max vN.
 
-**Corpus projection (2026-12-10):** Tier 4 / page JSON-LD emits remakeVersions as schema.org `hasPart` (`VisualArtwork` + `alternateName` localId + `position` + image/date/medium/catalogue). No new `art-official:` term. Parent `image` remains max-vN primaryImage. Nightly `corpus:build` picks this up on next artifact rebuild (Netcup).
+**Corpus projection (2026-12-10):** Tier 4 / page JSON-LD emitted remakeVersions as schema.org `hasPart`. **Superseded 11 Dec 2026 (D7):** remakes use `workExample` / `exampleOfWork` with `#vN` `@id`, `version`, `position` (highest = current). `hasPart` stays reserved for triptych components (and CollectionPage membership on the homepage). No new `art-official:` term. Parent `image` remains max-vN primaryImage. Rebuild corpus artifact after deploy.
 
 ---
 

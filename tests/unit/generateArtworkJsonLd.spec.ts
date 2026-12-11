@@ -488,4 +488,69 @@ describe('buildArtworkJsonLd', () => {
       ],
     })
   })
+
+  it('emits remake versions as workExample with exampleOfWork, not hasPart', () => {
+    const media = (id: number, filename: string) =>
+      ({
+        id,
+        filename,
+        url: `https://images.bernardbolter.com/${filename}`,
+        updatedAt: '2024-01-01T00:00:00.000Z',
+        createdAt: '2024-01-01T00:00:00.000Z',
+      }) as never
+
+    const jsonLd = buildArtworkJsonLd(
+      minimalArtwork({
+        slug: 'powell-street-1895',
+        title: 'Powell Street . 1895',
+        dimensionUnit: 'in',
+        remakeVersions: [
+          {
+            localId: 'v1',
+            yearCompleted: 2014,
+            catalogueNumber: 'BB-ACH-2014-017',
+            image: media(31, 'powell-street-1895.jpg'),
+          },
+          {
+            localId: 'v2',
+            yearCompleted: 2014,
+            catalogueNumber: 'BB-ACH-2014-018',
+            image: media(31, 'powell-street-1895.jpg'),
+          },
+          {
+            localId: 'v3',
+            yearCompleted: 2018,
+            catalogueNumber: 'BB-ACH-2018-009',
+            widthWhole: 30,
+            heightWhole: 30,
+            image: media(300, 'powell-street-1895-v2.jpg'),
+          },
+        ],
+      }),
+      null,
+      { baseUrl: 'https://bernardbolter.com' },
+    )
+
+    expect(jsonLd).not.toHaveProperty('hasPart')
+    const examples = jsonLd.workExample as Array<Record<string, unknown>>
+    expect(examples).toHaveLength(3)
+    expect(examples[0]).toMatchObject({
+      '@type': 'VisualArtwork',
+      '@id': 'https://bernardbolter.com/powell-street-1895#v1',
+      exampleOfWork: { '@id': 'https://bernardbolter.com/powell-street-1895' },
+      version: 'v1',
+      position: 1,
+      dateCreated: '2014',
+    })
+    expect(examples[0]).not.toHaveProperty('width')
+    expect(examples[2]).toMatchObject({
+      version: 'v3',
+      position: 3,
+      width: { '@type': 'QuantitativeValue', value: 76.2, unitCode: 'CMT' },
+      height: { '@type': 'QuantitativeValue', value: 76.2, unitCode: 'CMT' },
+    })
+    expect(examples.every((ex) => !('currentLocation' in ex || 'ownershipHistory' in ex || 'notes' in ex))).toBe(
+      true,
+    )
+  })
 })
