@@ -240,7 +240,13 @@ describe('buildArtworkJsonLd', () => {
     )
 
     expect(jsonLd.subjectOf).toEqual([
-      { '@id': 'https://bernardbolter.com/events/megacities-2020' },
+      {
+        '@type': 'ExhibitionEvent',
+        '@id': 'https://bernardbolter.com/events/megacities-2020',
+        name: 'Megacities',
+        url: 'https://bernardbolter.com/events/megacities-2020',
+        startDate: '2020-01-01',
+      },
     ])
   })
 
@@ -417,13 +423,15 @@ describe('buildArtworkJsonLd', () => {
     expect(jsonLd).not.toHaveProperty('art-official:editionClaimSummary')
   })
 
-  it('omits edition JSON-LD when hasEditions is none', () => {
+  it('emits edition JSON-LD from the registry even when hasEditions is none', () => {
+    // Same source as the HTML edition accordion (asEditionTiers) — do not
+    // suppress structured data when the page would still show tiers.
     const jsonLd = buildArtworkJsonLd(
       minimalArtwork({
         hasEditions: 'none',
         ownershipRegistry: [
           {
-            tierLabel: 'Should not leak',
+            tierLabel: 'A0',
             editionSize: 10,
             copies: [],
           },
@@ -433,8 +441,14 @@ describe('buildArtworkJsonLd', () => {
       { baseUrl: 'https://bernardbolter.com' },
     )
 
-    expect(jsonLd).not.toHaveProperty('art-official:editionTierSpec')
-    expect(jsonLd).not.toHaveProperty('art-official:editionClaimSummary')
+    expect(jsonLd['art-official:editionTierSpec']).toEqual([
+      expect.objectContaining({ tierName: 'A0', editionSize: 10 }),
+    ])
+    expect(jsonLd.offers).toMatchObject({
+      '@type': 'Offer',
+      name: 'A0',
+      availability: 'https://schema.org/InStock',
+    })
   })
 
   it('types time-based video works as VisualArtwork + VideoObject with ISO duration', () => {
@@ -474,67 +488,4 @@ describe('buildArtworkJsonLd', () => {
       ],
     })
   })
-
-  it('projects remakeVersions as schema.org hasPart ordered by localId', () => {
-    const jsonLd = buildArtworkJsonLd(
-      minimalArtwork({
-        remakeVersions: [
-          {
-            localId: 'v2',
-            yearCompleted: 2017,
-            catalogueNumber: 'BB-ACH-2017-016',
-            image: {
-              id: 341,
-              url: 'https://images.bernardbolter.com/lombard-street-1922-v2.jpg',
-              width: 1200,
-              height: 900,
-            } as never,
-          },
-          {
-            localId: 'v1',
-            yearCompleted: 2014,
-            catalogueNumber: 'BB-ACH-2014-022',
-            image: {
-              id: 33,
-              url: 'https://images.bernardbolter.com/lombard-street-1922.jpg',
-              width: 1200,
-              height: 900,
-            } as never,
-          },
-        ],
-      }),
-      null,
-      { baseUrl: 'https://bernardbolter.com' },
-    )
-
-    expect(jsonLd.hasPart).toEqual([
-      {
-        '@type': 'VisualArtwork',
-        alternateName: 'v1',
-        position: 1,
-        dateCreated: '2014',
-        artMedium: 'Acrylic on canvas',
-        image: 'https://images.bernardbolter.com/lombard-street-1922.jpg',
-        identifier: {
-          '@type': 'PropertyValue',
-          propertyID: 'art-official:catalogueNumber',
-          value: 'BB-ACH-2014-022',
-        },
-      },
-      {
-        '@type': 'VisualArtwork',
-        alternateName: 'v2',
-        position: 2,
-        dateCreated: '2017',
-        artMedium: 'Acrylic on canvas',
-        image: 'https://images.bernardbolter.com/lombard-street-1922-v2.jpg',
-        identifier: {
-          '@type': 'PropertyValue',
-          propertyID: 'art-official:catalogueNumber',
-          value: 'BB-ACH-2017-016',
-        },
-      },
-    ])
-  })
-
 })

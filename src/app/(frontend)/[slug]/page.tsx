@@ -13,6 +13,7 @@ import { ArtworkPageChromeProvider } from '@/providers/ArtworkPageChromeContext'
 import { getSiteBaseUrl } from '@/lib/jsonld/site'
 import { buildArtworkJsonLd } from '@/lib/jsonld/artwork'
 import { getArtworkForPage } from '@/lib/payload/artworkPage'
+import { getArtworkPageSessions } from '@/lib/payload/artworkPageSessions'
 import { getPerson } from '@/lib/payload/person'
 import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import { corpusAlternateTypes, corpusRecordUrl } from '@/lib/seo/corpusDiscovery'
@@ -37,9 +38,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonical = `${base}/${slug}`
   const ogImages = imageUrl ? [{ url: imageUrl.startsWith('http') ? imageUrl : `${base}${imageUrl}` }] : undefined
 
+  // Override layout.tsx site-wide keywords boilerplate — empty clears inheritance.
+  // Work-specific tags live in the page body; keywords meta carries no SEO weight.
   return {
     title: seo.title,
     description: seo.description,
+    keywords: [],
     alternates: {
       canonical,
       ...corpusAlternateTypes(corpusRecordUrl(slug, base)),
@@ -74,10 +78,26 @@ export default async function Page({ params }: Props) {
     notFound()
   }
 
+  const artworkId = typeof artwork.id === 'number' ? artwork.id : null
+  const sessionGroups =
+    artworkId != null
+      ? await getArtworkPageSessions(artworkId, slug)
+      : { primary: [], mentioned: [] }
+  const primarySession = sessionGroups.primary[0]
+
   const imageUrl = getArtworkImageFallbackUrl(artwork)
   // Preload the same derivative Layer0 paints (800w), not the full original.
   const displayImageUrl = getArtworkImagePair(artwork, 'artwork-page')?.src ?? imageUrl
-  const jsonLd = buildArtworkJsonLd(artwork, artist)
+  const jsonLd = buildArtworkJsonLd(artwork, artist, {
+    baseUrl: getSiteBaseUrl(),
+    primarySession: primarySession
+      ? {
+          sessionId: primarySession.sessionId,
+          date: primarySession.completedAt || primarySession.createdAt || null,
+          name: `Cataloguing session — ${artwork.title?.trim() || slug}`,
+        }
+      : null,
+  })
 
   return (
     <>

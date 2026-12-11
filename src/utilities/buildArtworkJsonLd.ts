@@ -1,4 +1,4 @@
-import type { Artist, Artwork, Event, Media, Series, Tag } from '@/payload-types'
+import type { Artist, Artwork, Media, Series, Tag } from '@/payload-types'
 
 import {
   findRelatedBioEvents,
@@ -17,6 +17,7 @@ import { applyArtworkJsonLdExtensions } from '@/lib/jsonld/artworkExtensions'
 import { isVideoArtwork } from '@/lib/jsonld/artworkMention'
 import { artistAsSchemaPerson } from '@/lib/jsonld/artistPerson'
 import { buildArtworkRemakeHasPart } from '@/lib/jsonld/artworkRemakeVersions'
+import { buildArtworkSubjectOfEvents } from '@/lib/jsonld/artworkSubjectOf'
 import {
   artworkHasEmbeddingMetadata,
   resolveEmbeddingMetadataList,
@@ -34,6 +35,13 @@ const LICENSE_TO_URI: Record<string, string> = {
   'cc-by-sa': 'https://creativecommons.org/licenses/by-sa/4.0/',
 }
 
+export type ArtworkJsonLdPrimarySession = {
+  sessionId: string
+  /** Prefer completedAt; fall back to createdAt. */
+  date?: string | null
+  name?: string | null
+}
+
 export type BuildArtworkJsonLdOptions = {
   baseUrl?: string
   /** Completed sessions where this slug is primary or mentioned. */
@@ -49,6 +57,11 @@ export type BuildArtworkJsonLdOptions = {
   embedded?: boolean
   /** Artist row for live reciprocal throughline/bio reverse lookups (Tier 4). */
   artist?: Artist | null
+  /**
+   * Primary cataloguing session for page JSON-LD (CreativeWork @id / date / url).
+   * Pass from the artwork page; corpus Tier 4 may omit.
+   */
+  primarySession?: ArtworkJsonLdPrimarySession | null
 }
 
 function trimString(value: unknown): string {
@@ -171,13 +184,25 @@ function buildAdditionalProperty(artwork: Artwork, baseUrl: string): Record<stri
 }
 
 function buildSubjectOf(artwork: Artwork, baseUrl: string): Record<string, unknown>[] {
-  const docs = artwork.events?.docs
-  if (!Array.isArray(docs)) return []
+  return buildArtworkSubjectOfEvents(artwork.events?.docs, baseUrl)
+}
 
-  return docs
-    .filter((event): event is Event => typeof event === 'object' && event !== null)
-    .filter((event) => event.hasPage && trimString(event.slug))
-    .map((event) => ({ '@id': `${baseUrl}/events/${event.slug!.trim()}` }))
+function buildPrimarySessionCreativeWork(
+  session: ArtworkJsonLdPrimarySession,
+  artworkUrl: string,
+  baseUrl: string,
+): Record<string, unknown> {
+  const sessionId = session.sessionId.trim()
+  const url = `${baseUrl}/sessions/${sessionId}`
+  const date = trimString(session.date) || undefined
+  return {
+    '@type': 'CreativeWork',
+    '@id': url,
+    url,
+    name: trimString(session.name) || `Art/Official session ${sessionId}`,
+    ...(date ? { dateCreated: date } : {}),
+    isPartOf: { '@id': artworkUrl },
+  }
 }
 
 function resolveSeries(artwork: Artwork): Series | null {
@@ -305,6 +330,40 @@ export function buildArtworkJsonLd(
     doc['art-official:visionPageUrl'] = visionPageUrl(baseUrl, slug)
   }
 
+  // Throughlines / bio connectors — page JSON-LD and Tier 4 (when artist is known).
+  if (artistRow && !embedded) {
+    const relatedByThroughline = findRelatedThroughlines(artistRow, artwork, baseUrl)
+    if (relatedByThroughline.length) {
+      doc['art-official:relatedByThroughline'] = relatedByThroughline.map((link) => ({
+        '@type': 'CreativeWork',
+        '@id': link.url,
+        name: link.name,
+        url: link.url,
+        ...(link.claim ? { description: link.claim } : {}),
+        ...(link.span ? { 'art-official:span': link.span } : {}),
+      }))
+    }
+    const relatedByBioEvent = findRelatedBioEvents(artistRow, artwork, baseUrl)
+    if (relatedByBioEvent.length) {
+      doc['art-official:relatedByBioEvent'] = relatedByBioEvent.map((link) => ({
+        '@type': 'CreativeWork',
+        '@id': link.url,
+        name: link.name,
+        url: link.url,
+        ...(link.claim ? { description: link.claim } : {}),
+        ...(link.span ? { 'art-official:span': link.span } : {}),
+      }))
+    }
+  }
+
+  if (options.primarySession?.sessionId?.trim() && slug) {
+    doc['art-official:primarySession'] = buildPrimarySessionCreativeWork(
+      options.primarySession,
+      url,
+      baseUrl,
+    )
+  }
+
   if (includeTraversal && slug) {
     doc['art-official:indexUrl'] = `${baseUrl}/api/corpus/index`
     doc['art-official:sessionsUrl'] = `${baseUrl}/api/corpus/${slug}/sessions`
@@ -314,15 +373,6 @@ export function buildArtworkJsonLd(
     doc['art-official:tierMap'] = buildTierMap(baseUrl, {
       includeVisionTier: artworkHasVisionTier(artwork),
     })
-
-    const relatedByThroughline = findRelatedThroughlines(artistRow, artwork, baseUrl)
-    if (relatedByThroughline.length) {
-      doc['art-official:relatedByThroughline'] = relatedByThroughline
-    }
-    const relatedByBioEvent = findRelatedBioEvents(artistRow, artwork, baseUrl)
-    if (relatedByBioEvent.length) {
-      doc['art-official:relatedByBioEvent'] = relatedByBioEvent
-    }
   } else if (embedded && slug) {
     // List context: work property only — envelope fields stay on the DataFeed.
     doc['art-official:availableTiers'] = computeAvailableTiers(artwork, sessionCount)

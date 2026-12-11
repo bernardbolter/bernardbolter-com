@@ -9,6 +9,7 @@ import {
 } from '@/lib/artwork/ownershipRegistryPublic'
 import { buildJsonLdRelatedWorks } from '@/lib/artwork/relatedWorksPublic'
 import { resolveEmbeddingMetadataList } from '@/lib/artwork/visionPage'
+import { buildJsonLdEditionOffers } from '@/lib/jsonld/artworkOffers'
 import { buildCorpusEmbeddingMetadata, buildCorpusVisionAnalyses } from '@/lib/jsonld/visionPage'
 import { toCm } from '@/lib/dimensions/physicalDimensions'
 
@@ -75,7 +76,9 @@ function countClaimedConfirmed(tier: OwnershipRegistryTier): number {
 }
 
 export function buildJsonLdEditionTierSpecs(artwork: Artwork): JsonLdEditionTierSpec[] | undefined {
-  if (!artwork.hasEditions || artwork.hasEditions === 'none' || artwork.hasEditions === 'open') {
+  // Same registry as the HTML accordion. Only `open` (untracked note) skips specs;
+  // megacities/series tiers can exist even when hasEditions is unset or `none`.
+  if (artwork.hasEditions === 'open') {
     return undefined
   }
 
@@ -105,10 +108,15 @@ export function buildJsonLdEditionTierSpecs(artwork: Artwork): JsonLdEditionTier
 }
 
 export function buildJsonLdEditionClaimSummary(artwork: Artwork): string[] | undefined {
-  if (artwork.hasEditions !== 'limited') return undefined
+  if (artwork.hasEditions === 'open') {
+    return undefined
+  }
 
   const tiers = asEditionTiers(artwork).filter((tier) => tier.tierLabel?.trim())
-  if (!tiers.some((tier) => Array.isArray(tier.copies))) return undefined
+  if (tiers.length === 0) return undefined
+  if (!tiers.some((tier) => Array.isArray(tier.copies) || (tier.editionSize ?? 0) > 0)) {
+    return undefined
+  }
 
   return tiers.map((tier) => {
     const editionSize = tier.editionSize ?? 0
@@ -134,26 +142,29 @@ export function applyArtworkJsonLdExtensions(
   artwork: Artwork,
   baseUrl: string,
 ): void {
-  if (artwork.hasEditions && artwork.hasEditions !== 'none') {
-    if (artwork.hasEditions === 'open') {
-      const note = artwork.untrackedEditionsNote?.trim()
-      if (note) doc['art-official:untrackedEditionsNote'] = note
-    } else {
-      const editionTierSpec = buildJsonLdEditionTierSpecs(artwork)
-      if (editionTierSpec?.length) {
-        doc['art-official:editionTierSpec'] = editionTierSpec
-      }
+  if (artwork.hasEditions === 'open') {
+    const note = artwork.untrackedEditionsNote?.trim()
+    if (note) doc['art-official:untrackedEditionsNote'] = note
+  } else {
+    const editionTierSpec = buildJsonLdEditionTierSpecs(artwork)
+    if (editionTierSpec?.length) {
+      doc['art-official:editionTierSpec'] = editionTierSpec
+    }
 
-      const editionClaimSummary = buildJsonLdEditionClaimSummary(artwork)
-      if (editionClaimSummary?.length) {
-        doc['art-official:editionClaimSummary'] = editionClaimSummary
-      }
+    const editionClaimSummary = buildJsonLdEditionClaimSummary(artwork)
+    if (editionClaimSummary?.length) {
+      doc['art-official:editionClaimSummary'] = editionClaimSummary
+    }
 
-      const originalEdition = buildJsonLdOriginalEditionFields(artwork)
-      if (originalEdition) {
-        doc['art-official:originalEditionSize'] = originalEdition.originalEditionSize
-        doc['art-official:originalEditionApCount'] = originalEdition.originalEditionApCount
-      }
+    const originalEdition = buildJsonLdOriginalEditionFields(artwork)
+    if (originalEdition) {
+      doc['art-official:originalEditionSize'] = originalEdition.originalEditionSize
+      doc['art-official:originalEditionApCount'] = originalEdition.originalEditionApCount
+    }
+
+    const offers = buildJsonLdEditionOffers(artwork, baseUrl)
+    if (offers?.length) {
+      doc.offers = offers.length === 1 ? offers[0] : offers
     }
   }
 
