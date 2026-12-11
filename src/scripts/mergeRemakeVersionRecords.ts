@@ -1,16 +1,21 @@
 /**
- * Merge Powell / Lombard sister records into canonical remakeVersions[] (Model B).
+ * Merge sister remake records into canonical remakeVersions[] (Model B).
  *
  * Powell → powell-street-1895:
  *   v1 = -v1 (017, media #31 shared), v2 = base (018, #31), v3 = -v2 (2018, #300)
  * Lombard → lombard-street-1922:
  *   v1 = base (2014), v2 = -v2 (2017); ArtSpan event re-points 241 → 22
+ * Golden Gate → golden-gate-bridge-1935 (D6, 11 Dec 2026):
+ *   v1 = base (2014, #25), v2 = -v2 (2016, #71); no event/session/vision re-points
  *
  * Sisters → status draft + 308 redirects. Default dry-run; pass --apply to write.
+ * Re-running on already-merged Powell/Lombard is safe (sisters already draft;
+ * remakeVersions overwritten to the same plan).
  *
  * Usage:
  *   npx tsx src/scripts/mergeRemakeVersionRecords.ts
- *   npx tsx src/scripts/mergeRemakeVersionRecords.ts --apply
+ *   npx tsx src/scripts/mergeRemakeVersionRecords.ts --only=golden-gate-bridge-1935
+ *   npx tsx src/scripts/mergeRemakeVersionRecords.ts --only=golden-gate-bridge-1935 --apply
  */
 import dotenv from 'dotenv'
 
@@ -22,6 +27,8 @@ import type { Payload } from 'payload'
 import { recordSlugRedirect } from '@/lib/redirects/recordSlugRedirect'
 
 const APPLY = process.argv.includes('--apply')
+const onlyArg = process.argv.find((arg) => arg.startsWith('--only='))
+const ONLY = onlyArg?.slice('--only='.length)?.trim() || null
 
 type RemakeRow = {
   localId: string
@@ -30,6 +37,9 @@ type RemakeRow = {
   catalogueNumber: string
   medium?: string
   notes?: string
+  /** Optional when this remake’s physical size differs from siblings. */
+  widthWhole?: number
+  heightWhole?: number
 }
 
 type MergePlan = {
@@ -41,6 +51,10 @@ type MergePlan = {
     catalogueNumber: string
     yearCreated: number
     medium: string
+    /** When remakes differ in size, promote the current version’s footprint. */
+    widthWhole?: number
+    heightWhole?: number
+    dimensionUnit?: 'in' | 'cm' | 'mm'
   }
   /** Event artwork id swaps: replace sisterId with canonicalId in events.artworks. */
   eventRepoints?: Array<{ eventSlug: string; fromArtworkId: number; toArtworkId: number }>
@@ -111,6 +125,42 @@ const PLANS: MergePlan[] = [
         toArtworkId: 22,
       },
     ],
+  },
+  {
+    // D6 — same painting repainted (11 Dec 2026).
+    // v1 = original (id 16, media #25); v2 = repaint currently at -v2 (id 44, media #71).
+    // No events/sessions/throughlines/vision pointed at either id (scanned 11 Dec).
+    canonicalSlug: 'golden-gate-bridge-1935',
+    sisters: ['golden-gate-bridge-1935-v2'],
+    versions: [
+      {
+        localId: 'v1',
+        image: 25,
+        yearCompleted: 2014,
+        catalogueNumber: 'BB-ACH-2014-014',
+        medium: 't-shirt transfer and acrylic on canvas',
+        widthWhole: 16,
+        heightWhole: 16,
+      },
+      {
+        localId: 'v2',
+        image: 71,
+        yearCompleted: 2016,
+        catalogueNumber: 'BB-ACH-2016-014',
+        medium: 'acrylic-photo-transfer-on-canvas',
+        widthWhole: 30,
+        heightWhole: 30,
+      },
+    ],
+    current: {
+      catalogueNumber: 'BB-ACH-2016-014',
+      yearCreated: 2016,
+      medium: 'acrylic-photo-transfer-on-canvas',
+      // v2 is 30×30 in; v1 was 16×16 — promote current footprint (beyond Powell fields).
+      widthWhole: 30,
+      heightWhole: 30,
+      dimensionUnit: 'in',
+    },
   },
 ]
 
@@ -226,11 +276,14 @@ async function applyPlan(payload: Payload, plan: MergePlan): Promise<void> {
         yearCreated: plan.current.yearCreated,
         yearCompleted: plan.current.yearCreated,
         medium: plan.current.medium,
+        ...(plan.current.widthWhole != null ? { widthWhole: plan.current.widthWhole } : {}),
+        ...(plan.current.heightWhole != null ? { heightWhole: plan.current.heightWhole } : {}),
+        ...(plan.current.dimensionUnit ? { dimensionUnit: plan.current.dimensionUnit } : {}),
       },
       overrideAccess: true,
     })
   } else {
-    console.log('  [dry-run] would update canonical remakeVersions + current fields')
+    console.log('  [dry-run] would update canonical remakeVersions + current fields', plan.current)
   }
 
   for (const repoint of plan.eventRepoints ?? []) {
@@ -266,9 +319,9 @@ async function applyPlan(payload: Payload, plan: MergePlan): Promise<void> {
   }
 }
 
-async function verify(payload: Payload): Promise<void> {
+async function verify(payload: Payload, plans: MergePlan[] = PLANS): Promise<void> {
   console.log('\n=== verify ===')
-  for (const plan of PLANS) {
+  for (const plan of plans) {
     const canonical = await findArtworkBySlug(payload, plan.canonicalSlug)
     const versions = Array.isArray(canonical?.remakeVersions) ? canonical.remakeVersions : []
     const primaryId = relationId(canonical?.primaryImage)
@@ -296,13 +349,19 @@ async function main() {
   const payload = await getPayload({ config })
 
   console.log(APPLY ? 'APPLY mode — writing live DB' : 'Dry-run — pass --apply to write')
+  if (ONLY) console.log(`Only: ${ONLY}`)
 
-  for (const plan of PLANS) {
+  const plans = ONLY ? PLANS.filter((plan) => plan.canonicalSlug === ONLY) : PLANS
+  if (ONLY && plans.length === 0) {
+    throw new Error(`No merge plan for --only=${ONLY}`)
+  }
+
+  for (const plan of plans) {
     await applyPlan(payload, plan)
   }
 
   if (APPLY) {
-    await verify(payload)
+    await verify(payload, plans)
   }
 
   process.exit(0)
