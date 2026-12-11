@@ -203,7 +203,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   return {
     title: 'Sessions',
     description:
-      'Completed Art/Official sessions — human-readable crumbs; full transcripts via the corpus Tier 5 API.',
+      'Completed Art/Official sessions — transcripts on these pages; JSON also available via the corpus API.',
     alternates: { canonical },
   }
 }
@@ -228,8 +228,7 @@ export default async function SessionsIndexPage({ searchParams }: PageProps) {
                 : 'Completed sessions'}
           </p>
           <p className="bio__masonry-caption corpus-page__lede">
-            Human-readable session crumbs. Full transcripts are public at the machine endpoint
-            linked on each row.
+            Session transcripts are on each session page. JSON exports are linked on each row.
           </p>
 
           <SessionsFilterForm filters={filters} seriesList={seriesList} />

@@ -139,7 +139,7 @@ export default async function PublicSessionPage({ params }: PageProps) {
             <p className="bio__masonry-caption">Completed {completedLabel}</p>
           ) : null}
           <p className="bio__masonry-caption">
-            Human-readable crumb. Full transcripts are public via the machine endpoint below.
+            Session transcript is on this page. JSON export is linked below.
           </p>
 
           <div className="bio__main-content" style={{ paddingTop: '1.5rem' }}>
