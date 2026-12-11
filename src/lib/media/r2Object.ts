@@ -5,6 +5,7 @@ import {
   PutObjectCommand,
 } from '@aws-sdk/client-s3'
 
+import { R2_PUBLIC_CACHE_CONTROL } from '@/lib/media/r2CacheControl'
 import { getR2Bucket, getS3Client } from '@/lib/studio/r2'
 
 export function getR2PublicBase(): string {
@@ -94,6 +95,43 @@ export async function uploadR2Jpeg(objectKey: string, body: Buffer): Promise<voi
       Key: objectKey,
       Body: body,
       ContentType: 'image/jpeg',
+      CacheControl: R2_PUBLIC_CACHE_CONTROL,
+    }),
+  )
+}
+
+/**
+ * Set Cache-Control on an existing object via in-place copy (preserves body).
+ * Used after Payload s3Storage uploads (plugin has no CacheControl option) and
+ * for the one-off bulk metadata pass.
+ */
+export async function setR2ObjectCacheControl(
+  objectKey: string,
+  cacheControl: string = R2_PUBLIC_CACHE_CONTROL,
+): Promise<void> {
+  const bucket = getR2Bucket()
+  const key = objectKey.replace(/^\//, '')
+  if (!key) throw new Error('setR2ObjectCacheControl requires a non-empty key')
+
+  const head = await getS3Client().send(
+    new HeadObjectCommand({
+      Bucket: bucket,
+      Key: key,
+    }),
+  )
+
+  await getS3Client().send(
+    new CopyObjectCommand({
+      Bucket: bucket,
+      CopySource: `/${bucket}/${encodeURIComponent(key).replace(/%2F/g, '/')}`,
+      Key: key,
+      MetadataDirective: 'REPLACE',
+      CacheControl: cacheControl,
+      ContentType: head.ContentType,
+      Metadata: head.Metadata,
+      ContentDisposition: head.ContentDisposition,
+      ContentEncoding: head.ContentEncoding,
+      ContentLanguage: head.ContentLanguage,
     }),
   )
 }

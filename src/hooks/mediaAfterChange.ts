@@ -1,6 +1,7 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
 import { revalidateArchive } from '@/lib/cache/revalidateArchive'
+import { setR2ObjectCacheControl } from '@/lib/media/r2Object'
 
 function revalidateFrontendArtworkPaths(slugs: string[]) {
   const paths = ['/']
@@ -11,6 +12,19 @@ function revalidateFrontendArtworkPaths(slugs: string[]) {
   revalidateArchive({ tags: ['artworks'], paths })
 }
 
+/** Payload s3Storage has no CacheControl option — stamp it after upload. */
+async function ensureMediaObjectCacheControl(filename: unknown): Promise<void> {
+  if (typeof filename !== 'string' || !filename.trim()) return
+  const key = filename.trim().replace(/^\//, '')
+  // Local inbox / studio paths are not on the public images host.
+  if (key.startsWith('field-notes-inbox/') || key.includes('..')) return
+  try {
+    await setR2ObjectCacheControl(key)
+  } catch (error) {
+    console.error('[mediaAfterChange] Cache-Control metadata failed', { key, error })
+  }
+}
+
 /** Bust frontend cache when a media file is replaced or its metadata changes. */
 export const mediaAfterChange: CollectionAfterChangeHook = async ({ doc, req, operation }) => {
   if (operation !== 'create' && operation !== 'update') {
@@ -19,6 +33,8 @@ export const mediaAfterChange: CollectionAfterChangeHook = async ({ doc, req, op
 
   try {
     void (async () => {
+      await ensureMediaObjectCacheControl(doc.filename)
+
       const { docs } = await req.payload.find({
         collection: 'artworks',
         where: {

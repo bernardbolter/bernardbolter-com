@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { setR2ObjectCacheControl } from '@/lib/media/r2Object'
 import { requireStudio } from '@/lib/studio/requireStudio'
 import { getPublicUrlForObjectKey, mediaAltFromObjectKey } from '@/lib/studio/r2'
 
@@ -34,6 +35,11 @@ export async function POST(request: Request) {
 
   try {
     const publicUrl = getPublicUrlForObjectKey(parsed.data.objectKey)
+    try {
+      await setR2ObjectCacheControl(parsed.data.objectKey)
+    } catch (error) {
+      console.error('[upload-confirm] Cache-Control metadata failed', error)
+    }
     const media = await payload.create({
       collection: 'media',
       data: {
