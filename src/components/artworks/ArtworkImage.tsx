@@ -13,6 +13,7 @@ import {
 import { resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 import { getSeriesColor } from '@/helpers/seriesColor'
 import type { ArtworkImageContext } from '@/lib/media/artworkR2Images'
+import { useArtworks } from '@/providers/ArtworkProvider'
 import type { CatalogueClientRow } from '@/types/frontend'
 
 interface ArtworkImageProps {
@@ -45,13 +46,16 @@ export default function ArtworkImage({
   onLoad,
   alt,
 }: ArtworkImageProps) {
+  const [state] = useArtworks()
   const imagePair = getArtworkImagePair(artwork, imageContext)
   const { width, height } = getPrimaryMediaDimensions(artwork)
   const sizeTier = getSizeTier(artwork)
   const seriesSlug = resolveSeriesSlug(artwork) ?? 'default'
   const seriesColor = getSeriesColor(seriesSlug)
   const [failed, setFailed] = useState(false)
-  const imageAlt = alt ?? resolveCatalogueImageAlt(artwork)
+  const imageAlt =
+    alt ??
+    resolveCatalogueImageAlt(artwork, { artistName: state.artistData?.name })
 
   const { displayWidth, displayHeight } = useArtworkDimensions({
     artworkContainerWidth,

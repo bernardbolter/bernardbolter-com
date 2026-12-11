@@ -258,7 +258,7 @@ export default function Layer0Image({
                       className={`artwork-image__image${isLoaded && !hasError ? ' is-loaded' : ''}`}
                       src={image.url}
                       fallbackSrc={image.fallbackUrl}
-                      alt={image.alt || title || 'Bernard Bolter Artwork'}
+                      alt={image.alt || title || 'Artwork'}
                       width={displaySize.displayWidth}
                       height={displaySize.displayHeight}
                       loading={index === activeIndex ? 'eager' : 'lazy'}

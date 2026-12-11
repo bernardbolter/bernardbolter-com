@@ -95,7 +95,7 @@ export default function RemakeVersionsRail({
                   className="artwork-page__remake-thumb-image"
                   src={version.thumbUrl}
                   fallbackSrc={version.galleryImage.fallbackUrl}
-                  alt=""
+                  alt={version.galleryImage.alt}
                   width={96}
                   height={96}
                   loading="lazy"

@@ -59,7 +59,9 @@ export default function ArtworkGridImage({ layout, priority = false }: ArtworkGr
   const captionMaxWidth = columnWidth - (columnWidth - displayWidth) / 2
   const translate = getTranslateOffset(artwork.id)
   const title = artwork.title?.trim() || artwork.slug
-  const imageAlt = resolveCatalogueImageAlt(artwork)
+  const imageAlt = resolveCatalogueImageAlt(artwork, {
+    artistName: state.artistData?.name,
+  })
   const slug = artwork.slug?.trim() || ''
   const recordHref = slug ? `/${slug}` : '#'
 

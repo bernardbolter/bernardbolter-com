@@ -108,7 +108,8 @@ export default async function ArtworkPage({ artwork, artist }: ArtworkPageProps)
   const seriesSlug = resolveSeriesSlug(artwork) ?? 'default'
   const seriesColor = getSeriesColor(seriesSlug)
   const similarItems = similarWorkItems(similarWorks)
-  const remakeVersions = buildRemakeVersionDisplayItems(artwork)
+  const artistName = artist?.name?.trim() || null
+  const remakeVersions = buildRemakeVersionDisplayItems(artwork, { artistName })
 
   return (
     <article
@@ -122,7 +123,7 @@ export default async function ArtworkPage({ artwork, artist }: ArtworkPageProps)
       {showVideo ? (
         <Layer0Video {...buildLayer0VideoHeroProps(artwork)} />
       ) : (
-        <Layer0Image {...buildLayer0ImageHeroProps(artwork)} />
+        <Layer0Image {...buildLayer0ImageHeroProps(artwork, { artistName })} />
       )}
 
       <div className="artwork-image__info-container artwork-image__info-container--layers">

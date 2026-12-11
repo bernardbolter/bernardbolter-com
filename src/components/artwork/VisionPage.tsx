@@ -12,6 +12,7 @@ import {
 } from '@/helpers/artworkCatalog'
 import { getSeriesColor } from '@/helpers/seriesColor'
 import { formatArtworkYearRange, resolveWallLabelMedium } from '@/lib/artwork/artworkLabels'
+import { resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 import {
   formatEmbeddingModelLabel,
   formatMonthYear,
@@ -106,7 +107,7 @@ function SimilarWorksStrip({ works }: { works: SimilarWorkItem[] }) {
                 <ArtworkR2Image
                   src={work.imageSrc}
                   fallbackSrc={work.imageFallback}
-                  alt={work.title}
+                  alt={resolveCatalogueImageAlt({ title: work.title })}
                   className="vision-page__similar-img"
                   loading="lazy"
                   decoding="async"
@@ -280,7 +281,7 @@ export default function VisionPage({
             <ArtworkR2Image
               src={imagePair.src}
               fallbackSrc={imagePair.fallback}
-              alt={artwork.title ?? 'Artwork'}
+              alt={resolveCatalogueImageAlt(artwork)}
               width={heroDimensions.width}
               height={heroDimensions.height}
               className="vision-page__hero-img"

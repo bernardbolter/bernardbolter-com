@@ -7,7 +7,6 @@ import ArtworkImage from '@/components/artworks/ArtworkImage'
 import { useHomepageFlip } from '@/components/artworks/homepageFlip'
 import { resolveSeriesSlug } from '@/helpers/artworkCatalog'
 import { getSeriesColor } from '@/helpers/seriesColor'
-import { resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 import { useArtworks } from '@/providers/ArtworkProvider'
 import type { TimelineArtwork } from '@/types/timlineTypes'
 
@@ -120,7 +119,6 @@ export default function TimelineArtworkSlot({
               // with loading=lazy so they still fetch in-viewport without preloads.
               priority={index === 0}
               lcpCandidate={index === 0}
-              alt={resolveCatalogueImageAlt(artwork)}
             />
           ) : (
             <div

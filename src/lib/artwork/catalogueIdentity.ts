@@ -264,48 +264,55 @@ export function formatCatalogueStatus(isoDates: string[]): string {
   return `Last catalogued ${formatCataloguedMonthYear(dates[dates.length - 1]!)}`
 }
 
-function firstVisionSentence(artwork: Pick<Artwork, 'visionAnalyses'>): string | null {
-  const text = artwork.visionAnalyses?.[0]?.text?.trim()
-  if (!text) return null
-  const sentence = text.match(/^[^.!?]+[.!?]/)
-  return (sentence ? sentence[0] : text).replace(/\s+/g, ' ').trim()
-}
-
-function identityLabelLine(artwork: {
-  title?: string | null
-  yearCreated?: number | null
-  medium?: Artwork['medium'] | null
-  mediumOther?: string | null
-}): string {
+function identityLabelLine(
+  artwork: {
+    title?: string | null
+    yearCreated?: number | null
+    medium?: Artwork['medium'] | null
+    mediumOther?: string | null
+  },
+  artistName?: string | null,
+): string {
   const title = artwork.title?.trim() || 'Artwork'
+  const artist = artistName?.trim() || ''
   const year = artwork.yearCreated ? String(artwork.yearCreated) : ''
   const medium = resolveMediumLabel(artwork)
-  return [title, year, medium].filter(Boolean).join(', ')
+  return [title, artist, year, medium].filter(Boolean).join(', ')
+}
+
+export type ResolveCatalogueImageAltOptions = {
+  /** From the Artist record — never hardcode. Omitted from the line when absent. */
+  artistName?: string | null
+  /** Remake localId (`v1`…) — appended as ` — version vN`. */
+  remakeLocalId?: string | null
 }
 
 /**
- * Alt describes the picture. Title-only is not a description.
- * Source order: primaryImageAltText → first vision sentence → identity label line.
+ * Alt identifies the work. Title-only is not enough.
+ * Source order: primaryImageAltText → identity line `{title}, {artist}, {year}, {medium}`.
+ * Vision-analysis text is not used (unattributed model prose).
  */
-export function resolveCatalogueImageAlt(artwork: {
-  title?: string | null
-  yearCreated?: number | null
-  medium?: Artwork['medium'] | null
-  mediumOther?: string | null
-  primaryImageAltText?: string | null
-  visionAnalyses?: Artwork['visionAnalyses']
-}): string {
+export function resolveCatalogueImageAlt(
+  artwork: {
+    title?: string | null
+    yearCreated?: number | null
+    medium?: Artwork['medium'] | null
+    mediumOther?: string | null
+    primaryImageAltText?: string | null
+  },
+  options: ResolveCatalogueImageAltOptions = {},
+): string {
+  const remakeSuffix = options.remakeLocalId?.trim()
+    ? ` — version ${options.remakeLocalId.trim()}`
+    : ''
+
   const explicit = artwork.primaryImageAltText?.trim()
   if (explicit) {
-    return truncateAtBoundary(explicit, ALT_MAX_CHARS) ?? explicit.slice(0, ALT_MAX_CHARS)
+    const withRemake = `${explicit}${remakeSuffix}`
+    return truncateAtBoundary(withRemake, ALT_MAX_CHARS) ?? withRemake.slice(0, ALT_MAX_CHARS)
   }
 
-  const vision = firstVisionSentence(artwork)
-  if (vision) {
-    return truncateAtBoundary(vision, ALT_MAX_CHARS) ?? vision.slice(0, ALT_MAX_CHARS)
-  }
-
-  const label = identityLabelLine(artwork)
+  const label = `${identityLabelLine(artwork, options.artistName)}${remakeSuffix}`
   return truncateAtBoundary(label, ALT_MAX_CHARS) ?? label
 }
 

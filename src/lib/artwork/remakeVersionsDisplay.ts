@@ -1,4 +1,4 @@
-import { getArtworkSizeInput } from '@/lib/artwork/catalogueIdentity'
+import { getArtworkSizeInput, resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 import { galleryImageFromMedia, type ArtworkGalleryImage } from '@/lib/artwork/artworkGalleryImages'
 import type { Layer0SizeInput } from '@/lib/artwork/layer0HeroProps'
 import { resolveMediumLabel } from '@/lib/artwork/mediumVocabulary'
@@ -54,19 +54,25 @@ function remakeSizeInput(row: RemakeRow, artwork: Artwork): Layer0SizeInput | nu
 }
 
 /** All remake versions newest-last (v1…vN), slim props for the record-column rail. */
-export function buildRemakeVersionDisplayItems(artwork: Artwork): RemakeVersionDisplayItem[] {
+export function buildRemakeVersionDisplayItems(
+  artwork: Artwork,
+  options: { artistName?: string | null } = {},
+): RemakeVersionDisplayItem[] {
   const rows = Array.isArray(artwork.remakeVersions) ? artwork.remakeVersions : []
   if (rows.length === 0) return []
 
   const current = resolveCurrentRemakeVersion(rows as RemakeVersionLike[])
   const currentLocalId = current?.localId?.trim() ?? null
-  const title = artwork.title?.trim() || 'Artwork'
 
   const items: RemakeVersionDisplayItem[] = []
   for (const row of rows) {
     const localId = row.localId?.trim()
     if (!localId || parseRemakeLocalId(localId) == null) continue
-    const galleryImage = galleryImageFromMedia(row.image, `${title} ${localId}`)
+    const alt = resolveCatalogueImageAlt(artwork, {
+      artistName: options.artistName,
+      remakeLocalId: localId,
+    })
+    const galleryImage = galleryImageFromMedia(row.image, alt)
     if (!galleryImage) continue
 
     items.push({

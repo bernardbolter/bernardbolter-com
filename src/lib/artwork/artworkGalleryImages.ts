@@ -1,5 +1,6 @@
 import type { Artwork, Media } from '@/payload-types'
 
+import { resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 import {
   derivativePublicUrl,
   getArtworkImageSources,
@@ -35,7 +36,7 @@ export function galleryImageFromMedia(
     magnifyUrl: fallbackUrl,
     magnifyFallbackUrl: fallbackUrl,
     fallbackUrl,
-    alt: mediaDoc.alt?.trim() || altFallback,
+    alt: mediaDoc.alt?.trim() || altFallback || 'Artwork',
     width: mediaDoc.width && mediaDoc.width > 0 ? mediaDoc.width : 1200,
     height: mediaDoc.height && mediaDoc.height > 0 ? mediaDoc.height : 900,
   }
@@ -46,9 +47,13 @@ function readMedia(media: number | Media | null | undefined): ArtworkGalleryImag
 }
 
 /** Primary + alternate views + detail images for Layer 0 slider. */
-export function collectArtworkGalleryImages(artwork: Artwork): ArtworkGalleryImage[] {
+export function collectArtworkGalleryImages(
+  artwork: Artwork,
+  options: { artistName?: string | null } = {},
+): ArtworkGalleryImage[] {
   const images: ArtworkGalleryImage[] = []
   const seen = new Set<string>()
+  const identityAlt = resolveCatalogueImageAlt(artwork, { artistName: options.artistName })
 
   const push = (image: ArtworkGalleryImage | null) => {
     if (!image || seen.has(image.url)) return
@@ -69,7 +74,7 @@ export function collectArtworkGalleryImages(artwork: Artwork): ArtworkGalleryIma
       magnifyUrl: originalUrl,
       magnifyFallbackUrl: magnifyDerivativeFallback ?? originalUrl,
       fallbackUrl: originalUrl,
-      alt: artwork.primaryImageAltText?.trim() || artwork.title || 'Artwork',
+      alt: identityAlt,
     })
   } else {
     const poster = readMedia(artwork.posterImage)
@@ -82,6 +87,7 @@ export function collectArtworkGalleryImages(artwork: Artwork): ArtworkGalleryIma
         magnifyUrl: originalUrl,
         magnifyFallbackUrl: magnifyDerivativeFallback ?? originalUrl,
         fallbackUrl: originalUrl,
+        alt: identityAlt,
       })
     }
   }
@@ -91,7 +97,7 @@ export function collectArtworkGalleryImages(artwork: Artwork): ArtworkGalleryIma
     if (media) {
       push({
         ...media,
-        alt: row.altText?.trim() || row.caption?.trim() || media.alt || artwork.title || 'Artwork',
+        alt: row.altText?.trim() || row.caption?.trim() || identityAlt,
       })
     }
   }
@@ -101,7 +107,7 @@ export function collectArtworkGalleryImages(artwork: Artwork): ArtworkGalleryIma
     if (media) {
       push({
         ...media,
-        alt: row.altText?.trim() || row.caption?.trim() || media.alt || 'Detail',
+        alt: row.altText?.trim() || row.caption?.trim() || identityAlt,
       })
     }
   }

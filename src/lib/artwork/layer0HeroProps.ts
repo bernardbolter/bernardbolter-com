@@ -54,7 +54,10 @@ function readPosterMedia(artwork: Artwork): Media | null {
 }
 
 /** Slim props for Layer0Image — never pass the full Artwork across the client boundary. */
-export function buildLayer0ImageHeroProps(artwork: Artwork): Layer0ImageHeroProps {
+export function buildLayer0ImageHeroProps(
+  artwork: Artwork,
+  options: { artistName?: string | null } = {},
+): Layer0ImageHeroProps {
   const seriesSlug = resolveSeriesSlug(artwork) ?? 'default'
   const sizeInput = getArtworkSizeInput(artwork)
   return {
@@ -67,7 +70,7 @@ export function buildLayer0ImageHeroProps(artwork: Artwork): Layer0ImageHeroProp
     sizeTier: getSizeTier(artwork),
     orientation: artwork.orientation ?? null,
     sizeInput,
-    galleryImages: collectArtworkGalleryImages(artwork),
+    galleryImages: collectArtworkGalleryImages(artwork, { artistName: options.artistName }),
     videoSrc: getPrimaryVideoSource(artwork),
     hasVideo: artworkHasVideo(artwork),
   }

@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import ArtworkR2Image from '@/components/artwork/ArtworkR2Image'
 import type { SimilarWorkItem } from '@/components/artwork/similarWorkItem'
+import { resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 
 type Props = {
   artworkSlug: string
@@ -40,7 +41,7 @@ export default function ArtworkVisualSimilarityCard({
                   <ArtworkR2Image
                     src={work.imageSrc}
                     fallbackSrc={work.imageFallback}
-                    alt={work.title}
+                    alt={resolveCatalogueImageAlt(work)}
                     className="h-full w-full object-contain"
                     loading="lazy"
                     decoding="async"
