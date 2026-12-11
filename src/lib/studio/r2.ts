@@ -1,7 +1,10 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
-import { R2_PUBLIC_CACHE_CONTROL } from '@/lib/media/r2CacheControl'
+import {
+  R2_PUBLIC_CACHE_CONTROL,
+  isNonMediaR2ObjectKey,
+} from '@/lib/media/r2CacheControl'
 
 const PRESIGN_EXPIRES_SECONDS = 900
 
@@ -71,14 +74,20 @@ export async function putBufferToR2(
   objectKey: string,
   body: Buffer | Uint8Array,
   contentType: string,
+  cacheControl: string = R2_PUBLIC_CACHE_CONTROL,
 ): Promise<void> {
+  if (isNonMediaR2ObjectKey(objectKey) && cacheControl === R2_PUBLIC_CACHE_CONTROL) {
+    throw new Error(
+      `putBufferToR2(${objectKey}): pass an explicit non-media Cache-Control (not the image default)`,
+    )
+  }
   await getS3Client().send(
     new PutObjectCommand({
       Bucket: getR2Bucket(),
       Key: objectKey,
       Body: body,
       ContentType: contentType,
-      CacheControl: R2_PUBLIC_CACHE_CONTROL,
+      CacheControl: cacheControl,
     }),
   )
 }

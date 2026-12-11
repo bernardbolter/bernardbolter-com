@@ -2,6 +2,7 @@ import {
   ARTWORK_DERIVATIVE_SIZES,
   derivativePublicUrl,
 } from '@/lib/media/artworkR2Images'
+import { isNonMediaR2ObjectKey } from '@/lib/media/r2CacheControl'
 import {
   getR2PublicBase,
   objectKeyFromPublicUrl,
@@ -51,6 +52,8 @@ export function mediaObjectPurgeUrls(media: MediaLike): string[] {
   if (!url) return []
   try {
     const key = objectKeyFromPublicUrl(url)
+    // Never purge corpus mirrors or image-host robots.txt via artwork hooks.
+    if (isNonMediaR2ObjectKey(key)) return []
     return [publicUrlForObjectKey(key)]
   } catch {
     return [url]

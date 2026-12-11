@@ -10,6 +10,7 @@ import {
   corpusBuildReportPath,
   corpusR2ObjectKey,
 } from '@/lib/corpus/artifact/paths'
+import { R2_CORPUS_ARTIFACT_CACHE_CONTROL } from '@/lib/media/r2CacheControl'
 import { putBufferToR2 } from '@/lib/studio/r2'
 
 export async function uploadCorpusArtifactToR2(cwd?: string): Promise<{
@@ -34,11 +35,12 @@ export async function uploadCorpusArtifactToR2(cwd?: string): Promise<{
       readFile(artOfficialProtocolPath(cwd)),
     ])
 
-    await putBufferToR2(keys[0], corpus, 'application/json; charset=utf-8')
-    await putBufferToR2(keys[1], briefing, 'application/json; charset=utf-8')
-    await putBufferToR2(keys[2], report, 'application/json; charset=utf-8')
-    await putBufferToR2(keys[3], contract, 'application/json; charset=utf-8')
-    await putBufferToR2(keys[4], protocol, 'text/plain; charset=utf-8')
+    const cc = R2_CORPUS_ARTIFACT_CACHE_CONTROL
+    await putBufferToR2(keys[0], corpus, 'application/json; charset=utf-8', cc)
+    await putBufferToR2(keys[1], briefing, 'application/json; charset=utf-8', cc)
+    await putBufferToR2(keys[2], report, 'application/json; charset=utf-8', cc)
+    await putBufferToR2(keys[3], contract, 'application/json; charset=utf-8', cc)
+    await putBufferToR2(keys[4], protocol, 'text/plain; charset=utf-8', cc)
 
     return { ok: true, keys: [...keys] }
   } catch (error) {
