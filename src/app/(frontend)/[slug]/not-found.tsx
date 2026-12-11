@@ -7,7 +7,7 @@ import {
   getArtworkImagePair,
   getPrimaryMediaDimensions,
 } from '@/helpers/artworkCatalog'
-import { getRandomPublishedArtwork } from '@/lib/payload/siteDocuments'
+import { getRandomPublishedArtworkForNotFound } from '@/lib/payload/safeRandomArtwork'
 
 export const metadata: Metadata = {
   title: 'Artwork not found',
@@ -19,7 +19,7 @@ const linkClassName =
   'block py-[0.3125rem] font-body text-sm font-extralight text-dark no-underline before:mr-2 before:inline-block before:translate-y-px before:content-["»"] hover:underline'
 
 export default async function ArtworkNotFound() {
-  const randomArtwork = await getRandomPublishedArtwork()
+  const randomArtwork = await getRandomPublishedArtworkForNotFound()
   const imagePair = randomArtwork ? getArtworkImagePair(randomArtwork, 'grid') : null
   const showArtwork = Boolean(randomArtwork && imagePair && artworkHasDisplayImage(randomArtwork))
 
