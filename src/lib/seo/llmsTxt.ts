@@ -46,7 +46,7 @@ Same content as the HTML, structured. Prefer HTML when fetch to \`/api/*\` fails
 - [Work sessions (JSON)](${base}/api/corpus/{slug}/sessions) — session transcripts scoped to that work.
 - [All sessions (JSON)](${base}/api/corpus/sessions) — corpus-wide session list.
 - [Single session (JSON)](${base}/api/corpus/sessions/{id}?tier=5) — one session machine record.
-- [Identity stub](${base}/.well-known/artist-archive.json) — Person identifiers (Wikidata, ULAN when present).
+- [Identity stub](${base}/.well-known/artist-archive.json) — Person identifiers (Wikidata; ULAN when present on the Artist record).
 
 Each corpus JSON response includes a self-description block (\`art-official:tierMap\` / \`availableTiers\`) naming which exports exist for that work. Absence of a depth on a record is a real state, not a bug.
 
