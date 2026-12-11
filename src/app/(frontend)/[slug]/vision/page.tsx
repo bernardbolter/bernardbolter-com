@@ -21,6 +21,7 @@ import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import { ArtworkPageChromeProvider } from '@/providers/ArtworkPageChromeContext'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type Props = { params: Promise<{ slug: string }> }
 

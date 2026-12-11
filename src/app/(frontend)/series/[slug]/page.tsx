@@ -15,6 +15,7 @@ import { CollectionArtworksProvider } from '@/providers/ArtworkProvider'
 import { generateSeriesJsonLd } from '@/utilities/generateSeriesJsonLd'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type Props = { params: Promise<{ slug: string }> }
 

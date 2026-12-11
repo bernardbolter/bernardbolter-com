@@ -7,6 +7,7 @@ import { getSiteBaseUrl } from '@/lib/jsonld/site'
 import { getArtistGlobal, getPublishedEventBySlug } from '@/lib/payload/siteDocuments'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type Props = { params: Promise<{ slug: string }> }
 

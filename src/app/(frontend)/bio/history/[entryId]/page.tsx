@@ -9,6 +9,7 @@ import {
 import { getBioPageArtist } from '@/lib/payload/bioPage'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type PageProps = { params: Promise<{ entryId: string }> }
 

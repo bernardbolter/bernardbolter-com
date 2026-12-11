@@ -7,6 +7,7 @@ import { findHistoricalStatement } from '@/lib/artist/accumulatingEntries'
 import { getStatementPageArtist } from '@/lib/payload/statementPage'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type PageProps = { params: Promise<{ entryId: string }> }
 

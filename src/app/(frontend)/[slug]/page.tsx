@@ -19,6 +19,7 @@ import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import { corpusAlternateTypes, corpusRecordUrl } from '@/lib/seo/corpusDiscovery'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type Props = { params: Promise<{ slug: string }> }
 

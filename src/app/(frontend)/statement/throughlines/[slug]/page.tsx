@@ -18,6 +18,7 @@ import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import type { Session } from '@/payload-types'
 
 export const revalidate = 3600
+export const dynamic = 'force-static'
 
 type PageProps = { params: Promise<{ slug: string }> }
 
