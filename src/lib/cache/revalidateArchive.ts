@@ -1,14 +1,23 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
 
-import { pathsToAbsoluteUrls, purgeCloudflareCache } from './purgeCloudflare'
+import {
+  mergePurgeFileUrls,
+  pathsToAbsoluteUrls,
+  purgeCloudflareCache,
+} from './purgeCloudflare'
 
 const CORPUS_PATH = '/api/corpus'
 
 /**
  * Bust local Next.js ISR and (when configured) Cloudflare edge cache for public archive routes.
+ * `imageUrls` — absolute images.bernardbolter.com URLs (original + derivatives).
  */
-export function revalidateArchive(options: { paths: string[]; tags?: string[] }): void {
-  const { paths, tags = [] } = options
+export function revalidateArchive(options: {
+  paths: string[]
+  tags?: string[]
+  imageUrls?: string[]
+}): void {
+  const { paths, tags = [], imageUrls = [] } = options
 
   try {
     for (const tag of tags) {
@@ -26,7 +35,7 @@ export function revalidateArchive(options: { paths: string[]; tags?: string[] })
     // No Next.js static generation store (seed scripts, tests)
   }
 
-  const files = pathsToAbsoluteUrls([...paths, CORPUS_PATH])
+  const files = mergePurgeFileUrls(pathsToAbsoluteUrls([...paths, CORPUS_PATH]), imageUrls)
   void purgeCloudflareCache(files).catch(() => {
     // Purge failures must not block saves; logs can be added if needed
   })

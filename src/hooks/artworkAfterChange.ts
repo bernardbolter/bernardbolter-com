@@ -3,6 +3,10 @@ import type { Artwork, Media } from '@/payload-types'
 
 import { revalidateArchive } from '@/lib/cache/revalidateArchive'
 import { artworkPublicRevalidatePaths } from '@/lib/cache/artworkPublicRevalidatePaths'
+import {
+  collectArtworkImagePurgeUrls,
+  primaryOrRemakeImagesChanged,
+} from '@/lib/cache/artworkImagePurgeUrls'
 import { revalidateCorpusFeed } from '@/lib/cache/revalidateCorpusFeed'
 import { resolveReasoningEmbeddingSource } from '@/lib/artwork/reasoningEmbeddingSource'
 import {
@@ -116,7 +120,10 @@ export const artworkAfterChange: CollectionAfterChangeHook = async ({
   const paths = artworkPublicRevalidatePaths(
     typeof doc.slug === 'string' ? doc.slug : '',
   )
-  revalidateArchive({ tags: ['artworks'], paths })
+  const imageUrls = primaryOrRemakeImagesChanged(doc, previousDoc as Artwork | undefined, operation)
+    ? collectArtworkImagePurgeUrls(doc)
+    : []
+  revalidateArchive({ tags: ['artworks'], paths, imageUrls })
   revalidateCorpusFeed({
     artworkSlug: typeof doc.slug === 'string' ? doc.slug : undefined,
   })

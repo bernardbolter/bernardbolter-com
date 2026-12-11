@@ -1,5 +1,7 @@
 import sharp from 'sharp'
 
+import { artworkSlugImagePurgeUrls } from '@/lib/cache/artworkImagePurgeUrls'
+import { purgeCloudflareCache } from '@/lib/cache/purgeCloudflare'
 import {
   ARTWORK_DERIVATIVE_SIZES,
   derivativeObjectKey,
@@ -21,6 +23,7 @@ export type ResizeArtworkDerivativesResult = {
 export async function resizeArtworkDerivatives(
   slug: string,
   imageUrl: string,
+  options: { force?: boolean } = {},
 ): Promise<ResizeArtworkDerivativesResult> {
   const trimmedSlug = slug.trim()
   if (!trimmedSlug) {
@@ -49,7 +52,9 @@ export async function resizeArtworkDerivatives(
     const objectKey = derivativeObjectKey(trimmedSlug, size.suffix)
 
     try {
-      if (await r2ObjectExists(objectKey)) {
+      // On primary-image change, overwrite slug-canonical derivatives so CF purge
+      // is not defeated by stale R2 bytes under the same key.
+      if (!options.force && (await r2ObjectExists(objectKey))) {
         result.skipped.push(size.suffix)
         continue
       }
@@ -73,6 +78,12 @@ export async function resizeArtworkDerivatives(
       const message = error instanceof Error ? error.message : String(error)
       result.errors.push({ suffix: size.suffix, message })
     }
+  }
+
+  if (result.generated.length > 0) {
+    void purgeCloudflareCache(artworkSlugImagePurgeUrls(trimmedSlug)).catch(() => {
+      // Purge must not fail the resize job
+    })
   }
 
   return result

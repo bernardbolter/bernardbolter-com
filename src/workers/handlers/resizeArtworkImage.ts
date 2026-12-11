@@ -4,8 +4,8 @@ import { backfillArtworkImageDerivatives } from '@/lib/media/backfillArtworkImag
 import { resizeArtworkDerivatives } from '@/lib/media/resizeArtworkDerivatives'
 import { JOB_NAMES, type ResizeImageOnUploadPayload } from '@/lib/queue/jobs'
 
-async function processResizeJob(slug: string, imageUrl: string) {
-  const result = await resizeArtworkDerivatives(slug, imageUrl)
+async function processResizeJob(slug: string, imageUrl: string, force = false) {
+  const result = await resizeArtworkDerivatives(slug, imageUrl, { force })
   console.info('[resize-image]', result)
   return result
 }
@@ -15,7 +15,8 @@ export async function handleResizeImageOnUpload(jobs: Job<ResizeImageOnUploadPay
     const { slug, imageUrl } = job.data
     if (!slug?.trim() || !imageUrl?.trim()) continue
     try {
-      await processResizeJob(slug.trim(), imageUrl.trim())
+      // Primary/remake image change: always rewrite slug-canonical derivatives.
+      await processResizeJob(slug.trim(), imageUrl.trim(), true)
     } catch (error) {
       console.error('[resize-image-on-upload] failed', { slug, error })
     }

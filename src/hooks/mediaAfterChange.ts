@@ -1,15 +1,19 @@
 import type { CollectionAfterChangeHook } from 'payload'
 
+import {
+  artworkSlugImagePurgeUrls,
+  mediaObjectPurgeUrls,
+} from '@/lib/cache/artworkImagePurgeUrls'
 import { revalidateArchive } from '@/lib/cache/revalidateArchive'
 import { setR2ObjectCacheControl } from '@/lib/media/r2Object'
 
-function revalidateFrontendArtworkPaths(slugs: string[]) {
+function revalidateFrontendArtworkPaths(slugs: string[], imageUrls: string[]) {
   const paths = ['/']
   for (const slug of slugs) {
     const path = `/${slug}`
     paths.push(path, `${path}/vision`)
   }
-  revalidateArchive({ tags: ['artworks'], paths })
+  revalidateArchive({ tags: ['artworks'], paths, imageUrls })
 }
 
 /** Payload s3Storage has no CacheControl option — stamp it after upload. */
@@ -54,8 +58,13 @@ export const mediaAfterChange: CollectionAfterChangeHook = async ({ doc, req, op
         .map((row) => (typeof row.slug === 'string' ? row.slug.trim() : ''))
         .filter(Boolean)
 
-      if (slugs.length > 0) {
-        revalidateFrontendArtworkPaths(slugs)
+      const imageUrls = [
+        ...mediaObjectPurgeUrls(doc),
+        ...slugs.flatMap((slug) => artworkSlugImagePurgeUrls(slug)),
+      ]
+
+      if (slugs.length > 0 || imageUrls.length > 0) {
+        revalidateFrontendArtworkPaths(slugs, imageUrls)
       }
     })()
   } catch {

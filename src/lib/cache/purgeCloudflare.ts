@@ -20,6 +20,18 @@ export function pathsToAbsoluteUrls(paths: string[]): string[] {
   return [...unique]
 }
 
+/** Deduplicate absolute file URLs (site HTML + images CDN). */
+export function mergePurgeFileUrls(...groups: string[][]): string[] {
+  const unique = new Set<string>()
+  for (const group of groups) {
+    for (const url of group) {
+      const trimmed = url.trim()
+      if (trimmed) unique.add(trimmed)
+    }
+  }
+  return [...unique]
+}
+
 export type PurgeCloudflareResult = { ok: true; status: number } | { ok: false; reason: string }
 
 /**
