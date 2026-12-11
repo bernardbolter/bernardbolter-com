@@ -38,11 +38,12 @@ export function resolveSupportLabel(artwork: Pick<Artwork, 'support'>): string |
   return SUPPORT_LABELS[artwork.support] ?? artwork.support
 }
 
+/**
+ * Wall-label medium — same string as JSON-LD `artMedium`.
+ * Style tags (e.g. "Seamless collage") are classification, not medium;
+ * they surface as chips / keywords, never here.
+ */
 export function resolveWallLabelMedium(artwork: Artwork): string {
-  const styleTag = artwork.styleTags?.find((tag) => typeof tag === 'object' && tag?.label)
-  if (styleTag && typeof styleTag === 'object' && styleTag.label?.trim()) {
-    return styleTag.label.trim()
-  }
   return resolveMediumLabel(artwork)
 }
 

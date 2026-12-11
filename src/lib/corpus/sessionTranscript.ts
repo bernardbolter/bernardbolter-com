@@ -162,8 +162,10 @@ function joinFieldNames(names: string[]): string {
 export type FieldsWrittenDisplay = {
   /** Summary line shown by default (capped). */
   summary: string
-  /** Full name list when expandable. */
+  /** Full name list (for tests / callers that need the complete set). */
   allNames: string[]
+  /** Names beyond the visible cap — only these go inside <details>. */
+  remainderNames: string[]
   hiddenCount: number
 }
 
@@ -175,16 +177,18 @@ export function prepareFieldsWrittenDisplay(fields: string[]): FieldsWrittenDisp
     return {
       summary: `wrote ${joinFieldNames(names)}`,
       allNames: names,
+      remainderNames: [],
       hiddenCount: 0,
     }
   }
 
   const visible = names.slice(0, FIELD_WRITE_VISIBLE_COUNT)
-  const hiddenCount = names.length - FIELD_WRITE_VISIBLE_COUNT
+  const remainderNames = names.slice(FIELD_WRITE_VISIBLE_COUNT)
   return {
-    summary: `wrote ${joinFieldNames(visible)} and ${hiddenCount} more`,
+    summary: `wrote ${joinFieldNames(visible)} and ${remainderNames.length} more`,
     allNames: names,
-    hiddenCount,
+    remainderNames,
+    hiddenCount: remainderNames.length,
   }
 }
 

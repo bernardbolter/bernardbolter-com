@@ -9,9 +9,10 @@ export type BuildTierMapOptions = {
 }
 
 /**
- * Self-description block on every corpus response.
- * Tier 3 addresses the HTML vision page — there is no separate JSON vision endpoint;
- * analyses also ship on Tier 4 as `art-official:visionAnalyses`.
+ * Self-description block on corpus / Tier 5 envelopes.
+ * Addresses are stable export URLs — descriptions name the current shape
+ * (corpus / work / throughline; HTML primary, JSON as export), not the retired
+ * five-tier ladder narrative. Do not change url / urlTemplate values.
  */
 export function buildTierMap(
   baseUrl: string = CORPUS_BASE,
@@ -24,13 +25,15 @@ export function buildTierMap(
       url: `${baseUrl}/api/corpus/index`,
       scope: 'corpus',
       depth: 'gist',
-      description: 'triage — identity, series, gist',
+      description:
+        'JSON export of the corpus index (gist). HTML counterpart: /corpus. Start here for corpus-wide triage.',
     },
     '2': {
       url: `${baseUrl}/api/corpus/index?depth=survey`,
       scope: 'subset',
       depth: 'survey',
-      description: 'narrowing — description, intent, colors, keywords',
+      description:
+        'JSON export of the corpus index at survey depth — more per-entry context, still corpus-wide.',
     },
   }
 
@@ -39,7 +42,8 @@ export function buildTierMap(
       urlTemplate: `${baseUrl}/{slug}/vision`,
       scope: 'work',
       depth: 'vision',
-      description: 'vision analysis — HTML page of model analyses for this work',
+      description:
+        'HTML vision page for one work (machine analyses). No separate JSON vision endpoint; analyses also appear on the work JSON export and the artwork page.',
     }
   }
 
@@ -47,7 +51,8 @@ export function buildTierMap(
     urlTemplate: `${baseUrl}/api/corpus/{slug}`,
     scope: 'work',
     depth: 'record',
-    description: 'full record — all fields, all vision analyses',
+    description:
+      'JSON export of one work’s full structured record. HTML counterpart: /{slug}. Throughline links appear here when present.',
   }
 
   map['5'] = {
@@ -55,7 +60,7 @@ export function buildTierMap(
     scope: 'work',
     depth: 'sessions',
     description:
-      'session transcripts — how it came to be known (HTML copy on /{slug}#sessions)',
+      'JSON export of cataloguing sessions for this work. HTML: transcript on /{slug}#sessions; canonical session pages at /sessions/{id}.',
   }
 
   return map

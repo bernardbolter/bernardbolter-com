@@ -146,5 +146,11 @@ describe('sessionTranscript', () => {
     )
     expect(display?.hiddenCount).toBe(4)
     expect(display?.allNames).toHaveLength(8)
+    expect(display?.remainderNames).toEqual([
+      'width whole',
+      'height whole',
+      'medium',
+      'support',
+    ])
   })
 })

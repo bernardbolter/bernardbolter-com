@@ -32,9 +32,8 @@ function FieldsWrittenLine({ fields }: { fields: string[] }) {
   return (
     <details className="session-transcript__fields session-transcript__fields--expandable">
       <summary className="session-transcript__fields-summary">{display.summary}</summary>
-      <p className="session-transcript__fields-all">
-        wrote {display.allNames.join(', ')}
-      </p>
+      {/* Remainder only — do not repeat the capped names (avoids double lists in HTML). */}
+      <p className="session-transcript__fields-all">{display.remainderNames.join(', ')}</p>
     </details>
   )
 }

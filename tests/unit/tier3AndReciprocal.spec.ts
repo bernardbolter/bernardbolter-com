@@ -75,10 +75,12 @@ describe('Tier 4 reciprocal links', () => {
     })
     expect(doc['art-official:relatedByThroughline']).toEqual([
       {
+        '@type': 'CreativeWork',
+        '@id': `${baseUrl}/statement/throughlines/invented-antiquity`,
         name: 'Invented antiquity across the archive.',
-        claim: 'Invented antiquity across the archive.',
-        span: '1 work',
         url: `${baseUrl}/statement/throughlines/invented-antiquity`,
+        description: 'Invented antiquity across the archive.',
+        'art-official:span': '1 work',
       },
     ])
     expect(doc).not.toHaveProperty('art-official:relatedByBioEvent')
