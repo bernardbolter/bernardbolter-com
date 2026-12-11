@@ -21,7 +21,11 @@ export type ArtworkGalleryImage = {
   height: number
 }
 
-function readMedia(media: number | Media | null | undefined): ArtworkGalleryImage | null {
+/** Build a gallery image from a hydrated Media doc (or null if unusable). */
+export function galleryImageFromMedia(
+  media: number | Media | null | undefined,
+  altFallback = '',
+): ArtworkGalleryImage | null {
   const mediaDoc = media && typeof media === 'object' ? media : null
   if (!mediaDoc?.url?.trim()) return null
 
@@ -31,10 +35,14 @@ function readMedia(media: number | Media | null | undefined): ArtworkGalleryImag
     magnifyUrl: fallbackUrl,
     magnifyFallbackUrl: fallbackUrl,
     fallbackUrl,
-    alt: mediaDoc.alt?.trim() || '',
+    alt: mediaDoc.alt?.trim() || altFallback,
     width: mediaDoc.width && mediaDoc.width > 0 ? mediaDoc.width : 1200,
     height: mediaDoc.height && mediaDoc.height > 0 ? mediaDoc.height : 900,
   }
+}
+
+function readMedia(media: number | Media | null | undefined): ArtworkGalleryImage | null {
+  return galleryImageFromMedia(media)
 }
 
 /** Primary + alternate views + detail images for Layer 0 slider. */

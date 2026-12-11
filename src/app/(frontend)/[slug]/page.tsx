@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
+import config from '@payload-config'
 
 import ArtworkPage from '@/components/artwork/ArtworkPage'
 import { JsonLdScript } from '@/components/seo/JsonLdScript'
@@ -12,6 +14,7 @@ import { getSiteBaseUrl } from '@/lib/jsonld/site'
 import { buildArtworkJsonLd } from '@/lib/jsonld/artwork'
 import { getArtworkForPage } from '@/lib/payload/artworkPage'
 import { getPerson } from '@/lib/payload/person'
+import { maybePermanentRedirect } from '@/lib/redirects/maybeRedirect'
 import { corpusAlternateTypes, corpusRecordUrl } from '@/lib/seo/corpusDiscovery'
 
 export const revalidate = 3600
@@ -65,7 +68,11 @@ export default async function Page({ params }: Props) {
     getArtworkForPage(slug),
     getPerson(),
   ])
-  if (!artwork) notFound()
+  if (!artwork) {
+    const payload = await getPayload({ config })
+    await maybePermanentRedirect(payload, `/${slug}`)
+    notFound()
+  }
 
   const imageUrl = getArtworkImageFallbackUrl(artwork)
   // Preload the same derivative Layer0 paints (800w), not the full original.

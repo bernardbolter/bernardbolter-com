@@ -767,6 +767,85 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 41 — Structured data + self-description (2026-10-17)
+
+**Medium:** Wall label used `resolveWallLabelMedium` (style tag → “Seamless collage”); JSON-LD used `resolveMediumLabel` (medium field → “Photo collage”). Object-record Medium row already showed Photo collage. **Correct value is Photo collage** (medium vocabulary). Style tags stay chips/keywords. Fixed by making the wall label call `resolveMediumLabel`.
+
+**Page JSON-LD additions:** throughlines as CreativeWork `@id`/name/url; primary session as CreativeWork; `offers` + editionTierSpec from the same registry as HTML; `subjectOf` expanded to ExhibitionEvent with name/dates/location; artist `sameAs` (Wikidata, Instagram URL, ULAN when present).
+
+**Vision asymmetry (report only, not fixed):** structured data still carries the full vision analysis text; truncated HTML lead is artist-first and never reaches vision. Options for Bernard: (a) trim vision in LD to a short excerpt + `url` to `/{slug}/vision`, (b) leave full text in LD. Decide before changing.
+
+**llms.txt:** now generated (`src/lib/seo/llmsTxt.ts` → `/llms.txt` route). HTML-first corpus/work/throughline. `public/llms.txt` removed; `docs/home/llms.txt` retired. `tierMap` descriptions rewritten (addresses unchanged).
+
+**/ns/:** term catalog in `src/lib/artOfficial/namespace/terms.ts`; sync via `pnpm sync:art-official-ns` into `art-official/web/art-official-org` (Pages Function + `static/ns.jsonld` + ns.html table). **Deploy art-official.org separately** for live content negotiation / `.jsonld`.
+
+---
+
+## Part 42 — R2 custom image domain (2026-12-10)
+
+**Decision:** public media host is `https://images.bernardbolter.com` (Cloudflare R2 custom domain on the bernardbolter.com zone). Provider `pub-*.r2.dev` stays resolvable for old snapshots; it is no longer the live `NEXT_PUBLIC_IMAGE_DOMAIN`.
+
+**Done this sitting:**
+- Connected R2 custom domain (verified 200 + matching bytes for `venice-in-the-middle-800w.jpg`).
+- Set `NEXT_PUBLIC_IMAGE_DOMAIN=https://images.bernardbolter.com` on local `.env` and Netcup `/home/bernard/apps/bernardbolter/.env` (server backup ` .env.backup-images-domain-20261210T114023Z`).
+- Rewrote absolute URL cells via `src/scripts/migrateImageDomainHost.ts --apply`: `media.url` 345, `media.sizes_thumbnail_url` 343, `artworks.ar_model_url` 1, `artworks.ar_model_glb_url` 1, `field_notes_keyframes.image_url` 8. Object keys unchanged.
+- **Did not** rewrite `sessions.messages` (1 row still contains `r2.dev`) — raw transcript rule.
+- Rebuilt Netcup Next app (staging swap) so `NEXT_PUBLIC_*` is in the client bundle; restarted `bernardbolter` + `bernardbolter-worker` with `--update-env`.
+- Ran `npm run corpus:build` on Netcup — Tier 4 artifact was still serving old hosts until rebuild (live Media alone is not enough; index/record are artifact-backed).
+
+**Verify (live):** homepage img hosts → `images.bernardbolter.com` only; `/api/corpus/venice-in-the-middle` `image` → `https://images.bernardbolter.com/Venice-in-the-Middle.jpg`.
+
+**Still open after Part 42:** slug naming (→ Part 43); derivative gaps; sizing/format; §4.2 ImageObject. §4.1 domain done.
+
+**Deviation from older resize spec:** that doc hardcoded `pub-*.r2.dev` in examples — live code already used `NEXT_PUBLIC_IMAGE_DOMAIN`; examples are stale, not the runtime.
+
+---
+
+## Part 43 — Slug-canonical image object keys (2026-12-10)
+
+**Convention (live):** primary original = `{slug}.jpg` (mime-native ext if not JPEG). Derivatives unchanged: `{slug}-400w.jpg` / `-800w.jpg` / `-1200w.jpg`. Public host = `images.bernardbolter.com`. Legacy source keys kept in R2 (not deleted).
+
+**Done:** `src/scripts/migrateArtworkImageSlugNames.ts` (+ `copyR2Object` in `r2Object.ts`).
+- Migrated **128** primary images (R2 copy + `media.filename`/`media.url` update); **88** already canonical before run; probe `the-end` first.
+- **4 filename-index collisions** resolved: `golden-gate-bridge-1935` (retry after sibling freed the name); `emperor-norton-1818-1880`, `sfmoma-drawing`, `telegraph-hill-1868` switched `primary_image_id` to unused media rows that already owned the canonical filename.
+- Corpus artifact rebuilt on Netcup after migration.
+
+**Held for Bernard (shared media — do not auto-split):**
+1. media **#313** `brandenburg-gate-1961-2020.jpg` → used by both `berlin-wall-1961-2020` and `brandenburg-gate-1857-1984` (likely wrong image for one or both).
+2. media **#31** `powell-street-1895.jpg` → used by both `powell-street-1895` and `powell-street-1895-v1` (need a distinct file + media row for v1).
+
+**Visually spot-check** the three orphan-pointer switches (year-named orphans vs previous wrong-year filenames). Naming migration does not prove the linked file is the correct artwork.
+
+**Still open:** held shared pairs; missing derivatives (Venice `1200w`); sizing/format pass; §4.2 ImageObject.
+
+---
+
+## Part 44 — Remake versions: one record, max vN is current (2026-12-10)
+
+**Decision (Bernard):** Remakes of the **same** work share **one** artwork record. A different painting/photo = a new record (e.g. Berlin Wall ≠ Brandenburg Gate).
+
+**Model B:**
+- Canonical slug stays (e.g. `powell-street-1895`, `lombard-street-1922`). Sister `-v1`/`-v2` URLs redirect later; do not keep three live records for one subject.
+- `remakeVersions[]` on the artwork: `localId` (`v1`…`vN`), image, yearCompleted, prior catalogueNumber, per-version provenance/ownership/location/notes/dimensions as needed.
+- **Current version = always max `localId` (max vN).** No manual `isCurrent` flag. Hero / `primaryImage` / grid / corpus image derive from that row (sync on write).
+- Record UI: non-current versions as thumbnails in the record column; click opens Layer0-style magnify + nav with **that version’s** metadata (not the hero’s).
+- First catalogue entry needs no `-v1` in the slug; when a remake appears, add `v2` (etc.) on the same record and promote by vN ordering.
+
+**Merges executed (2026-12-10)** via `npx tsx src/scripts/mergeRemakeVersionRecords.ts --apply`:
+- **Powell** → `powell-street-1895`: v1=`BB-ACH-2014-017` (media #31), v2=`BB-ACH-2014-018` (#31 shared — held until distinct file), v3=`BB-ACH-2018-009` (#300 = primaryImage). Sisters `-v1`/`-v2` → `draft`; catalogueNumbers freed as `…~merged`.
+- **Lombard** → `lombard-street-1922`: v1=`BB-ACH-2014-022` (#33), v2=`BB-ACH-2017-016` (#341 = primaryImage). Sister `-v2` → `draft`.
+- **ArtSpan** `artspan-selections-2017-heron-arts` artworks `[241, 49]` → `[22, 49]`.
+- **Redirects** (source `manual`): `/{sister}` and `/{sister}/vision` → canonical. Artwork `[slug]` + vision pages call `maybePermanentRedirect` on miss (middleware still sessions/throughlines/bio only — avoids per-artwork resolve tax).
+- Berlin Wall image still missing — defer.
+
+**Schema propagated (2026-12-10):** Payload fields + `beforeChange` max-vN→`primaryImage` sync; live tables `rmk_vers` / `rmk_own` via `addRemakeVersionsSchema.ts`.
+
+**Record UI (2026-12-10):** `RemakeVersionsRail` in the record column — non-current remakes as thumbs; click opens Layer0 `MagnifyOverlay` with that version’s caption (year / medium / catalogue / size) and prev/next across remakeVersions. Hero Layer0 stays on max vN.
+
+**Corpus projection (2026-12-10):** Tier 4 / page JSON-LD emits remakeVersions as schema.org `hasPart` (`VisualArtwork` + `alternateName` localId + `position` + image/date/medium/catalogue). No new `art-official:` term. Parent `image` remains max-vN primaryImage. Nightly `corpus:build` picks this up on next artifact rebuild (Netcup).
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.
