@@ -346,6 +346,65 @@
   box-sizing: border-box;
 }
 
+/*
+ * Canonical flow: single-column DOM order (artist → status → connections →
+ * similarity → vision → footer → sessions). Desktop places status + vision
+ * in a right rail via grid columns — DOM sequence is unchanged.
+ */
+.artwork-page__canonical-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: var(--artwork-page-data-max-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.artwork-page__flow-status,
+.artwork-page__flow-vision {
+  width: 100%;
+}
+
+.artwork-page__flow-connections,
+.artwork-page__flow-similarity,
+.artwork-page__flow-vision {
+  padding: 0 14px;
+}
+
+.artwork-page__flow-footer.artwork-page__record-footer {
+  margin-top: 1.25rem;
+  padding: 0 14px 1rem;
+}
+
+@media (min-width: 640px) {
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__canonical-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    column-gap: 0;
+  }
+
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-artist,
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-connections,
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-similarity,
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-footer,
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-sessions {
+    grid-column: 1;
+    border-right: var(--artwork-page-divider);
+  }
+
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-status,
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-vision {
+    grid-column: 2;
+  }
+
+  .artwork-page:not(.artwork-page--single-column) .artwork-page__flow-vision {
+    padding-top: 0.5rem;
+  }
+}
+
 .artwork-page__columns {
   display: flex;
   flex-direction: column;
@@ -1187,11 +1246,25 @@
   font-size: 0.875rem;
 }
 
+.artwork-page__tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.artwork-page__tag-list > li {
+  margin: 0;
+  padding: 0;
+}
+
 .artwork-chip {
   border-radius: 999px;
   display: inline-block;
   font-size: 0.75rem;
-  margin: 0 0.35rem 0.35rem 0;
+  margin: 0;
   padding: 0.25rem 0.6rem;
 }
 
@@ -1650,6 +1723,7 @@
     border-top-color: rgba(255, 255, 255, 0.28);
   }
 }
+
 
 /* Remake versions rail (record column) */
 .artwork-page__remakes {

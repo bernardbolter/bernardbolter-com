@@ -164,41 +164,47 @@ export default function Layer3ArtistAccount({
         {hasClassification ? (
           <>
             <hr className="artwork-page__divider" />
-            <div className="flex flex-wrap gap-1">
+            {/* List markup so machines read separable tags, not one compound string. */}
+            <ul className="artwork-page__tag-list">
               {populatedTagGroups.map((group) =>
                 group.tags.map((tag) => (
-                  <span
-                    key={`${group.type}-${tag.id}`}
-                    className="artwork-chip"
-                    style={{ backgroundColor: `${TAG_COLORS[group.type]}22`, color: TAG_COLORS[group.type] }}
-                  >
-                    {tag.label}
-                    {tag.aatUri ? (
-                      <a
-                        href={tag.aatUri}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ml-1 opacity-70"
-                        aria-label={`AAT entry for ${tag.label}`}
-                      >
-                        ↗
-                      </a>
-                    ) : null}
-                  </span>
+                  <li key={`${group.type}-${tag.id}`}>
+                    <span
+                      className="artwork-chip"
+                      style={{
+                        backgroundColor: `${TAG_COLORS[group.type]}22`,
+                        color: TAG_COLORS[group.type],
+                      }}
+                    >
+                      {tag.label}
+                      {tag.aatUri ? (
+                        <a
+                          href={tag.aatUri}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ml-1 opacity-70"
+                          aria-label={`AAT entry for ${tag.label}`}
+                        >
+                          ↗
+                        </a>
+                      ) : null}
+                    </span>
+                  </li>
                 )),
               )}
               {(artwork.conceptualKeywords ?? []).map((row) =>
                 row.keyword?.trim() ? (
-                  <span
-                    key={row.id ?? row.keyword}
-                    className="artwork-chip artwork-chip--conceptual"
-                    style={{ backgroundColor: `${seriesColor}22`, color: seriesColor }}
-                  >
-                    {row.keyword}
-                  </span>
+                  <li key={row.id ?? row.keyword}>
+                    <span
+                      className="artwork-chip artwork-chip--conceptual"
+                      style={{ backgroundColor: `${seriesColor}22`, color: seriesColor }}
+                    >
+                      {row.keyword}
+                    </span>
+                  </li>
                 ) : null,
               )}
-            </div>
+            </ul>
           </>
         ) : null}
         </div>
