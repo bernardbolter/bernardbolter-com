@@ -27,7 +27,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function HistoricalBioPage({ params }: PageProps) {
   const { entryId } = await params
   const artist = await getBioPageArtist()
-  const entry = artist ? findHistoricalBio(artist, entryId) : null
+  if (!artist) {
+    throw new Error('Artist record unavailable for historical bio page')
+  }
+  const entry = findHistoricalBio(artist, entryId)
   if (!entry) notFound()
 
   const dateLabel = entry.date

@@ -41,6 +41,10 @@ export function shouldUseBuildSafeDbFallback(err: unknown): boolean {
   return shouldUseDbUnavailableFallback(err)
 }
 
+/**
+ * Return `fallback` only when Postgres is unreachable (build / quota / connect).
+ * All other errors rethrow — callers must not map those to notFound()/empty 404s.
+ */
 export async function withDbUnavailableFallback<T>(
   fn: () => Promise<T>,
   fallback: T,
@@ -48,7 +52,10 @@ export async function withDbUnavailableFallback<T>(
   try {
     return await fn()
   } catch (err) {
-    console.error('[db-unavailable-fallback]', err)
-    return fallback
+    if (shouldUseDbUnavailableFallback(err)) {
+      console.error('[db-unavailable-fallback]', err)
+      return fallback
+    }
+    throw err
   }
 }

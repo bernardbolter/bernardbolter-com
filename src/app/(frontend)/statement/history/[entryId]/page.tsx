@@ -25,7 +25,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function HistoricalStatementPage({ params }: PageProps) {
   const { entryId } = await params
   const artist = await getStatementPageArtist()
-  const entry = artist ? findHistoricalStatement(artist, entryId) : null
+  if (!artist) {
+    throw new Error('Artist record unavailable for historical statement page')
+  }
+  const entry = findHistoricalStatement(artist, entryId)
   if (!entry) notFound()
 
   const dateLabel = entry.date

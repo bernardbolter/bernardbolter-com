@@ -60,10 +60,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function BioEntryPermalinkPage({ params }: PageProps) {
   const { slug } = await params
   const artist = await getBioPageArtist()
+  // Missing artist is a data/loader failure (5xx), not a missing bio-entry slug.
   if (!artist) {
-    const payload = await getPayload({ config })
-    await maybePermanentRedirect(payload, `/bio/entries/${slug}`)
-    notFound()
+    throw new Error('Artist record unavailable for bio entry page')
   }
 
   const entry = (artist.bioTimelineEntries ?? []).find(

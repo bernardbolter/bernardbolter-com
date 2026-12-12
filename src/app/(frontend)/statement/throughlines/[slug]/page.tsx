@@ -82,21 +82,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ThroughlinePermalinkPage({ params }: PageProps) {
   const { slug } = await params
   const artist = await getStatementPageArtist()
+  // Missing artist is a data/loader failure (5xx), not a missing throughline slug.
   if (!artist) {
-    const payload = await getPayload({ config })
-    await maybePermanentRedirect(payload, `/statement/throughlines/${slug}`)
-    notFound()
+    throw new Error('Artist record unavailable for throughline page')
   }
 
   const entry = (artist.statementThroughlines ?? []).find(
     (e) => e.slug === slug && (e.visibility ?? 'public') === 'public',
   )
-  if (!entry) {
+  if (!entry?.text?.trim()) {
     const payload = await getPayload({ config })
     await maybePermanentRedirect(payload, `/statement/throughlines/${slug}`)
     notFound()
   }
-  if (!entry?.text?.trim()) notFound()
 
   const origin = readSession(entry.sourceSessionRef as number | Session | null)
   const reinforcingSessions = (entry.reinforcingSessions ?? [])
