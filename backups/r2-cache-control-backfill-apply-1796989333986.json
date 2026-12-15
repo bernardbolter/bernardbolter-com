@@ -1,0 +1,60 @@
+{
+  "listed": 1440,
+  "alreadyOk": 3,
+  "needsUpdate": 1437,
+  "missing": 0,
+  "updated": 1437,
+  "failed": 0,
+  "byContentType": {
+    "image/jpeg": 1431,
+    "image/png": 1,
+    "image/webp": 0,
+    "video/*": 2,
+    "other": 6
+  },
+  "otherContentTypes": {
+    "application/json; charset=utf-8": 4,
+    "text/plain; charset=utf-8": 1,
+    "text/plain": 1
+  },
+  "examplesByBucket": {
+    "image/jpeg": [
+      "052_LandsbergerTor2018-300x300.jpg",
+      "052_LandsbergerTor2018.jpg",
+      "053_FrankfurtorTor2018-300x300.jpg"
+    ],
+    "image/png": [
+      "basel-switzerland-flags.png"
+    ],
+    "image/webp": [],
+    "video/*": [
+      "art-official-media/2026/06/c3a34836-7b02-441b-a20a-8f10d21b38cb-howtoart.mp4",
+      "art-official-media202606c3a34836-7b02-441b-a20a-8f10d21b38cb-howtoart.mp4"
+    ],
+    "other": [
+      "corpus/briefing.json",
+      "corpus/build-report.json",
+      "corpus/contract.json"
+    ]
+  },
+  "guessedContentTypes": [],
+  "failures": [],
+  "sampleNeedsUpdate": [
+    "052_LandsbergerTor2018-300x300.jpg",
+    "052_LandsbergerTor2018.jpg",
+    "053_FrankfurtorTor2018-300x300.jpg",
+    "053_FrankfurtorTor2018.jpg",
+    "054_SchonhauserTor2018-300x300.jpg",
+    "054_SchonhauserTor2018.jpg",
+    "055_GorlitzerTor2018-300x300.jpg",
+    "055_GorlitzerTor2018.jpg",
+    "056_PrenzlauerTor2018-300x300.jpg",
+    "056_PrenzlauerTor2018.jpg",
+    "057_KotbusserTor2018-300x300.jpg",
+    "057_KotbusserTor2018.jpg",
+    "14th-ave-400w.jpg",
+    "14th-ave-800w.jpg",
+    "14th-ave.jpg"
+  ],
+  "note": "Applied Cache-Control where needed."
+}
