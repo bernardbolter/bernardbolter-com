@@ -42,7 +42,7 @@ When a session-to-Payload paste fails, or a chat session surfaces a discrepancy,
 | 7. Where has this lived | `provenanceOriginKnown` | boolean | confirmed | **ALLOWED** (stage with provenance cluster when chain is/isn't traceable) |
 | 7. Where has this lived | `salesRecord` | **json** (transaction array) | confirmed | **Corrected 2026-07-23:** type is `json`, not `longText` — doc was wrong, not schema. Always private, blocked from chat-envelope writes — see Part 6 |
 | 7. Where has this lived | `insuranceValue`, `insuranceValueDate` | number/date | confirmed | Private, blocked from chat-envelope writes — see Part 6 |
-| 7. Where has this lived (edition works) | `hasEditions`, plus `ownershipRegistry[]` **or** `dcs.editionTiers[]` **or** `megacities.editionTiers[]` | see Part 3 | confirmed 2026-07-24 | Which array depends on series — see Part 3, do not guess |
+| 7. Where has this lived (edition works) | `hasEditions`, plus `ownershipRegistry[]` **or** `dcs.editionTiers[]` **or** `megacities.print.editions[]` | see Part 3 | confirmed 2026-07-24; path corrected 2026-12-14 | Which array depends on series — see Part 3, do not guess |
 | 7. Where has this lived (exhibition history) | `events[]` relation | relation, hasMany | confirmed | **Never free-text `workContext`.** See Part 4 |
 | 8. Formal re-ask | `secondDescription` | longText | confirmed | Distinct from step 4 — the real comparison happens here |
 | 9. Abstract-proposal | `proposedAbstracts[]` → `bio-timeline` or `statement-throughlines` (plural, envelope key) | array | confirmed | Only genuine cross-work patterns, not restatements. See Part 2 for the naming fork on singular vs. plural |
@@ -102,13 +102,13 @@ Three distinct envelopes. Do not conflate them.
 | Work type | Path for edition size + copies |
 |---|---|
 | Non-DCS / non-Megacities (e.g. ACH giclée) | `ownershipRegistry[]` — fully inline, `editionSize` field, no relation to a separate tiers record |
-| Digital City Series | `dcs.editionTiers[]` |
-| Megacities | `megacities.editionTiers[]` (same `copies[]` shape as DCS) |
+| Digital City Series | `dcs.editionTiers[]` (size field: `totalEditionSize`) |
+| Megacities | `megacities.print.editions[]` (size field: `editionSize`; **not** `megacities.editionTiers[]`) |
 
-- Always set top-level `hasEditions: 'none' | 'limited' | 'open'` alongside whichever array is used.
-- DCS/Megacities tiers link to `Series.editionTiers[]` by a `seriesTierKey` string matching that record's `tierKey` — **no direct relationship field** exists between them.
-- Size field on DCS/Megacities tabs is `totalEditionSize`, not `editionSize` (that name is correct only within `ownershipRegistry[]`).
-- **No `printedCount` field anywhere.** Printed copies = `copies[].length`. Unprinted is implied by `totalEditionSize − copies.length`, never stored as empty rows.
+- Always set top-level `hasEditions: 'none' | 'limited' | 'open'` alongside whichever array is used. On Megacities, `hasEditions` and `printAvailable` are derived on save from `megacities.print.editions[]`.
+- DCS/Megacities tiers link to `Series.editionTiers[]` by a `seriesTierKey` string matching that record's `tierKey` — **no direct relationship field** exists between them. Series tiers may set `editionType: open | limited` (default limited); open tiers leave `editionSize` null.
+- Size field on DCS tab rows is `totalEditionSize`. Size field on Megacities print rows is `editionSize`. `editionSize` inside `ownershipRegistry[]` is unchanged.
+- **No `printedCount` field anywhere.** Printed copies = `copies[].length`. Unprinted is implied by edition size − copies.length for limited tiers, never stored as empty rows.
 - `claimStatus` enum: `unclaimed | claimed-pending | claimed-confirmed | artist-held | sold-secondary`.
 
 ---

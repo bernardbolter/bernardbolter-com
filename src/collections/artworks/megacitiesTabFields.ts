@@ -30,6 +30,38 @@ export const megacitiesTab: Tab = {
         description: 'Megacities series-specific data for composite country and Skate City works.',
       },
       fields: [
+        // ── 0. Identity ─────────────────────────────────────
+        {
+          name: 'identity',
+          type: 'group',
+          label: 'Identity',
+          fields: [
+            {
+              name: 'nativeTitle',
+              type: 'text',
+              admin: {
+                description: 'Title in the work’s native language/script (e.g. العربية المدينة).',
+              },
+            },
+            {
+              name: 'nativeTitleLang',
+              type: 'text',
+              admin: {
+                description: 'BCP-47 language tag for nativeTitle (e.g. ar, zh, fa-AF, sr-Latn).',
+              },
+            },
+            {
+              name: 'translatedTitles',
+              type: 'text',
+              localized: true,
+              admin: {
+                description:
+                  'Short translated title line per locale (en/de), e.g. "Chinese City" / "Chinesische Stadt".',
+              },
+            },
+          ],
+        },
+
         // ── 1. Series Classification ────────────────────────
         {
           name: 'series',
@@ -68,6 +100,10 @@ export const megacitiesTab: Tab = {
               type: 'select',
               options: [
                 { label: 'Completed full size', value: 'completed_full_size' },
+                {
+                  label: 'First edition finished (not yet full size)',
+                  value: 'first_edition',
+                },
                 { label: 'Small scale done', value: 'small_scale_done' },
                 { label: 'In progress', value: 'in_progress' },
               ],
@@ -91,6 +127,39 @@ export const megacitiesTab: Tab = {
                   admin: { width: '50%', description: 'When full-size execution finished.' },
                 },
               ],
+            },
+          ],
+        },
+
+        // ── 1b. Geo ─────────────────────────────────────────
+        {
+          name: 'geo',
+          type: 'group',
+          label: 'Geography',
+          fields: [
+            {
+              name: 'geoType',
+              type: 'select',
+              options: [
+                { label: 'Country', value: 'country' },
+                { label: 'Group', value: 'group' },
+              ],
+            },
+            {
+              name: 'isoCodes',
+              type: 'array',
+              labels: { singular: 'ISO code', plural: 'ISO codes' },
+              admin: {
+                description: 'ISO 3166 alpha-3 country codes (e.g. DEU, USA).',
+              },
+              fields: [{ name: 'code', type: 'text', required: true }],
+            },
+            {
+              name: 'globeLayer',
+              type: 'number',
+              admin: {
+                description: 'Globe render layer — groups 0, single countries 1.',
+              },
             },
           ],
         },
@@ -160,6 +229,11 @@ export const megacitiesTab: Tab = {
               admin: { description: 'Per-city or per-spot data.' },
               fields: [
                 { name: 'name', type: 'text', required: true },
+                {
+                  name: 'nativeName',
+                  type: 'text',
+                  admin: { description: 'Name in local language/script.' },
+                },
                 { name: 'slug', type: 'text' },
                 {
                   name: 'wikidataUri',
@@ -517,13 +591,29 @@ export const megacitiesTab: Tab = {
               name: 'printAvailable',
               type: 'checkbox',
               defaultValue: false,
+              admin: {
+                description:
+                  'Derived on save from editions[] — true when any row is available. Do not set by hand.',
+                readOnly: true,
+              },
+            },
+            {
+              name: 'firstRunCount',
+              type: 'number',
+              admin: {
+                description:
+                  'A1 prints sold in the old informal first run. Open-edition running numbers continue after this count.',
+              },
             },
             {
               name: 'editions',
               type: 'array',
               labels: { singular: 'Edition', plural: 'Editions' },
               validate: editionTierMegacitiesRowIdentityValidate,
-              admin: { condition: (_, sibling) => Boolean(sibling?.printAvailable) },
+              admin: {
+                description:
+                  'Edition rows for this work. printAvailable / hasEditions are derived from these on save.',
+              },
               fields: [
                 editionTierSeriesKeyField,
                 editionTierVendureVariantIdField,
@@ -657,6 +747,30 @@ export const megacitiesTab: Tab = {
             { name: 'seriesPositionNote', type: 'textarea' },
             { name: 'processNote', type: 'textarea' },
             { name: 'openQuestions', type: 'textarea' },
+          ],
+        },
+
+        // ── 10. Import review (admin) ───────────────────────
+        {
+          name: 'importReview',
+          type: 'group',
+          label: 'Import review',
+          access: privateFieldAccess,
+          admin: {
+            description: 'Staff-only flags for bulk Megacities import QA.',
+          },
+          fields: [
+            {
+              name: 'needsReview',
+              type: 'checkbox',
+              defaultValue: false,
+              access: privateFieldAccess,
+            },
+            {
+              name: 'notes',
+              type: 'textarea',
+              access: privateFieldAccess,
+            },
           ],
         },
       ],

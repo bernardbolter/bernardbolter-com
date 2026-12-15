@@ -14,6 +14,7 @@ export const EDITION_TIER_SUBSTRATE_OPTIONS = [
 export const EDITION_TIER_PRINT_TECHNIQUE_OPTIONS = [
   { label: 'Giclée', value: 'giclee' },
   { label: 'Pigment print', value: 'pigment-print' },
+  { label: 'Poster print', value: 'poster-print' },
   { label: 'Screenprint', value: 'screenprint' },
   { label: 'Lithograph', value: 'lithograph' },
   { label: 'Etching', value: 'etching' },

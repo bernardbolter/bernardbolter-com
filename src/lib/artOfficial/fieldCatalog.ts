@@ -218,6 +218,9 @@ export const ARTWORK_FIELD_CATALOG: CatalogField[] = [
   { field: 'dcs.dcs100.dcs100TierAvailability', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'dcs' },
 
   // ── series-specific: Megacities (megacities.*) ────────────
+  { field: 'megacities.identity.nativeTitle', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
+  { field: 'megacities.identity.nativeTitleLang', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
+  { field: 'megacities.identity.translatedTitles', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.series.seriesType', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.series.classificationNote', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.series.seriesStatus', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
@@ -225,6 +228,9 @@ export const ARTWORK_FIELD_CATALOG: CatalogField[] = [
   { field: 'megacities.series.compositeNumber', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.series.yearResearched', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.series.yearCompleted', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
+  { field: 'megacities.geo.geoType', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
+  { field: 'megacities.geo.isoCodes', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
+  { field: 'megacities.geo.globeLayer', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.composition.referenceCollageImage', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.composition.countryFlagImage', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.composition.locationCount', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
@@ -238,6 +244,7 @@ export const ARTWORK_FIELD_CATALOG: CatalogField[] = [
   { field: 'megacities.waterway.waterwayName', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.waterway.waterwayNote', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.waterway.thread', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
+  { field: 'megacities.print.firstRunCount', category: 'series-specific', layer: 'artist', tier: 'market', seriesScope: 'megacities' },
   { field: 'megacities.waterway.junctions', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.interaction.overlaySystem.type', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },
   { field: 'megacities.interaction.ghostMap.available', category: 'series-specific', layer: 'artist', tier: 'studio', seriesScope: 'megacities' },

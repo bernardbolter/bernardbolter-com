@@ -1,6 +1,7 @@
 import {
   ARTWORK_DERIVATIVE_SIZES,
   derivativePublicUrl,
+  imageBasenameFromUrlOrKey,
 } from '@/lib/media/artworkR2Images'
 import { isNonMediaR2ObjectKey } from '@/lib/media/r2CacheControl'
 import {
@@ -28,14 +29,16 @@ function mediaPublicUrl(media: MediaLike): string | null {
   return null
 }
 
-/** Original + 400w/800w/1200w CDN URLs for an artwork slug. */
-export function artworkSlugImagePurgeUrls(slug: string): string[] {
-  const trimmed = slug.trim()
+/**
+ * Original + 400w/800w/1200w CDN URLs for an image basename
+ * (artwork slug when primary is `{slug}.jpg`; `{slug}--first-edition` when that is primary).
+ */
+export function artworkSlugImagePurgeUrls(baseName: string): string[] {
+  const trimmed = baseName.trim()
   if (!trimmed) return []
   const urls = new Set<string>()
   try {
     const base = getR2PublicBase()
-    // Canonical primary key after slug-canonical naming (jpeg default).
     urls.add(`${base}/${trimmed}.jpg`)
     for (const size of ARTWORK_DERIVATIVE_SIZES) {
       urls.add(derivativePublicUrl(trimmed, size.suffix))
@@ -79,6 +82,11 @@ export function collectArtworkImagePurgeUrls(artwork: ArtworkImagePurgeSource): 
   }
   for (const media of [artwork.primaryImage, artwork.posterImage]) {
     for (const url of mediaObjectPurgeUrls(media)) urls.add(url)
+    const mediaUrl = mediaPublicUrl(media)
+    const stem = imageBasenameFromUrlOrKey(mediaUrl)
+    if (stem && stem !== slug) {
+      for (const url of artworkSlugImagePurgeUrls(stem)) urls.add(url)
+    }
   }
   for (const row of artwork.remakeVersions ?? []) {
     for (const url of mediaObjectPurgeUrls(row?.image as MediaLike)) urls.add(url)

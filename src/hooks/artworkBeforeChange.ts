@@ -17,6 +17,7 @@ import {
   resolveCurrentRemakeImageId,
   type RemakeVersionLike,
 } from '@/lib/artwork/remakeVersions'
+import { syncMegacitiesEditionFlags } from '@/lib/artwork/megacitiesEditionFlags'
 
 export { parseDurationToSeconds } from '@/lib/artwork/durationIso'
 
@@ -154,6 +155,8 @@ export const artworkBeforeChange: CollectionBeforeChangeHook = async ({
   }
 
   d.totalRevenue = computeTotalRevenue(d.salesRecord, d.ownershipHistory)
+
+  syncMegacitiesEditionFlags(d, prev)
 
   // Remake versions: current image is always max vN → primaryImage.
   // Empty array leaves primaryImage alone (single-photo works).

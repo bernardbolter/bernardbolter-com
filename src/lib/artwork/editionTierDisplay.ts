@@ -10,6 +10,7 @@ export const PRINT_SUBSTRATE_LABELS: Record<string, string> = {
 export const PRINT_TECHNIQUE_LABELS: Record<string, string> = {
   giclee: 'Giclée',
   'pigment-print': 'Pigment print',
+  'poster-print': 'Poster print',
   screenprint: 'Screenprint',
   lithograph: 'Lithograph',
   etching: 'Etching',

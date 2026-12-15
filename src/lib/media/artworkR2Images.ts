@@ -1,4 +1,5 @@
 import {
+  objectKeyFromPublicUrl,
   publicUrlForObjectKey,
   stripMediaUrlVersion,
 } from '@/lib/media/r2Object'
@@ -6,6 +7,7 @@ import {
 /** Minimal media shape for derivative URL resolution (full Media or catalogue slim). */
 type ImageMediaLike = {
   url?: string | null
+  filename?: string | null
   width?: number | null
   height?: number | null
 }
@@ -70,19 +72,52 @@ export function getArtworkOriginalImageUrl(artwork: ArtworkImageSource): string 
   return stripMediaUrlVersion(media.url.trim())
 }
 
-export function derivativeObjectKey(slug: string, suffix: ArtworkDerivativeSuffix): string {
-  return `${slug.trim()}-${suffix}.jpg`
+/**
+ * Basename of a primary (or other) image object key / URL, without extension.
+ * Derivatives are `{base}-400w.jpg` etc. — for `{slug}.jpg` this equals the slug.
+ */
+export function imageBasenameFromUrlOrKey(urlOrKey: string | null | undefined): string | null {
+  if (!urlOrKey?.trim()) return null
+  const raw = urlOrKey.trim()
+  let key = raw
+  try {
+    if (/^https?:\/\//i.test(raw) || raw.includes('?')) {
+      key = objectKeyFromPublicUrl(raw)
+    } else {
+      key = raw.replace(/^\//, '')
+    }
+  } catch {
+    key = raw.split('?')[0]?.replace(/^\//, '') ?? ''
+  }
+  const file = key.split('/').pop() ?? ''
+  const base = file.replace(/\.[^.]+$/u, '').trim()
+  return base || null
 }
 
-export function derivativePublicUrl(slug: string, suffix: ArtworkDerivativeSuffix): string {
-  return publicUrlForObjectKey(derivativeObjectKey(slug, suffix))
+/** Prefer primary image basename; fall back to artwork slug (legacy slug-canonical names). */
+export function resolveDerivativeBaseName(artwork: ArtworkImageSource): string | null {
+  const media = readPrimaryMedia(artwork)
+  const fromUrl = imageBasenameFromUrlOrKey(media?.url ?? null)
+  if (fromUrl) return fromUrl
+  const fromFilename = imageBasenameFromUrlOrKey(media?.filename ?? null)
+  if (fromFilename) return fromFilename
+  const slug = artwork.slug?.trim()
+  return slug || null
+}
+
+export function derivativeObjectKey(baseName: string, suffix: ArtworkDerivativeSuffix): string {
+  return `${baseName.trim()}-${suffix}.jpg`
+}
+
+export function derivativePublicUrl(baseName: string, suffix: ArtworkDerivativeSuffix): string {
+  return publicUrlForObjectKey(derivativeObjectKey(baseName, suffix))
 }
 
 export function getArtworkImageUrl(
-  slug: string,
+  baseName: string,
   context: ArtworkImageContext,
 ): string {
-  return derivativePublicUrl(slug, CONTEXT_SUFFIX[context])
+  return derivativePublicUrl(baseName, CONTEXT_SUFFIX[context])
 }
 
 export function getArtworkImageSources(
@@ -92,19 +127,19 @@ export function getArtworkImageSources(
   const fallback = getArtworkOriginalImageUrl(artwork)
   if (!fallback) return null
 
-  const slug = artwork.slug?.trim()
-  if (!slug) {
+  const baseName = resolveDerivativeBaseName(artwork)
+  if (!baseName) {
     return { src: fallback, fallback }
   }
 
-  const src = getArtworkImageUrl(slug, context)
+  const src = getArtworkImageUrl(baseName, context)
   if (!RESPONSIVE_SRCSET_CONTEXTS.has(context)) {
     return { src, fallback }
   }
 
-  const src400 = derivativePublicUrl(slug, '400w')
-  const src800 = derivativePublicUrl(slug, '800w')
-  const src1200 = derivativePublicUrl(slug, '1200w')
+  const src400 = derivativePublicUrl(baseName, '400w')
+  const src800 = derivativePublicUrl(baseName, '800w')
+  const src1200 = derivativePublicUrl(baseName, '1200w')
   // Width descriptors + exact `sizes` (display CSS px) so DPR × slot picks
   // 400 / 800 / 1200 correctly. Density 1x/2x alone underserves large xl slots.
   return {

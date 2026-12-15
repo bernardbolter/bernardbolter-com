@@ -33,7 +33,7 @@ EDITION / PRINT STATUS (step 7, when prints exist)
 - Set hasEditions: none | limited | open.
 - Non-DCS / non-Megacities → ownershipRegistry[] with editionSize + copies[].
 - Digital City Series → dcs.editionTiers[] (size field: totalEditionSize).
-- Megacities → megacities.editionTiers[] (same copies[] shape).
+- Megacities → megacities.print.editions[] (size field: editionSize; open A1 tiers use Series.editionTiers.editionType=open with null size).
 - No printedCount field — printed = copies rows; unprinted is implied by size − copies.length.
 - claimStatus: unclaimed | claimed-pending | claimed-confirmed | artist-held | sold-secondary.
 - Studio-held copy → claimStatus artist-held (optional private notes for location detail).

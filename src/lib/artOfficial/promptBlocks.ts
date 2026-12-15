@@ -722,7 +722,7 @@ Do NOT write exhibition history into workContext or provenanceNotes. If tools fa
 EDITION / PRINT STATUS (when the work has numbered prints)
 - Set hasEditions to limited (or open / none as appropriate).
 - ACH / non-DCS / non-Megacities: ownershipRegistry[] with editionSize + copies[] rows for printed copies only.
-- DCS: dcs.editionTiers[]; Megacities: megacities.editionTiers[] — size field is totalEditionSize.
+- DCS: dcs.editionTiers[] — size field is totalEditionSize. Megacities: megacities.print.editions[] — size field is editionSize (open A1 has no size; Series.editionTiers.editionType=open).
 - Studio-held printed copy: claimStatus artist-held. No printedCount field — unprinted is implied.
 - Never invent envelope writes for salesRecord / insurance.`
 }

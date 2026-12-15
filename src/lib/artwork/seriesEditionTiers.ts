@@ -5,7 +5,9 @@ export type SeriesEditionTierSpec = {
   tierName: string
   tierOrder: number
   isOriginalTier?: boolean | null
-  editionSize: number
+  editionType?: ('open' | 'limited') | null
+  /** Null/undefined for open editions. */
+  editionSize?: number | null
   apCount?: number | null
   dimensionUnit?: ('cm' | 'in') | null
   widthWhole?: number | null
@@ -34,7 +36,8 @@ export function seriesEditionTiersFromSeries(series: Series | null | undefined):
   if (!Array.isArray(rows)) return []
 
   return rows
-    .filter((row): row is SeriesEditionTierSpec => Boolean(row?.tierKey?.trim() && row?.tierName?.trim()))
+    .filter((row) => Boolean(row?.tierKey?.trim() && row?.tierName?.trim()))
+    .map((row) => row as SeriesEditionTierSpec)
     .slice()
     .sort((a, b) => (a.tierOrder ?? 0) - (b.tierOrder ?? 0))
 }

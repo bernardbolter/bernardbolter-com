@@ -4,6 +4,7 @@ import { resolveCatalogueImageAlt } from '@/lib/artwork/catalogueIdentity'
 import {
   derivativePublicUrl,
   getArtworkImageSources,
+  resolveDerivativeBaseName,
 } from '@/lib/media/artworkR2Images'
 import { stripMediaUrlVersion } from '@/lib/media/r2Object'
 import { mediaPublicUrl } from '@/lib/media/publicUrl'
@@ -61,8 +62,10 @@ export function collectArtworkGalleryImages(
     images.push(image)
   }
 
-  const slug = artwork.slug?.trim()
-  const magnifyDerivativeFallback = slug ? derivativePublicUrl(slug, '1200w') : null
+  const derivativeBase = resolveDerivativeBaseName(artwork)
+  const magnifyDerivativeFallback = derivativeBase
+    ? derivativePublicUrl(derivativeBase, '1200w')
+    : null
 
   const primary = readMedia(artwork.primaryImage)
   if (primary) {

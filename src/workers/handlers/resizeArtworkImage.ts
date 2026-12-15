@@ -15,7 +15,8 @@ export async function handleResizeImageOnUpload(jobs: Job<ResizeImageOnUploadPay
     const { slug, imageUrl } = job.data
     if (!slug?.trim() || !imageUrl?.trim()) continue
     try {
-      // Primary/remake image change: always rewrite slug-canonical derivatives.
+      // Primary/remake image change: always rewrite basename-canonical derivatives
+      // (`{primaryStem}-400w.jpg` etc.; equals `{slug}-*` when primary is `{slug}.jpg`).
       await processResizeJob(slug.trim(), imageUrl.trim(), true)
     } catch (error) {
       console.error('[resize-image-on-upload] failed', { slug, error })

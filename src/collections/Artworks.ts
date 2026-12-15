@@ -1725,7 +1725,7 @@ export const Artworks: CollectionConfig = {
               ],
               admin: {
                 description:
-                  'Whether this work has tracked edition tiers (DCS/Megacities editionTiers, or ownershipRegistry for other works).',
+                  'Whether this work has tracked edition tiers (DCS dcs.editionTiers, Megacities megacities.print.editions, or ownershipRegistry for other works). On Megacities this is derived on save from print.editions[].',
               },
             },
             {
@@ -1734,8 +1734,9 @@ export const Artworks: CollectionConfig = {
               labels: { singular: 'Edition tier', plural: 'Ownership registry' },
               admin: {
                 description:
-                  'Per-copy ownership for non-DCS/Megacities works (e.g. giclée tiers on A Colorful History). DCS and Megacities use copies[] on their edition tier tabs instead.',
+                  'Per-copy ownership for non-DCS/Megacities works (e.g. giclée tiers on A Colorful History). DCS uses dcs.editionTiers[].copies; Megacities uses megacities.print.editions[].copies.',
               },
+
               fields: [
                 {
                   name: 'tierLabel',

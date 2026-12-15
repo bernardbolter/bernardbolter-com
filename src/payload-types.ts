@@ -2192,11 +2192,11 @@ export interface Artwork {
     note?: string | null;
   };
   /**
-   * Whether this work has tracked edition tiers (DCS/Megacities editionTiers, or ownershipRegistry for other works).
+   * Whether this work has tracked edition tiers (DCS dcs.editionTiers, Megacities megacities.print.editions, or ownershipRegistry for other works). On Megacities this is derived on save from print.editions[].
    */
   hasEditions?: ('none' | 'limited' | 'open') | null;
   /**
-   * Per-copy ownership for non-DCS/Megacities works (e.g. giclée tiers on A Colorful History). DCS and Megacities use copies[] on their edition tier tabs instead.
+   * Per-copy ownership for non-DCS/Megacities works (e.g. giclée tiers on A Colorful History). DCS uses dcs.editionTiers[].copies; Megacities uses megacities.print.editions[].copies.
    */
   ownershipRegistry?:
     | {
@@ -3163,6 +3163,20 @@ export interface Artwork {
    * Megacities series-specific data for composite country and Skate City works.
    */
   megacities?: {
+    identity?: {
+      /**
+       * Title in the work’s native language/script (e.g. العربية المدينة).
+       */
+      nativeTitle?: string | null;
+      /**
+       * BCP-47 language tag for nativeTitle (e.g. ar, zh, fa-AF, sr-Latn).
+       */
+      nativeTitleLang?: string | null;
+      /**
+       * Short translated title line per locale (en/de), e.g. "Chinese City" / "Chinesische Stadt".
+       */
+      translatedTitles?: string | null;
+    };
     series?: {
       /**
        * Required when the artwork series is Megacities.
@@ -3173,7 +3187,7 @@ export interface Artwork {
        */
       classificationNote?: string | null;
       seriesStatus?: ('full_series' | 'exhibition_artifact' | 'undecided') | null;
-      completionStatus?: ('completed_full_size' | 'small_scale_done' | 'in_progress') | null;
+      completionStatus?: ('completed_full_size' | 'first_edition' | 'small_scale_done' | 'in_progress') | null;
       /**
        * Position in main series order (e.g. Deutsche Stadt = 1).
        */
@@ -3186,6 +3200,22 @@ export interface Artwork {
        * When full-size execution finished.
        */
       yearCompleted?: string | null;
+    };
+    geo?: {
+      geoType?: ('country' | 'group') | null;
+      /**
+       * ISO 3166 alpha-3 country codes (e.g. DEU, USA).
+       */
+      isoCodes?:
+        | {
+            code: string;
+            id?: string | null;
+          }[]
+        | null;
+      /**
+       * Globe render layer — groups 0, single countries 1.
+       */
+      globeLayer?: number | null;
     };
     composition?: {
       locationCount?: number | null;
@@ -3222,6 +3252,10 @@ export interface Artwork {
       locations?:
         | {
             name: string;
+            /**
+             * Name in local language/script.
+             */
+            nativeName?: string | null;
             slug?: string | null;
             /**
              * Wikidata entity URI for the city or spot (e.g. https://www.wikidata.org/entity/Q64).
@@ -3396,7 +3430,17 @@ export interface Artwork {
       videoFraming?: ('rap_per_city' | 'skate_per_spot' | 'street_level_contrast' | 'audio_only' | 'mixed') | null;
     };
     print?: {
+      /**
+       * Derived on save from editions[] — true when any row is available. Do not set by hand.
+       */
       printAvailable?: boolean | null;
+      /**
+       * A1 prints sold in the old informal first run. Open-edition running numbers continue after this count.
+       */
+      firstRunCount?: number | null;
+      /**
+       * Edition rows for this work. printAvailable / hasEditions are derived from these on save.
+       */
       editions?:
         | {
             /**
@@ -3499,6 +3543,13 @@ export interface Artwork {
       seriesPositionNote?: string | null;
       processNote?: string | null;
       openQuestions?: string | null;
+    };
+    /**
+     * Staff-only flags for bulk Megacities import QA.
+     */
+    importReview?: {
+      needsReview?: boolean | null;
+      notes?: string | null;
     };
   };
   updatedAt: string;
@@ -3633,9 +3684,13 @@ export interface Series {
          */
         isOriginalTier?: boolean | null;
         /**
-         * Numbered copies only — excludes AP count.
+         * Open editions have no fixed edition size (running number only). Limited require editionSize.
          */
-        editionSize: number;
+        editionType: 'limited' | 'open';
+        /**
+         * Numbered copies only — excludes AP count. Leave empty for open editions.
+         */
+        editionSize?: number | null;
         apCount?: number | null;
         /**
          * Unit for width and height below — same as artwork physical dimensions.
@@ -5576,6 +5631,7 @@ export interface SeriesSelect<T extends boolean = true> {
         tierName?: T;
         tierOrder?: T;
         isOriginalTier?: T;
+        editionType?: T;
         editionSize?: T;
         apCount?: T;
         dimensionUnit?: T;
@@ -6937,6 +6993,13 @@ export interface ArtworksSelect<T extends boolean = true> {
   megacities?:
     | T
     | {
+        identity?:
+          | T
+          | {
+              nativeTitle?: T;
+              nativeTitleLang?: T;
+              translatedTitles?: T;
+            };
         series?:
           | T
           | {
@@ -6947,6 +7010,18 @@ export interface ArtworksSelect<T extends boolean = true> {
               compositeNumber?: T;
               yearResearched?: T;
               yearCompleted?: T;
+            };
+        geo?:
+          | T
+          | {
+              geoType?: T;
+              isoCodes?:
+                | T
+                | {
+                    code?: T;
+                    id?: T;
+                  };
+              globeLayer?: T;
             };
         composition?:
           | T
@@ -6968,6 +7043,7 @@ export interface ArtworksSelect<T extends boolean = true> {
                 | T
                 | {
                     name?: T;
+                    nativeName?: T;
                     slug?: T;
                     wikidataUri?: T;
                     country?: T;
@@ -7113,6 +7189,7 @@ export interface ArtworksSelect<T extends boolean = true> {
           | T
           | {
               printAvailable?: T;
+              firstRunCount?: T;
               editions?:
                 | T
                 | {
@@ -7185,6 +7262,12 @@ export interface ArtworksSelect<T extends boolean = true> {
               seriesPositionNote?: T;
               processNote?: T;
               openQuestions?: T;
+            };
+        importReview?:
+          | T
+          | {
+              needsReview?: T;
+              notes?: T;
             };
       };
   updatedAt?: T;

@@ -1,4 +1,4 @@
-import type { Field } from 'payload'
+import type { Field, Validate } from 'payload'
 
 import { privateFieldAccess } from '@/access/isArtistOrAdmin'
 import {
@@ -7,8 +7,18 @@ import {
   editionTierSubstrateField,
 } from '@/collections/artworks/editionTierSpecFields'
 
+const editionSizeForEditionTypeValidate: Validate<number | null | undefined> = (
+  value,
+  { siblingData },
+) => {
+  const editionType = (siblingData as { editionType?: string } | undefined)?.editionType
+  if (editionType === 'open') return true
+  if (value == null) return 'Required for limited editions'
+  return true
+}
+
 /** Embedded edition tier spec on a Series record (shared across artworks in that series). */
-export const seriesEditionTierArrayFields: Field[] = [
+export const seriesEditionTiersArrayFields: Field[] = [
   {
     name: 'tierKey',
     type: 'text',
@@ -41,11 +51,26 @@ export const seriesEditionTierArrayFields: Field[] = [
     },
   },
   {
+    name: 'editionType',
+    type: 'select',
+    required: true,
+    defaultValue: 'limited',
+    options: [
+      { label: 'Limited', value: 'limited' },
+      { label: 'Open', value: 'open' },
+    ],
+    admin: {
+      description:
+        'Open editions have no fixed edition size (running number only). Limited require editionSize.',
+    },
+  },
+  {
     name: 'editionSize',
     type: 'number',
-    required: true,
+    validate: editionSizeForEditionTypeValidate,
     admin: {
-      description: 'Numbered copies only — excludes AP count.',
+      description: 'Numbered copies only — excludes AP count. Leave empty for open editions.',
+      condition: (_, siblingData) => siblingData?.editionType !== 'open',
     },
   },
   {
@@ -79,5 +104,5 @@ export const seriesEditionTiersField: Field = {
     description:
       'Series-wide tier definitions (size, dimensions, substrate, print technique, shared Vendure Product). Artworks link by tierKey and hold per-copy ownership in their edition tier rows.',
   },
-  fields: seriesEditionTierArrayFields,
+  fields: seriesEditionTiersArrayFields,
 }

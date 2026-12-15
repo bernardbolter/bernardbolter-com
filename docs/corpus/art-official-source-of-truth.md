@@ -45,7 +45,7 @@ When a session-to-Payload paste fails, or a chat session surfaces a discrepancy,
 | 7. Where has this lived | `provenanceOriginKnown` | boolean | confirmed | **ALLOWED** (stage with provenance cluster when chain is/isn't traceable) |
 | 7. Where has this lived | `salesRecord` | **json** (transaction array) | confirmed | **Corrected 2026-07-23:** type is `json`, not `longText` — doc was wrong, not schema. Always private, blocked from chat-envelope writes — see Part 6 |
 | 7. Where has this lived | `insuranceValue`, `insuranceValueDate` | number/date | confirmed | Private, blocked from chat-envelope writes — see Part 6 |
-| 7. Where has this lived (edition works) | `hasEditions`, plus `ownershipRegistry[]` **or** `dcs.editionTiers[]` **or** `megacities.editionTiers[]` | see Part 3 | confirmed 2026-07-24 | Which array depends on series — see Part 3, do not guess |
+| 7. Where has this lived (edition works) | `hasEditions`, plus `ownershipRegistry[]` **or** `dcs.editionTiers[]` **or** `megacities.print.editions[]` | see Part 3 | confirmed 2026-07-24; path corrected 2026-12-14 | Which array depends on series — see Part 3, do not guess |
 | 7. Where has this lived (exhibition history) | `events[]` relation | relation, hasMany | confirmed | **Never free-text `workContext`.** See Part 4 |
 | 8. Formal re-ask | `secondDescription` | longText | confirmed | Distinct from step 4 — the real comparison happens here |
 | 9. Abstract-proposal | `proposedAbstracts[]` → `bio-timeline` or `statement-throughlines` (plural, envelope key) | array | confirmed | Only genuine cross-work patterns, not restatements. See Part 2 for the naming fork on singular vs. plural |
@@ -105,13 +105,13 @@ Three distinct envelopes. Do not conflate them.
 | Work type | Path for edition size + copies |
 |---|---|
 | Non-DCS / non-Megacities (e.g. ACH giclée) | `ownershipRegistry[]` — fully inline, `editionSize` field, no relation to a separate tiers record |
-| Digital City Series | `dcs.editionTiers[]` |
-| Megacities | `megacities.editionTiers[]` (same `copies[]` shape as DCS) |
+| Digital City Series | `dcs.editionTiers[]` (size field: `totalEditionSize`) |
+| Megacities | `megacities.print.editions[]` (size field: `editionSize`; **not** `megacities.editionTiers[]`) |
 
-- Always set top-level `hasEditions: 'none' | 'limited' | 'open'` alongside whichever array is used.
-- DCS/Megacities tiers link to `Series.editionTiers[]` by a `seriesTierKey` string matching that record's `tierKey` — **no direct relationship field** exists between them.
-- Size field on DCS/Megacities tabs is `totalEditionSize`, not `editionSize` (that name is correct only within `ownershipRegistry[]`).
-- **No `printedCount` field anywhere.** Printed copies = `copies[].length`. Unprinted is implied by `totalEditionSize − copies.length`, never stored as empty rows.
+- Always set top-level `hasEditions: 'none' | 'limited' | 'open'` alongside whichever array is used. On Megacities, `hasEditions` and `printAvailable` are derived on save from `megacities.print.editions[]`.
+- DCS/Megacities tiers link to `Series.editionTiers[]` by a `seriesTierKey` string matching that record's `tierKey` — **no direct relationship field** exists between them. Series tiers may set `editionType: open | limited` (default limited); open tiers leave `editionSize` null.
+- Size field on DCS tab rows is `totalEditionSize`. Size field on Megacities print rows is `editionSize`. `editionSize` inside `ownershipRegistry[]` is unchanged.
+- **No `printedCount` field anywhere.** Printed copies = `copies[].length`. Unprinted is implied by edition size − copies.length for limited tiers, never stored as empty rows.
 - `claimStatus` enum: `unclaimed | claimed-pending | claimed-confirmed | artist-held | sold-secondary`.
 
 ---
@@ -843,6 +843,43 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 **Record UI (2026-12-10):** `RemakeVersionsRail` in the record column — non-current remakes as thumbs; click opens Layer0 `MagnifyOverlay` with that version’s caption (year / medium / catalogue / size) and prev/next across remakeVersions. Hero Layer0 stays on max vN.
 
 **Corpus projection (2026-12-10):** Tier 4 / page JSON-LD emitted remakeVersions as schema.org `hasPart`. **Superseded 11 Dec 2026 (D7):** remakes use `workExample` / `exampleOfWork` with `#vN` `@id`, `version`, `position` (highest = current). `hasPart` stays reserved for triptych components (and CollectionPage membership on the homepage). No new `art-official:` term. Parent `image` remains max-vN primaryImage. Rebuild corpus artifact after deploy.
+
+---
+
+## Part 45 — Megacities schema + series edition tiers (2026-12-14)
+
+**Schema (Payload migration `20261214_221600_megacities_schema_and_tiers`):**
+- Series.editionTiers gained `editionType: limited | open` (default limited); `editionSize` nullable for open.
+- Megacities tab additions: `identity` (nativeTitle, nativeTitleLang, localized translatedTitles), `geo` (geoType, isoCodes[{code}], globeLayer), `composition.locations[].nativeName`, `print.firstRunCount`, admin-only `importReview`.
+- `completionStatus` gained `first_edition` (“first edition finished, not yet full size”).
+- Path correction logged + propagated: live Megacities editions are `megacities.print.editions[]` + `editionSize`, **not** `megacities.editionTiers[]` / `totalEditionSize`.
+
+**Series megacities tier data after migrate:**
+- full-size: limited 3+1AP, original, **143×200 cm** (corrected from 150), aluminum-mount / digital-c-print (process TBD from lab invoice)
+- a0: limited 10+1AP, 84.1×118.9 cm, paper / giclée, signed+numbered+certificate
+- a1: **open**, no editionSize, 59.4×84.1 cm, paper / **poster-print** (Penguin Druck Berlin) — not giclée
+
+**Consistency:** `hasEditions` / `printAvailable` derived on save from print.editions[]; full-size rows forced `isOriginalTier=true`; `turkiye-sehri.seriesType=composite_country`.
+
+**Follow-up 2026-12-14 (migration `20261214_230500_megacities_tier_availability_fixes`):** a1 available only on deutsche-stadt / america-city / skate-city; a0+full-size available=false everywhere; Skate City full-size copies 1–2 = `artist-held`. No Herbstsalon **2023** event exists (2022 Pallasseum Herbstsalon does — not auto-linked for the banner note).
+
+**Backup:** `backups/bernardbolter-pre-megacities-schema-20261214T211518Z.dump`; tier-fix backup `backups/bernardbolter-pre-megacities-tier-fixes-20261214T220418Z.dump`
+
+---
+
+## Part 46 — Megacities bulk import script + derivative basename (2026-12-14)
+
+**Import:** `src/scripts/import-megacities.ts` — Payload local API; dry-run default; `--apply` takes a remote `pg_dump` via `netcup-postgres` first. Sources: megacities repo `megacities.json` + `~/Desktop/megacities/assets/small_comps/<slug>.jpg` (ignores `turkiya-sehri.jpg`). Existing published 6: fill-empty only (never status/year/catalogue/images); also archive `{slug}--first-edition.jpg` without changing primary. Creates: draft + `{slug}--first-edition.jpg` primary + `stateVersions` First edition entry; print rows full-size/a0/a1 all `available=false` except `misto-ukrayina` a1=true. **Applied 2026-12-14/15** (28 works).
+
+**Oddities flagged:** `bhaarat-shahar` year missing → placeholder year + `YEAR UNKNOWN — set before publishing` atop importReview.notes; `yugograd` source geo=group but live `seriesType=composite_country` left alone; `skate-city` 80 spots imported into locations (no lat/lng/spotType in source; city→`locations.country`); ghana/iraq/afghanistan empty cities; published 6 keep primary `{slug}.jpg` and archive `{slug}--first-edition.jpg` via stateVersions.
+
+**Apply corrections (same day):** only `misto-ukrayina` gets `completed_full_size` on create (`zhongguo-shi` = `first_edition`). Payload rejects `coordinates: null` — omit the group when unknown. Backup: `backups/bernardbolter-pre-megacities-import-20261214T225600Z.dump`.
+
+**Skate-city location fix (2026-12-15):** Backup `backups/bernardbolter-pre-skate-city-locations-20261214T231022Z.dump`. `skateWorld.json` is legacy globe country MultiPolygon only — **no spot lat/lng** (leave empty). Locations schema has **no city field**.
+
+**Skate-city location rewrite v2 (2026-12-15):** Backup `backups/bernardbolter-pre-skate-city-locations-v2-20261214T233212Z.dump`. Source `megacities.json` skate-city.spots (no `allMegacities.json` in repo). 80/80 matched. `region` = `"<city>, <state>"`; `country` = `United States`; `videoUrl` + `videoType=skate`; `videoNote` = `"<title> — <skaters>"`; lat/lng left empty.
+
+**Derivatives:** resize job / URL helpers now name `{primaryImageBasename}-400w/-800w/-1200w`. When primary is `{slug}.jpg`, names stay identical to the old slug-canonical keys.
 
 ---
 

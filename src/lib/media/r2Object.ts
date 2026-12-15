@@ -105,10 +105,29 @@ export async function uploadR2Jpeg(objectKey: string, body: Buffer): Promise<voi
  * Used after Payload s3Storage uploads (plugin has no CacheControl option) and
  * for the one-off bulk metadata pass.
  */
+export function guessContentTypeFromKey(key: string): string {
+  const lower = key.toLowerCase()
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
+  if (lower.endsWith('.png')) return 'image/png'
+  if (lower.endsWith('.webp')) return 'image/webp'
+  if (lower.endsWith('.gif')) return 'image/gif'
+  if (lower.endsWith('.mp4')) return 'video/mp4'
+  if (lower.endsWith('.webm')) return 'video/webm'
+  if (lower.endsWith('.json')) return 'application/json'
+  if (lower.endsWith('.txt')) return 'text/plain'
+  return 'application/octet-stream'
+}
+
+export type SetR2CacheControlResult = {
+  contentType: string
+  /** True when Head had no ContentType and the extension guess was used. */
+  contentTypeGuessed: boolean
+}
+
 export async function setR2ObjectCacheControl(
   objectKey: string,
   cacheControl: string = R2_PUBLIC_CACHE_CONTROL,
-): Promise<void> {
+): Promise<SetR2CacheControlResult> {
   const bucket = getR2Bucket()
   const key = objectKey.replace(/^\//, '')
   if (!key) throw new Error('setR2ObjectCacheControl requires a non-empty key')
@@ -120,6 +139,11 @@ export async function setR2ObjectCacheControl(
     }),
   )
 
+  const contentTypeGuessed = !head.ContentType?.trim()
+  const contentType = head.ContentType?.trim() || guessContentTypeFromKey(key)
+
+  // REPLACE drops any system metadata we omit — always re-set Content-Type
+  // (from Head, else extension guess) and only pass other fields when present.
   await getS3Client().send(
     new CopyObjectCommand({
       Bucket: bucket,
@@ -127,13 +151,17 @@ export async function setR2ObjectCacheControl(
       Key: key,
       MetadataDirective: 'REPLACE',
       CacheControl: cacheControl,
-      ContentType: head.ContentType,
-      Metadata: head.Metadata,
-      ContentDisposition: head.ContentDisposition,
-      ContentEncoding: head.ContentEncoding,
-      ContentLanguage: head.ContentLanguage,
+      ContentType: contentType,
+      ...(head.Metadata && Object.keys(head.Metadata).length > 0
+        ? { Metadata: head.Metadata }
+        : {}),
+      ...(head.ContentDisposition ? { ContentDisposition: head.ContentDisposition } : {}),
+      ...(head.ContentEncoding ? { ContentEncoding: head.ContentEncoding } : {}),
+      ...(head.ContentLanguage ? { ContentLanguage: head.ContentLanguage } : {}),
     }),
   )
+
+  return { contentType, contentTypeGuessed }
 }
 
 /** Server-side copy within the public media bucket. Does not delete the source key. */
