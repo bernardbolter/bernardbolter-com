@@ -1,11 +1,23 @@
 import type { CollectionConfig } from 'payload'
 
+import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
+
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
     useAsTitle: 'email',
   },
-  auth: true,
+  auth: {
+    useAPIKey: true,
+  },
+  access: {
+    // Admin UI is staff-only; readers authenticate via API key only.
+    admin: ({ req: { user } }) => isArtistOrAdmin(user),
+    create: ({ req: { user } }) => isArtistOrAdmin(user),
+    read: ({ req: { user } }) => isArtistOrAdmin(user),
+    update: ({ req: { user } }) => isArtistOrAdmin(user),
+    delete: ({ req: { user } }) => isArtistOrAdmin(user),
+  },
   fields: [
     {
       name: 'roles',
@@ -17,6 +29,7 @@ export const Users: CollectionConfig = {
       options: [
         { label: 'Admin', value: 'admin' },
         { label: 'Artist', value: 'artist' },
+        { label: 'Reader', value: 'reader' },
       ],
       access: {
         read: () => true,

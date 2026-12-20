@@ -1,6 +1,12 @@
 import type { CollectionConfig, Where } from 'payload'
 
-import { adminOnlyFieldAccess, privateFieldAccess, publicReadStaffWriteAccess, isArtistOrAdmin } from '@/access/isArtistOrAdmin'
+import {
+  adminOnlyFieldAccess,
+  privateFieldAccess,
+  publicReadStaffWriteAccess,
+  isArtistOrAdmin,
+  isStaffOrReader,
+} from '@/access/isArtistOrAdmin'
 import { artworkAchBeforeChange, artworkAchValidateAr, artworkAchValidateHero } from '@/hooks/artworkAch'
 import { artworkAfterChange } from '@/hooks/artworkAfterChange'
 import { artworkAfterChangeAr } from '@/hooks/artworkAfterChangeAr'
@@ -50,7 +56,7 @@ export const Artworks: CollectionConfig = {
   slug: 'artworks',
   access: {
     read: ({ req: { user } }) => {
-      if (isArtistOrAdmin(user)) return true
+      if (isStaffOrReader(user)) return true
       const where: Where = {
         and: [
           { status: { equals: 'published' } },

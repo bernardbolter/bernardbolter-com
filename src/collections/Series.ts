@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
+import { isArtistOrAdmin, isStaffOrReader } from '@/access/isArtistOrAdmin'
 import { seriesEditionTiersField } from '@/collections/series/seriesEditionTierFields'
 import { seriesBeforeChange } from '@/hooks/seriesBeforeChange'
 
@@ -13,7 +13,7 @@ export const Series: CollectionConfig = {
   },
   access: {
     read: ({ req: { user } }) => {
-      if (isArtistOrAdmin(user)) return true
+      if (isStaffOrReader(user)) return true
       return { status: { equals: 'published' } }
     },
     create: ({ req: { user } }) => isArtistOrAdmin(user),
