@@ -1,0 +1,402 @@
+'use client'
+
+import Link from 'next/link'
+import { useMemo, useState } from 'react'
+
+import {
+  SOURCE_PHOTO_CITY_OPTIONS,
+  SOURCE_PHOTO_LICENCE_OPTIONS,
+  SOURCE_PHOTO_STATUS_OPTIONS,
+  SOURCE_PHOTO_USE_OPTIONS,
+} from '@/fields/sourcePhotoShared'
+import { StreetViewMatch } from '@/components/studio/StreetViewMatch'
+import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
+
+type LinkedPainting = { id: number; title: string }
+
+type PhotoEditorProps = {
+  photo: {
+    id: number
+    title?: string | null
+    altText?: string | null
+    creator?: string | null
+    approximateDate?: string | null
+    approximateDateYear?: number | null
+    sourceUrl?: string | null
+    institution?: string | null
+    licence?: string | null
+    licenceUrl?: string | null
+    city?: string | null
+    use?: string | null
+    status?: string | null
+    published?: boolean | null
+    fitsA4?: boolean | null
+    fitsA3?: boolean | null
+    sharpEnough?: boolean | null
+    notes?: string | null
+    storyNotesText?: string
+    pixelWidth?: number | null
+    pixelHeight?: number | null
+    webImageUrl?: string | null
+    objectLat?: number | null
+    objectLng?: number | null
+    viewpointLat?: number | null
+    viewpointLng?: number | null
+    bearing?: number | null
+    bearingLocked?: boolean | null
+    streetView?: {
+      panoId?: string | null
+      heading?: number | null
+      pitch?: number | null
+      fov?: number | null
+    } | null
+    neighbourhood?: { id: number; name?: string | null } | number | null
+    artworks?: { docs?: Array<{ id: number; title?: string | null } | number> } | null
+  }
+  downloadPath: string | null
+  embedKey: string | null
+  neighbourhoods: NeighbourhoodBoundary[]
+  useReason?: string | null
+}
+
+function point(lat?: number | null, lng?: number | null): MapPoint | null {
+  if (typeof lat === 'number' && typeof lng === 'number') return { lat, lng }
+  return null
+}
+
+export function PhotoEditor({
+  photo,
+  downloadPath,
+  embedKey,
+  neighbourhoods,
+  useReason,
+}: PhotoEditorProps) {
+  const [zoom, setZoom] = useState(1)
+  const [selectedPin, setSelectedPin] = useState<'object' | 'viewpoint'>('object')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [form, setForm] = useState({
+    title: photo.title ?? '',
+    altText: photo.altText ?? '',
+    creator: photo.creator ?? '',
+    approximateDate: photo.approximateDate ?? '',
+    sourceUrl: photo.sourceUrl ?? '',
+    institution: photo.institution ?? '',
+    licence: photo.licence ?? '',
+    licenceUrl: photo.licenceUrl ?? '',
+    city: photo.city ?? '',
+    use: photo.use ?? '',
+    status: photo.status ?? 'available',
+    published: Boolean(photo.published),
+    fitsA4: Boolean(photo.fitsA4),
+    fitsA3: Boolean(photo.fitsA3),
+    sharpEnough: Boolean(photo.sharpEnough),
+    notes: photo.notes ?? '',
+    storyNotes: photo.storyNotesText ?? '',
+    bearingLocked: Boolean(photo.bearingLocked),
+    object: point(photo.objectLat, photo.objectLng),
+    viewpoint: point(photo.viewpointLat, photo.viewpointLng),
+    heading: photo.streetView?.heading ?? photo.bearing ?? 0,
+    pitch: photo.streetView?.pitch ?? 0,
+    fov: photo.streetView?.fov ?? 90,
+    panoId: photo.streetView?.panoId ?? '',
+  })
+
+  const neighbourhoodName = useMemo(() => {
+    if (photo.neighbourhood && typeof photo.neighbourhood === 'object') {
+      return photo.neighbourhood.name ?? `Neighbourhood ${photo.neighbourhood.id}`
+    }
+    return null
+  }, [photo.neighbourhood])
+
+  const linked: LinkedPainting[] = (photo.artworks?.docs ?? [])
+    .map((item) => (typeof item === 'object' ? { id: item.id, title: item.title || `Painting ${item.id}` } : null))
+    .filter((item): item is LinkedPainting => item != null)
+
+  async function save() {
+    setSaving(true)
+    setMessage(null)
+    try {
+      const response = await fetch(`/api/studio/photos/${photo.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: form.title,
+          altText: form.altText,
+          creator: form.creator,
+          approximateDate: form.approximateDate,
+          sourceUrl: form.sourceUrl,
+          institution: form.institution,
+          licence: form.licence || undefined,
+          licenceUrl: form.licenceUrl,
+          city: form.city || undefined,
+          use: form.use || undefined,
+          status: form.status,
+          published: form.published,
+          fitsA4: form.fitsA4,
+          fitsA3: form.fitsA3,
+          sharpEnough: form.sharpEnough,
+          notes: form.notes,
+          storyNotes: form.storyNotes,
+          bearingLocked: form.bearingLocked,
+          objectLat: form.object?.lat ?? null,
+          objectLng: form.object?.lng ?? null,
+          viewpointLat: form.viewpoint?.lat ?? null,
+          viewpointLng: form.viewpoint?.lng ?? null,
+          streetView: {
+            panoId: form.panoId || null,
+            heading: form.heading,
+            pitch: form.pitch,
+            fov: form.fov,
+          },
+        }),
+      })
+      const json = (await response.json()) as { error?: string }
+      if (!response.ok) throw new Error(json.error || 'Save failed.')
+      setMessage('Saved.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Save failed.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="studio-photo-editor">
+      <div className="studio-photo-editor__left">
+        <div className="studio-photo-zoom">
+          {photo.webImageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photo.webImageUrl}
+              alt={form.altText || form.title}
+              style={{ transform: `scale(${zoom})` }}
+              onClick={() => setZoom((value) => (value >= 3 ? 1 : value + 0.5))}
+            />
+          ) : (
+            <p className="studio-muted">Web image is still being generated.</p>
+          )}
+        </div>
+        <p>
+          {photo.pixelWidth && photo.pixelHeight
+            ? `${photo.pixelWidth} × ${photo.pixelHeight} px`
+            : 'Pixel size unknown'}
+        </p>
+        <label>
+          <input
+            type="checkbox"
+            checked={form.fitsA4}
+            onChange={(event) => setForm({ ...form, fitsA4: event.target.checked })}
+          />
+          Fits A4
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={form.fitsA3}
+            onChange={(event) => setForm({ ...form, fitsA3: event.target.checked })}
+          />
+          Fits A3
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={form.sharpEnough}
+            onChange={(event) => setForm({ ...form, sharpEnough: event.target.checked })}
+          />
+          Sharp enough
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={form.published}
+            onChange={(event) => setForm({ ...form, published: event.target.checked })}
+          />
+          Published
+        </label>
+        {downloadPath ? (
+          <p>
+            <a href={downloadPath}>Download original</a>
+          </p>
+        ) : null}
+        {useReason ? <p className="studio-photo-note">{useReason}</p> : null}
+      </div>
+
+      <div className="studio-photo-editor__right">
+        <div className="studio-photo-form">
+          <label>
+            Title
+            <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+          </label>
+          <label>
+            Alt text
+            <input value={form.altText} onChange={(event) => setForm({ ...form, altText: event.target.value })} />
+          </label>
+          <label>
+            Creator
+            <input value={form.creator} onChange={(event) => setForm({ ...form, creator: event.target.value })} />
+          </label>
+          <label>
+            Approximate date
+            <input
+              value={form.approximateDate}
+              onChange={(event) => setForm({ ...form, approximateDate: event.target.value })}
+            />
+          </label>
+          <label>
+            Source URL
+            <input value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} />
+          </label>
+          <label>
+            Institution
+            <input
+              value={form.institution}
+              onChange={(event) => setForm({ ...form, institution: event.target.value })}
+            />
+          </label>
+          <label>
+            Licence
+            <select value={form.licence} onChange={(event) => setForm({ ...form, licence: event.target.value })}>
+              <option value="">—</option>
+              {SOURCE_PHOTO_LICENCE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Licence URL
+            <input
+              value={form.licenceUrl}
+              onChange={(event) => setForm({ ...form, licenceUrl: event.target.value })}
+            />
+          </label>
+          <label>
+            City
+            <select value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })}>
+              <option value="">—</option>
+              {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Use
+            <select value={form.use} onChange={(event) => setForm({ ...form, use: event.target.value })}>
+              <option value="">—</option>
+              {SOURCE_PHOTO_USE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Status
+            <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
+              {SOURCE_PHOTO_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Notes
+            <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+          </label>
+          <label>
+            Story notes
+            <textarea
+              value={form.storyNotes}
+              onChange={(event) => setForm({ ...form, storyNotes: event.target.value })}
+            />
+          </label>
+        </div>
+
+        <div className="studio-photo-pins">
+          <button type="button" onClick={() => setSelectedPin('object')} className={selectedPin === 'object' ? 'active' : undefined}>
+            Object pin
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPin('viewpoint')}
+            className={selectedPin === 'viewpoint' ? 'active' : undefined}
+          >
+            Viewpoint pin
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={form.bearingLocked}
+              onChange={(event) => setForm({ ...form, bearingLocked: event.target.checked })}
+            />
+            Lock bearing
+          </label>
+          <p>Assigned neighbourhood: {neighbourhoodName ?? 'none yet'}</p>
+        </div>
+
+        <StudioPhotoMap
+          objectPoint={form.object}
+          viewpoint={form.viewpoint}
+          selectedPin={selectedPin}
+          bearingLocked={form.bearingLocked}
+          neighbourhoods={neighbourhoods}
+          onObjectChange={(next) => setForm({ ...form, object: next })}
+          onViewpointChange={(next) =>
+            setForm({
+              ...form,
+              viewpoint: next,
+              heading: form.heading || photo.bearing || 0,
+            })
+          }
+        />
+
+        <section className="studio-photo-match">
+          <h3>Match today</h3>
+          <div className="studio-photo-match__pair">
+            {photo.webImageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photo.webImageUrl} alt="" />
+            ) : null}
+            <StreetViewMatch
+              embedKey={embedKey}
+              viewpoint={form.viewpoint}
+              heading={form.heading}
+              pitch={form.pitch}
+              fov={form.fov}
+              panoId={form.panoId}
+              onHeading={(heading) => setForm({ ...form, heading })}
+              onPitch={(pitch) => setForm({ ...form, pitch })}
+              onFov={(fov) => setForm({ ...form, fov })}
+              onPanoId={(panoId) => setForm({ ...form, panoId })}
+            />
+          </div>
+        </section>
+
+        <section>
+          <h3>Linked paintings</h3>
+          {linked.length === 0 ? (
+            <p className="studio-muted">No paintings link to this photograph yet.</p>
+          ) : (
+            <ul>
+              {linked.map((painting) => (
+                <li key={painting.id}>
+                  <Link href={`/studio/paintings/${painting.id}`}>{painting.title}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <button type="button" onClick={() => void save()} disabled={saving}>
+          Save
+        </button>
+        {message ? <p>{message}</p> : null}
+      </div>
+    </div>
+  )
+}

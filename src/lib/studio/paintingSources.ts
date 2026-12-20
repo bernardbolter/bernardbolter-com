@@ -1,0 +1,59 @@
+import type { Artwork, ImageCaptureTechnology, Neighbourhood, SourcePhoto } from '@/payload-types'
+
+import { resolveMediaUrl } from '@/lib/studio/media'
+import type { Media } from '@/payload-types'
+
+function photoOption(photo: SourcePhoto) {
+  const neighbourhood =
+    photo.neighbourhood && typeof photo.neighbourhood === 'object'
+      ? ((photo.neighbourhood as Neighbourhood).name as string | undefined) ?? null
+      : null
+  const capture =
+    photo.imageCaptureType && typeof photo.imageCaptureType === 'object'
+      ? ((photo.imageCaptureType as ImageCaptureTechnology).name as string | undefined) ??
+        ((photo.imageCaptureType as { title?: string }).title ?? null)
+      : null
+  return {
+    id: photo.id,
+    title: typeof photo.title === 'string' ? photo.title : `Photo ${photo.id}`,
+    city: photo.city ?? null,
+    neighbourhood,
+    approximateDateYear: photo.approximateDateYear ?? null,
+    captureLabel: capture,
+  }
+}
+
+export function paintingSourceView(artwork: Artwork, catalog: SourcePhoto[], colorfulFactReady: boolean) {
+  const linkedRaw = artwork.ach?.sourcePhotos
+  const linked = Array.isArray(linkedRaw)
+    ? linkedRaw
+        .map((item) => (typeof item === 'object' && item ? photoOption(item as SourcePhoto) : null))
+        .filter((item): item is ReturnType<typeof photoOption> => item != null)
+    : []
+
+  const dates = (artwork.ach?.location?.keyHistoricalDates ?? []).map((row) => ({
+    year: row.year,
+    event: typeof row.event === 'string' ? row.event : '',
+    wikiLink: row.wikiLink ?? '',
+  }))
+
+  const legacy = artwork.ach?.sourcePhotograph?.sourceImage
+  const legacyImageUrl =
+    legacy && typeof legacy === 'object' ? resolveMediaUrl(legacy as Media) : null
+
+  const colorfulFact =
+    colorfulFactReady && typeof (artwork.ach?.location as { colorfulFact?: unknown } | undefined)?.colorfulFact === 'string'
+      ? ((artwork.ach?.location as { colorfulFact?: string }).colorfulFact ?? '')
+      : ''
+
+  return {
+    artworkId: artwork.id,
+    yearCreated: artwork.yearCreated ?? null,
+    linked,
+    catalog: catalog.map(photoOption),
+    dates,
+    colorfulFact,
+    colorfulFactReady,
+    legacyImageUrl,
+  }
+}

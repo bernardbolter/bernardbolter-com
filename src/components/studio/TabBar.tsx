@@ -56,6 +56,8 @@ const GROUPS: NavGroup[] = [
       { href: '/studio/notes', label: 'All Media' },
       { href: '/studio/digest', label: 'Digest' },
       { href: '/studio/paintings', label: 'Paintings' },
+      { href: '/studio/photos', label: 'Photos' },
+      { href: '/studio/neighbourhoods', label: 'Neighbourhoods' },
     ],
   },
 ]

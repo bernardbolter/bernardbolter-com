@@ -1,0 +1,257 @@
+import type { Payload, Where } from 'payload'
+
+import type { Media, SourcePhoto, User } from '@/payload-types'
+
+import {
+  downloadCommonsOriginal,
+  fetchCommonsImageInfo,
+} from '@/lib/sourcePhotos/commons'
+import { relationId } from '@/lib/sourcePhotos/fits'
+import { studioSourcePhotoOriginalApiPath } from '@/lib/sourcePhotos/paths'
+import { resolveMediaUrl } from '@/lib/studio/media'
+import { lexicalToPlain, plainToStoryNotes } from '@/lib/studio/lexicalText'
+
+export type PhotoListFilters = {
+  city?: string
+  neighbourhood?: string
+  use?: string
+  status?: string
+  fitsA4?: string
+  fitsA3?: string
+  sharpEnough?: string
+  published?: string
+  q?: string
+}
+
+function checkboxWhere(value: string | undefined): boolean | undefined {
+  if (value === 'true') return true
+  if (value === 'false') return false
+  return undefined
+}
+
+export function photoListWhere(filters: PhotoListFilters): Where {
+  const and: Where[] = []
+  if (filters.city) and.push({ city: { equals: filters.city } })
+  if (filters.neighbourhood) and.push({ neighbourhood: { equals: Number(filters.neighbourhood) } })
+  if (filters.use) and.push({ use: { equals: filters.use } })
+  if (filters.status) and.push({ status: { equals: filters.status } })
+  const fitsA4 = checkboxWhere(filters.fitsA4)
+  const fitsA3 = checkboxWhere(filters.fitsA3)
+  const sharpEnough = checkboxWhere(filters.sharpEnough)
+  const published = checkboxWhere(filters.published)
+  if (fitsA4 !== undefined) and.push({ fitsA4: { equals: fitsA4 } })
+  if (fitsA3 !== undefined) and.push({ fitsA3: { equals: fitsA3 } })
+  if (sharpEnough !== undefined) and.push({ sharpEnough: { equals: sharpEnough } })
+  if (published !== undefined) and.push({ published: { equals: published } })
+  if (filters.q?.trim()) {
+    const q = filters.q.trim()
+    and.push({
+      or: [{ title: { contains: q } }, { creator: { contains: q } }],
+    })
+  }
+  return and.length > 0 ? { and } : {}
+}
+
+export function webImageUrl(photo: SourcePhoto): string | null {
+  const media = photo.webImage
+  if (!media || typeof media === 'number') return null
+  return resolveMediaUrl(media as Media)
+}
+
+export async function listStudioSourcePhotos(
+  payload: Payload,
+  user: User,
+  filters: PhotoListFilters,
+) {
+  return payload.find({
+    collection: 'source-photos',
+    where: photoListWhere(filters),
+    sort: '-updatedAt',
+    limit: 200,
+    depth: 1,
+    locale: 'en',
+    overrideAccess: false,
+    user,
+  })
+}
+
+export async function getStudioSourcePhoto(payload: Payload, user: User, id: number) {
+  return payload.findByID({
+    collection: 'source-photos',
+    id,
+    depth: 2,
+    locale: 'en',
+    overrideAccess: true,
+    user,
+  })
+}
+
+export async function originalDownloadPath(
+  payload: Payload,
+  original: SourcePhoto['original'],
+): Promise<string | null> {
+  const id = relationId(original)
+  if (id == null) return null
+  const doc = await payload.findByID({
+    collection: 'source-photo-originals',
+    id,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (!doc?.filename) return null
+  return studioSourcePhotoOriginalApiPath(String(doc.filename))
+}
+
+export type PhotoWriteInput = {
+  title?: string
+  altText?: string
+  creator?: string
+  approximateDate?: string
+  sourceUrl?: string
+  institution?: string
+  licence?: SourcePhoto['licence']
+  licenceUrl?: string
+  city?: SourcePhoto['city']
+  neighbourhood?: number | null
+  use?: SourcePhoto['use']
+  status?: SourcePhoto['status']
+  published?: boolean
+  fitsA4?: boolean
+  fitsA3?: boolean
+  sharpEnough?: boolean
+  notes?: string
+  storyNotes?: string
+  objectLat?: number | null
+  objectLng?: number | null
+  viewpointLat?: number | null
+  viewpointLng?: number | null
+  bearingLocked?: boolean
+  streetView?: {
+    panoId?: string | null
+    heading?: number | null
+    pitch?: number | null
+    fov?: number | null
+  }
+  original?: number
+}
+
+function photoDataFromInput(input: PhotoWriteInput) {
+  const data: Record<string, unknown> = {}
+  const assign = (key: string, value: unknown) => {
+    if (value !== undefined) data[key] = value
+  }
+  assign('title', input.title)
+  assign('altText', input.altText)
+  assign('creator', input.creator)
+  assign('approximateDate', input.approximateDate)
+  assign('sourceUrl', input.sourceUrl)
+  assign('institution', input.institution)
+  assign('licence', input.licence)
+  assign('licenceUrl', input.licenceUrl)
+  assign('city', input.city)
+  assign('neighbourhood', input.neighbourhood)
+  assign('use', input.use)
+  assign('status', input.status)
+  assign('published', input.published)
+  assign('fitsA4', input.fitsA4)
+  assign('fitsA3', input.fitsA3)
+  assign('sharpEnough', input.sharpEnough)
+  assign('notes', input.notes)
+  assign('objectLat', input.objectLat)
+  assign('objectLng', input.objectLng)
+  assign('viewpointLat', input.viewpointLat)
+  assign('viewpointLng', input.viewpointLng)
+  assign('bearingLocked', input.bearingLocked)
+  assign('original', input.original)
+  if (input.storyNotes !== undefined) data.storyNotes = plainToStoryNotes(input.storyNotes)
+  if (input.streetView) {
+    data.streetView = {
+      panoId: input.streetView.panoId ?? null,
+      heading: input.streetView.heading ?? null,
+      pitch: input.streetView.pitch ?? null,
+      fov: input.streetView.fov ?? null,
+    }
+  }
+  return data
+}
+
+export async function createStudioSourcePhoto(
+  payload: Payload,
+  user: User,
+  input: PhotoWriteInput,
+) {
+  return payload.create({
+    collection: 'source-photos',
+    data: {
+      published: false,
+      status: 'available',
+      ...photoDataFromInput(input),
+    },
+    locale: 'en',
+    overrideAccess: true,
+    user,
+  })
+}
+
+export async function updateStudioSourcePhoto(
+  payload: Payload,
+  user: User,
+  id: number,
+  input: PhotoWriteInput,
+) {
+  return payload.update({
+    collection: 'source-photos',
+    id,
+    data: photoDataFromInput(input),
+    locale: 'en',
+    overrideAccess: true,
+    user,
+  })
+}
+
+export async function createOriginalFromBytes(
+  payload: Payload,
+  user: User,
+  file: { bytes: Buffer; mimeType: string; filename: string },
+) {
+  return payload.create({
+    collection: 'source-photo-originals',
+    data: {},
+    file: {
+      data: file.bytes,
+      mimetype: file.mimeType || 'application/octet-stream',
+      name: file.filename,
+      size: file.bytes.length,
+    },
+    overrideAccess: true,
+    user,
+  })
+}
+
+export async function importCommonsPhoto(payload: Payload, user: User, input: string) {
+  const info = await fetchCommonsImageInfo(input)
+  const downloaded = await downloadCommonsOriginal(info.originalUrl)
+  const original = await createOriginalFromBytes(payload, user, downloaded)
+  const photo = await createStudioSourcePhoto(payload, user, {
+    original: original.id,
+    title: info.mapped.title,
+    altText: info.mapped.description ?? info.mapped.title,
+    creator: info.mapped.creator ?? undefined,
+    approximateDate: info.mapped.approximateDate ?? undefined,
+    sourceUrl: info.filePageUrl,
+    licence: info.mapped.licence,
+    licenceUrl: info.mapped.licenceUrl ?? undefined,
+    use: info.mapped.use ?? undefined,
+    notes: info.mapped.notes ?? undefined,
+    published: false,
+  })
+  return { photo, useReason: info.mapped.useReason, mapped: info.mapped }
+}
+
+export function serializePhoto(photo: SourcePhoto) {
+  return {
+    ...photo,
+    storyNotesText: lexicalToPlain(photo.storyNotes),
+    webImageUrl: webImageUrl(photo),
+  }
+}

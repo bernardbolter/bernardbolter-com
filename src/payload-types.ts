@@ -2684,6 +2684,10 @@ export interface Artwork {
           }[]
         | null;
       /**
+       * One or two sentences. A small surprising fact that belongs with this painting.
+       */
+      colorfulFact?: string | null;
+      /**
        * Left column on the acolorfulhistory.com artwork page. Older layer — source photograph, place history, technology, photographer, loss of record. Bernard's voice. Never drafted by the agent.
        */
       olderStory?: {
@@ -6894,6 +6898,7 @@ export interface ArtworksSelect<T extends boolean = true> {
                     wikiLink?: T;
                     id?: T;
                   };
+              colorfulFact?: T;
               olderStory?: T;
               newerStory?: T;
               conceptCopy?: T;
