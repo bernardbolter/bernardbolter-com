@@ -2685,6 +2685,15 @@ export const Artworks: CollectionConfig = {
                       },
                     },
                     {
+                      name: 'colorfulFact',
+                      type: 'text',
+                      localized: true,
+                      admin: {
+                        description:
+                          'One or two sentences. A small surprising fact that belongs with this painting.',
+                      },
+                    },
+                    {
                       name: 'olderStory',
                       type: 'richText',
                       localized: true,

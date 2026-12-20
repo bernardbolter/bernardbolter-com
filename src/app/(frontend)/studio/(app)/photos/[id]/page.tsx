@@ -1,0 +1,56 @@
+import { notFound } from 'next/navigation'
+
+import { PhotoEditor } from '@/components/studio/PhotoEditor'
+import { getStudioPayload } from '@/lib/studio/getStudioPayload'
+import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
+import { getStudioSourcePhoto, originalDownloadPath, serializePhoto } from '@/lib/studio/sourcePhotos'
+
+type PageProps = {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ reason?: string }>
+}
+
+export default async function StudioPhotoPage({ params, searchParams }: PageProps) {
+  const { id } = await params
+  const photoId = Number(id)
+  if (!Number.isFinite(photoId)) notFound()
+
+  const { payload, user } = await getStudioPayload()
+  let photo
+  try {
+    photo = await getStudioSourcePhoto(payload, user, photoId)
+  } catch {
+    notFound()
+  }
+
+  const [downloadPath, neighbourhoods, query] = await Promise.all([
+    originalDownloadPath(payload, photo.original),
+    listStudioNeighbourhoods(payload, user),
+    searchParams,
+  ])
+
+  const embedKey = process.env.GOOGLE_MAPS_EMBED_KEY?.trim() || null
+  const serialized = serializePhoto(photo)
+
+  return (
+    <section>
+      <header className="studio-page-header">
+        <div>
+          <h2>{typeof photo.title === 'string' ? photo.title : `Photo ${photo.id}`}</h2>
+          <p className="studio-muted">Source photograph</p>
+        </div>
+      </header>
+      <PhotoEditor
+        photo={serialized}
+        downloadPath={downloadPath}
+        embedKey={embedKey}
+        useReason={query.reason ?? (typeof photo.notes === 'string' && photo.notes.includes('Use is set') ? photo.notes : null)}
+        neighbourhoods={neighbourhoods.docs.map((item) => ({
+          id: item.id,
+          name: typeof item.name === 'string' ? item.name : `Neighbourhood ${item.id}`,
+          boundary: item.boundary,
+        }))}
+      />
+    </section>
+  )
+}

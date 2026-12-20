@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 
-import { isAdmin } from '@/access/isArtistOrAdmin'
+import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
 import { requireStudio } from '@/lib/studio/requireStudio'
 import { getSourcePhotosRoot, resolveAbsolutePathUnderRoot } from '@/lib/sourcePhotos/paths'
 
@@ -34,7 +34,7 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { ok, user } = await requireStudio()
-  if (!ok || !isAdmin(user)) {
+  if (!ok || !isArtistOrAdmin(user)) {
     return new Response('Unauthorized', { status: 401 })
   }
 
