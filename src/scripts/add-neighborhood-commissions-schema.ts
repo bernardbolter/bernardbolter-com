@@ -1,8 +1,10 @@
 /**
  * Production-safe SQL migration for Neighborhood Commissions:
- * - collection ach-neighborhood-sources (+ locales)
+ * - collection ach-neighborhood-sources (+ locales) — retired in photo-archive Phase 1
+ *   (authenticated count was 0). Do not recreate; inventory is source-photos.
  * - global neighborhood-commissions (+ locales)
  * - Artworks.ach.neighborhoodCommission columns + proofRoles hasMany
+ *   (neighborhoodSource relation retired with the collection)
  *
  * Do NOT use interactive Drizzle push on Netcup (enum create-vs-rename prompts).
  *
@@ -144,8 +146,6 @@ async function main() {
   const pool = getPgPool(payload)
 
   const cityValues = ['san-francisco'] as const
-  const statusValues = ['available', 'held', 'commissioned', 'painted'] as const
-  const licenseValues = ['cc0', 'cc-by', 'cc-by-sa', 'public-domain', 'other'] as const
   const proofRoleValues = [
     'designer-home',
     'artspan-juried',
@@ -153,9 +153,6 @@ async function main() {
     'follow-on-commission',
   ] as const
 
-  await createEnumIfMissing(pool, 'enum_ach_neighborhood_sources_city', cityValues)
-  await createEnumIfMissing(pool, 'enum_ach_neighborhood_sources_status', statusValues)
-  await createEnumIfMissing(pool, 'enum_ach_neighborhood_sources_source_license', licenseValues)
   await createEnumIfMissing(pool, 'enum_neighborhood_commissions_city', cityValues)
   await createEnumIfMissing(pool, 'enum_artworks_ach_neighborhood_commission_city', cityValues)
   await createEnumIfMissing(
@@ -164,101 +161,8 @@ async function main() {
     proofRoleValues,
   )
 
-  // ── Collection: ach_neighborhood_sources ─────────────────────
-  if (!(await tableExists(pool, 'ach_neighborhood_sources'))) {
-    await pool.query(`
-      CREATE TABLE "public"."ach_neighborhood_sources" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "published" boolean DEFAULT false,
-        "status" "public"."enum_ach_neighborhood_sources_status" DEFAULT 'available' NOT NULL,
-        "sort_order" numeric DEFAULT 0,
-        "city" "public"."enum_ach_neighborhood_sources_city" DEFAULT 'san-francisco' NOT NULL,
-        "neighborhood" varchar NOT NULL,
-        "source_image_id" integer NOT NULL,
-        "source_creator" varchar,
-        "source_creator_wikidata_uri" varchar,
-        "approximate_date" varchar,
-        "image_capture_type_id" integer,
-        "source_wikidata_uri" varchar,
-        "source_wikimedia_commons_url" varchar,
-        "source_institution" varchar,
-        "source_institution_wikidata_uri" varchar,
-        "source_institution_url" varchar,
-        "source_license" "public"."enum_ach_neighborhood_sources_source_license",
-        "source_license_url" varchar,
-        "source_credit" varchar,
-        "resulting_artwork_id" integer,
-        "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-        "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
-      )
-    `)
-    console.log('+   ach_neighborhood_sources')
-  } else {
-    console.log('ok  ach_neighborhood_sources')
-  }
-
-  await addFkIfMissing(
-    pool,
-    'ach_neighborhood_sources',
-    'source_image_id',
-    'media',
-    'ach_neighborhood_sources_source_image_id_media_id_fk',
-    'CASCADE',
-  )
-  await addFkIfMissing(
-    pool,
-    'ach_neighborhood_sources',
-    'image_capture_type_id',
-    'image_capture_technologies',
-    'ach_neighborhood_sources_image_capture_type_id_image_capture_technologies_id_fk',
-    'SET NULL',
-  )
-  await addFkIfMissing(
-    pool,
-    'ach_neighborhood_sources',
-    'resulting_artwork_id',
-    'artworks',
-    'ach_neighborhood_sources_resulting_artwork_id_artworks_id_fk',
-    'SET NULL',
-  )
-  await createIndexIfMissing(pool, 'ach_neighborhood_sources_city_idx', 'ach_neighborhood_sources', 'city')
-  await createIndexIfMissing(
-    pool,
-    'ach_neighborhood_sources_updated_at_idx',
-    'ach_neighborhood_sources',
-    'updated_at',
-  )
-  await createIndexIfMissing(
-    pool,
-    'ach_neighborhood_sources_created_at_idx',
-    'ach_neighborhood_sources',
-    'created_at',
-  )
-
-  if (!(await tableExists(pool, 'ach_neighborhood_sources_locales'))) {
-    await pool.query(`
-      CREATE TABLE "public"."ach_neighborhood_sources_locales" (
-        "source_image_alt_text" varchar,
-        "source_title" varchar,
-        "id" serial PRIMARY KEY NOT NULL,
-        "_locale" "_locales" NOT NULL,
-        "_parent_id" integer NOT NULL
-      )
-    `)
-    await addFkIfMissing(
-      pool,
-      'ach_neighborhood_sources_locales',
-      '_parent_id',
-      'ach_neighborhood_sources',
-      'ach_neighborhood_sources_locales_parent_id_fk',
-      'CASCADE',
-    )
-    console.log('+   ach_neighborhood_sources_locales')
-  } else {
-    console.log('ok  ach_neighborhood_sources_locales')
-  }
-
-  await ensureLockedDocsRelColumn(pool, 'ach_neighborhood_sources_id', 'ach_neighborhood_sources')
+  // ── Collection: ach_neighborhood_sources (retired Phase 1) ──
+  console.log('skip ach_neighborhood_sources (retired; inventory is source-photos)')
 
   // ── Global: neighborhood_commissions ─────────────────────────
   if (!(await tableExists(pool, 'neighborhood_commissions'))) {
@@ -361,27 +265,12 @@ async function main() {
     'ach_neighborhood_commission_prior_subject_artwork_id',
     `"ach_neighborhood_commission_prior_subject_artwork_id" integer`,
   )
-  await ensureColumn(
-    pool,
-    'artworks',
-    'ach_neighborhood_commission_neighborhood_source_id',
-    `"ach_neighborhood_commission_neighborhood_source_id" integer`,
-  )
-
   await addFkIfMissing(
     pool,
     'artworks',
     'ach_neighborhood_commission_prior_subject_artwork_id',
     'artworks',
     'artworks_ach_neighborhood_commission_prior_subject_artwork_id_artworks_id_fk',
-    'SET NULL',
-  )
-  await addFkIfMissing(
-    pool,
-    'artworks',
-    'ach_neighborhood_commission_neighborhood_source_id',
-    'ach_neighborhood_sources',
-    'artworks_ach_neighborhood_commission_neighborhood_source_id_ach_neighborhood_sources_id_fk',
     'SET NULL',
   )
 

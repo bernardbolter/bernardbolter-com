@@ -98,7 +98,9 @@ export interface Config {
     'small-prints': SmallPrint;
     sessions: Session;
     redirects: Redirect;
-    'ach-neighborhood-sources': AchNeighborhoodSource;
+    'source-photo-originals': SourcePhotoOriginal;
+    'source-photos': SourcePhoto;
+    neighbourhoods: Neighbourhood;
     'webhook-events': WebhookEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -110,6 +112,9 @@ export interface Config {
       events: 'events';
       processPhotos: 'field-notes';
       'dcs.captureJourney.capturePhotos': 'dcs-capture-photos';
+    };
+    'source-photos': {
+      artworks: 'artworks';
     };
   };
   collectionsSelect: {
@@ -144,7 +149,9 @@ export interface Config {
     'small-prints': SmallPrintsSelect<false> | SmallPrintsSelect<true>;
     sessions: SessionsSelect<false> | SessionsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
-    'ach-neighborhood-sources': AchNeighborhoodSourcesSelect<false> | AchNeighborhoodSourcesSelect<true>;
+    'source-photo-originals': SourcePhotoOriginalsSelect<false> | SourcePhotoOriginalsSelect<true>;
+    'source-photos': SourcePhotosSelect<false> | SourcePhotosSelect<true>;
+    neighbourhoods: NeighbourhoodsSelect<false> | NeighbourhoodsSelect<true>;
     'webhook-events': WebhookEventsSelect<false> | WebhookEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -2540,6 +2547,10 @@ export interface Artwork {
         | null;
     };
     /**
+     * Ordered source photographs from the central photo archive. The first entry is the painting's main source photo. This replaces the source-photograph fields below, which stay until the Phase 3 migration is verified.
+     */
+    sourcePhotos?: (number | SourcePhoto)[] | null;
+    /**
      * Historical photographs transferred to canvas. Add one or more; the first is mirrored to the primary source record below.
      */
     sourcePhotographs?:
@@ -2756,10 +2767,6 @@ export interface Artwork {
        * Earlier painting of the same historical subject, if catalogued.
        */
       priorSubjectArtwork?: (number | null) | Artwork;
-      /**
-       * Source inventory row if this subject was listed in Tier 1 first.
-       */
-      neighborhoodSource?: (number | null) | AchNeighborhoodSource;
     };
     revealSlider?: {
       /**
@@ -4638,6 +4645,131 @@ export interface Triptych {
   createdAt: string;
 }
 /**
+ * Central photo archive. Originals stay on local disk; webImage is the R2 JPEG used by the catalogue.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "source-photos".
+ */
+export interface SourcePhoto {
+  id: number;
+  published?: boolean | null;
+  title?: string | null;
+  altText?: string | null;
+  /**
+   * Full-resolution original on local disk. Admin only. Never public.
+   */
+  original?: (number | null) | SourcePhotoOriginal;
+  /**
+   * JPEG web copy on R2, generated from the original (long side 2000 px, quality 82, sRGB). Regenerated when the original changes.
+   */
+  webImage?: (number | null) | Media;
+  pixelWidth?: number | null;
+  pixelHeight?: number | null;
+  /**
+   * Set from the original long side (≥ 1500 px). Editable afterwards; a manual value is kept until the original file changes.
+   */
+  fitsA4?: boolean | null;
+  /**
+   * Set from the original long side (≥ 2120 px). Editable afterwards; a manual value is kept until the original file changes.
+   */
+  fitsA3?: boolean | null;
+  /**
+   * Set by hand after inspecting the original.
+   */
+  sharpEnough?: boolean | null;
+  use?: ('paintable' | 'b-roll' | 'not-usable') | null;
+  status?: ('available' | 'held' | 'commissioned' | 'painted' | 'open-for-repainting') | null;
+  creator?: string | null;
+  creatorWikidataUri?: string | null;
+  /**
+   * Human-readable date. e.g. c. 1861 or 1895–1900.
+   */
+  approximateDate?: string | null;
+  approximateDateYear?: number | null;
+  imageCaptureType?: (number | null) | ImageCaptureTechnology;
+  wikidataUri?: string | null;
+  /**
+   * Commons file page or museum catalogue page.
+   */
+  sourceUrl?: string | null;
+  institution?: string | null;
+  institutionWikidataUri?: string | null;
+  institutionUrl?: string | null;
+  licence?: ('public-domain' | 'cc0' | 'cc-by' | 'cc-by-sa' | 'cc-by-nc-nd' | 'other') | null;
+  licenceUrl?: string | null;
+  /**
+   * Assembled from creator, title, date, institution, licence.
+   */
+  credit?: string | null;
+  city?: ('berlin' | 'san-francisco' | 'hamburg' | 'rotterdam' | 'new-york' | 'munich' | 'vienna' | 'other') | null;
+  /**
+   * Filled from the object point against neighbourhood boundaries unless set by hand.
+   */
+  neighbourhood?: (number | null) | Neighbourhood;
+  objectLat?: number | null;
+  objectLng?: number | null;
+  viewpointLat?: number | null;
+  viewpointLng?: number | null;
+  /**
+   * Degrees 0–360. Computed from viewpoint → object when both points exist and bearing is empty or unlocked.
+   */
+  bearing?: number | null;
+  bearingLocked?: boolean | null;
+  streetView?: {
+    panoId?: string | null;
+    heading?: number | null;
+    pitch?: number | null;
+    fov?: number | null;
+  };
+  /**
+   * Offbeat story candidates and sources.
+   */
+  storyNotes?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  notes?: string | null;
+  /**
+   * Artworks whose ACH source-photo list includes this photograph. Edit membership on the artwork.
+   */
+  artworks?: {
+    docs?: (number | Artwork)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Full-resolution source photographs on local disk. Admin only. Not stored on R2.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "source-photo-originals".
+ */
+export interface SourcePhotoOriginal {
+  id: number;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * Photographic and image-making technologies referenced by ACH source photographs.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -4699,97 +4831,34 @@ export interface ImageCaptureTechnology {
   createdAt: string;
 }
 /**
- * Unpainted historical neighborhood photos for the Neighborhood Commissions Tier 1 browse grid (ACH).
+ * Neighbourhood boundaries used to place source photographs.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ach-neighborhood-sources".
+ * via the `definition` "neighbourhoods".
  */
-export interface AchNeighborhoodSource {
+export interface Neighbourhood {
   id: number;
-  /**
-   * When on, visible to ACH / public API.
-   */
   published?: boolean | null;
+  name: string;
   /**
-   * Inventory workflow: available → held → commissioned → painted.
+   * Auto-generated from name on create. Locked thereafter.
    */
-  status: 'available' | 'held' | 'commissioned' | 'painted';
+  slug: string;
+  city: 'berlin' | 'san-francisco' | 'hamburg' | 'rotterdam' | 'new-york' | 'munich' | 'vienna' | 'other';
   /**
-   * Lower numbers appear first in the Tier 1 grid.
+   * GeoJSON Polygon or MultiPolygon. Coordinates are [lng, lat].
    */
-  sortOrder?: number | null;
-  /**
-   * City slug for future /neighborhood/[city] filtering.
-   */
-  city: 'san-francisco';
-  /**
-   * District or neighbourhood label (e.g. Sunset, Mission).
-   */
-  neighborhood: string;
-  /**
-   * The historical photograph offered as commission source material.
-   */
-  sourceImage: number | Media;
-  /**
-   * Alt text for the source photograph.
-   */
-  sourceImageAltText?: string | null;
-  /**
-   * Title as known in the archive or catalogue.
-   */
-  sourceTitle?: string | null;
-  /**
-   * Photographer or institution if individual creator unknown.
-   */
-  sourceCreator?: string | null;
-  /**
-   * Wikidata entity for the photographer or institution.
-   */
-  sourceCreatorWikidataUri?: string | null;
-  /**
-   * Human-readable date. e.g. c. 1861 or 1895–1900.
-   */
-  approximateDate?: string | null;
-  /**
-   * The technology used to make this source photograph.
-   */
-  imageCaptureType?: (number | null) | ImageCaptureTechnology;
-  /**
-   * Wikidata entity for this specific photograph, if one exists.
-   */
-  sourceWikidataUri?: string | null;
-  /**
-   * Full Wikimedia Commons file-page URL.
-   */
-  sourceWikimediaCommonsUrl?: string | null;
-  /**
-   * Archive, museum, or library holding the original.
-   */
-  sourceInstitution?: string | null;
-  /**
-   * Wikidata entity for the holding institution.
-   */
-  sourceInstitutionWikidataUri?: string | null;
-  /**
-   * Direct URL to the institution catalogue record, if one exists.
-   */
-  sourceInstitutionUrl?: string | null;
-  /**
-   * License under which the source photograph is used.
-   */
-  sourceLicense?: ('cc0' | 'cc-by' | 'cc-by-sa' | 'public-domain' | 'other') | null;
-  /**
-   * URL to the specific license.
-   */
-  sourceLicenseUrl?: string | null;
-  /**
-   * Attribution string for display (creator, title, date, institution, license).
-   */
-  sourceCredit?: string | null;
-  /**
-   * Set when a commission from this source is completed and catalogued.
-   */
-  resultingArtwork?: (number | null) | Artwork;
+  boundary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  intro?: string | null;
+  video?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -5262,8 +5331,16 @@ export interface PayloadLockedDocument {
         value: number | Redirect;
       } | null)
     | ({
-        relationTo: 'ach-neighborhood-sources';
-        value: number | AchNeighborhoodSource;
+        relationTo: 'source-photo-originals';
+        value: number | SourcePhotoOriginal;
+      } | null)
+    | ({
+        relationTo: 'source-photos';
+        value: number | SourcePhoto;
+      } | null)
+    | ({
+        relationTo: 'neighbourhoods';
+        value: number | Neighbourhood;
       } | null)
     | ({
         relationTo: 'webhook-events';
@@ -6768,6 +6845,7 @@ export interface ArtworksSelect<T extends boolean = true> {
                     id?: T;
                   };
             };
+        sourcePhotos?: T;
         sourcePhotographs?:
           | T
           | {
@@ -6824,7 +6902,6 @@ export interface ArtworksSelect<T extends boolean = true> {
               proofRoles?: T;
               proofNote?: T;
               priorSubjectArtwork?: T;
-              neighborhoodSource?: T;
             };
         revealSlider?:
           | T
@@ -7463,30 +7540,83 @@ export interface RedirectsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "ach-neighborhood-sources_select".
+ * via the `definition` "source-photo-originals_select".
  */
-export interface AchNeighborhoodSourcesSelect<T extends boolean = true> {
+export interface SourcePhotoOriginalsSelect<T extends boolean = true> {
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "source-photos_select".
+ */
+export interface SourcePhotosSelect<T extends boolean = true> {
   published?: T;
+  title?: T;
+  altText?: T;
+  original?: T;
+  webImage?: T;
+  pixelWidth?: T;
+  pixelHeight?: T;
+  fitsA4?: T;
+  fitsA3?: T;
+  sharpEnough?: T;
+  use?: T;
   status?: T;
-  sortOrder?: T;
-  city?: T;
-  neighborhood?: T;
-  sourceImage?: T;
-  sourceImageAltText?: T;
-  sourceTitle?: T;
-  sourceCreator?: T;
-  sourceCreatorWikidataUri?: T;
+  creator?: T;
+  creatorWikidataUri?: T;
   approximateDate?: T;
+  approximateDateYear?: T;
   imageCaptureType?: T;
-  sourceWikidataUri?: T;
-  sourceWikimediaCommonsUrl?: T;
-  sourceInstitution?: T;
-  sourceInstitutionWikidataUri?: T;
-  sourceInstitutionUrl?: T;
-  sourceLicense?: T;
-  sourceLicenseUrl?: T;
-  sourceCredit?: T;
-  resultingArtwork?: T;
+  wikidataUri?: T;
+  sourceUrl?: T;
+  institution?: T;
+  institutionWikidataUri?: T;
+  institutionUrl?: T;
+  licence?: T;
+  licenceUrl?: T;
+  credit?: T;
+  city?: T;
+  neighbourhood?: T;
+  objectLat?: T;
+  objectLng?: T;
+  viewpointLat?: T;
+  viewpointLng?: T;
+  bearing?: T;
+  bearingLocked?: T;
+  streetView?:
+    | T
+    | {
+        panoId?: T;
+        heading?: T;
+        pitch?: T;
+        fov?: T;
+      };
+  storyNotes?: T;
+  notes?: T;
+  artworks?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "neighbourhoods_select".
+ */
+export interface NeighbourhoodsSelect<T extends boolean = true> {
+  published?: T;
+  name?: T;
+  slug?: T;
+  city?: T;
+  boundary?: T;
+  intro?: T;
+  video?: T;
   updatedAt?: T;
   createdAt?: T;
 }

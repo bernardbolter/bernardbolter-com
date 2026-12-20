@@ -1,6 +1,6 @@
 /**
  * One-shot Drizzle schema push for Neighborhood Commissions:
- * - collection ach-neighborhood-sources
+ * - collection ach-neighborhood-sources (retired Phase 1; inventory is source-photos)
  * - global neighborhood-commissions
  * - Artworks.ach.neighborhoodCommission
  *

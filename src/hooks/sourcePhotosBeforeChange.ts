@@ -1,0 +1,138 @@
+import type { CollectionBeforeChangeHook } from 'payload'
+
+import { parseApproximateDateYear } from '@/hooks/artworkAch'
+import { buildSourcePhotoCredit } from '@/lib/sourcePhotos/credit'
+import {
+  originalRelationChanged,
+  relationId,
+  resolveFitsFlags,
+} from '@/lib/sourcePhotos/fits'
+import {
+  bearingDegrees,
+  findContainingBoundaryId,
+  isFiniteCoord,
+} from '@/lib/sourcePhotos/geo'
+
+function asNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function neighbourhoodWasSetByHand(args: {
+  incoming: unknown
+  previous: unknown
+  operation: string
+}): boolean {
+  const incomingId = relationId(args.incoming)
+  const previousId = relationId(args.previous)
+  if (args.operation === 'create') return incomingId != null
+  if (incomingId == null) return false
+  return incomingId !== previousId
+}
+
+export const sourcePhotosBeforeChange: CollectionBeforeChangeHook = async ({
+  data,
+  originalDoc,
+  operation,
+  req,
+}) => {
+  if (!data) return data
+
+  data.approximateDateYear = parseApproximateDateYear(
+    data.approximateDate !== undefined ? data.approximateDate : originalDoc?.approximateDate,
+  )
+
+  data.credit = buildSourcePhotoCredit({
+    ...(originalDoc as Record<string, unknown> | undefined),
+    ...(data as Record<string, unknown>),
+  })
+
+  const originalChanged =
+    operation === 'create' ||
+    (data.original !== undefined && originalRelationChanged(originalDoc?.original, data.original))
+
+  const pixelWidth = asNumber(data.pixelWidth) ?? asNumber(originalDoc?.pixelWidth)
+  const pixelHeight = asNumber(data.pixelHeight) ?? asNumber(originalDoc?.pixelHeight)
+
+  if (!originalChanged && pixelWidth != null && pixelHeight != null) {
+    const computed = {
+      fitsA4: Math.max(pixelWidth, pixelHeight) >= 1500,
+      fitsA3: Math.max(pixelWidth, pixelHeight) >= 2120,
+    }
+    const resolved = resolveFitsFlags({
+      originalChanged: false,
+      computed,
+      incomingA4: data.fitsA4,
+      incomingA3: data.fitsA3,
+      previousA4: originalDoc?.fitsA4,
+      previousA3: originalDoc?.fitsA3,
+    })
+    data.fitsA4 = resolved.fitsA4
+    data.fitsA3 = resolved.fitsA3
+  } else if (!originalChanged) {
+    if (data.fitsA4 === undefined && originalDoc?.fitsA4 !== undefined) {
+      data.fitsA4 = originalDoc.fitsA4
+    }
+    if (data.fitsA3 === undefined && originalDoc?.fitsA3 !== undefined) {
+      data.fitsA3 = originalDoc.fitsA3
+    }
+  }
+
+  const viewpointLat = asNumber(data.viewpointLat) ?? asNumber(originalDoc?.viewpointLat)
+  const viewpointLng = asNumber(data.viewpointLng) ?? asNumber(originalDoc?.viewpointLng)
+  const objectLat = asNumber(data.objectLat) ?? asNumber(originalDoc?.objectLat)
+  const objectLng = asNumber(data.objectLng) ?? asNumber(originalDoc?.objectLng)
+  const bearingLocked = Boolean(data.bearingLocked ?? originalDoc?.bearingLocked ?? false)
+  const incomingBearing = data.bearing !== undefined ? data.bearing : originalDoc?.bearing
+  const bearingEmpty = incomingBearing == null || incomingBearing === ''
+
+  if (
+    isFiniteCoord(viewpointLat) &&
+    isFiniteCoord(viewpointLng) &&
+    isFiniteCoord(objectLat) &&
+    isFiniteCoord(objectLng) &&
+    (bearingEmpty || !bearingLocked)
+  ) {
+    data.bearing = bearingDegrees(viewpointLat, viewpointLng, objectLat, objectLng)
+  }
+
+  const neighbourhoodIncoming =
+    data.neighbourhood !== undefined ? data.neighbourhood : originalDoc?.neighbourhood
+  const setByHand = neighbourhoodWasSetByHand({
+    incoming: data.neighbourhood !== undefined ? data.neighbourhood : neighbourhoodIncoming,
+    previous: originalDoc?.neighbourhood,
+    operation,
+  })
+
+  if (
+    !setByHand &&
+    relationId(neighbourhoodIncoming) == null &&
+    isFiniteCoord(objectLat) &&
+    isFiniteCoord(objectLng) &&
+    req?.payload
+  ) {
+    const city = (typeof data.city === 'string' ? data.city : originalDoc?.city) as
+      | string
+      | undefined
+    const found = await req.payload.find({
+      collection: 'neighbourhoods',
+      depth: 0,
+      limit: 500,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+    const matchId = findContainingBoundaryId(
+      objectLat,
+      objectLng,
+      found.docs.map((doc) => ({
+        id: doc.id as number,
+        boundary: doc.boundary,
+        city: typeof doc.city === 'string' ? doc.city : null,
+      })),
+      city,
+    )
+    if (matchId != null) data.neighbourhood = matchId
+  }
+
+  return data
+}

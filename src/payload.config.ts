@@ -43,7 +43,9 @@ import { Triptychs } from './collections/Triptychs'
 import { SmallPrints } from './collections/SmallPrints'
 import { Sessions } from './collections/Sessions'
 import { Redirects } from './collections/Redirects'
-import { AchNeighborhoodSources } from './collections/AchNeighborhoodSources'
+import { SourcePhotoOriginals } from './collections/SourcePhotoOriginals'
+import { SourcePhotos } from './collections/SourcePhotos'
+import { Neighbourhoods } from './collections/Neighbourhoods'
 import { WebhookEvents } from './collections/WebhookEvents'
 import { Campaigns } from './collections/Campaigns'
 import { Themes } from './collections/Themes'
@@ -158,7 +160,9 @@ export default buildConfig({
     SmallPrints,
     Sessions,
     Redirects,
-    AchNeighborhoodSources,
+    SourcePhotoOriginals,
+    SourcePhotos,
+    Neighbourhoods,
     WebhookEvents,
   ],
   globals: [PrintSetConfig, ArtOfficialSettings, NeighborhoodCommissions],

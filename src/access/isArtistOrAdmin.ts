@@ -8,6 +8,14 @@ export function isArtistOrAdmin(user: unknown): boolean {
   return roles.includes('admin') || roles.includes('artist')
 }
 
+/** Admin role only — used for source-photo originals, which are never public. */
+export function isAdmin(user: unknown): boolean {
+  if (!user || typeof user !== 'object') return false
+  const roles = (user as { roles?: string[] | null }).roles
+  if (!Array.isArray(roles)) return false
+  return roles.includes('admin')
+}
+
 /** Hide pricing, sales, and provenance from anonymous/API consumers; staff only. */
 export const privateFieldAccess: {
   read: FieldAccess

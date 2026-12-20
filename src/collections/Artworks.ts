@@ -2455,6 +2455,16 @@ export const Artworks: CollectionConfig = {
 
                 // ── Group 3 — Source Photograph ───────────────
                 {
+                  name: 'sourcePhotos',
+                  type: 'relationship',
+                  relationTo: 'source-photos',
+                  hasMany: true,
+                  admin: {
+                    description:
+                      'Ordered source photographs from the central photo archive. The first entry is the painting\'s main source photo. This replaces the source-photograph fields below, which stay until the Phase 3 migration is verified.',
+                  },
+                },
+                {
                   name: 'sourcePhotographs',
                   type: 'array',
                   labels: { singular: 'Source photograph', plural: 'Source photographs' },
@@ -2773,15 +2783,6 @@ export const Artworks: CollectionConfig = {
                       admin: {
                         description:
                           'Earlier painting of the same historical subject, if catalogued.',
-                      },
-                    },
-                    {
-                      name: 'neighborhoodSource',
-                      type: 'relationship',
-                      relationTo: 'ach-neighborhood-sources',
-                      admin: {
-                        description:
-                          'Source inventory row if this subject was listed in Tier 1 first.',
                       },
                     },
                   ],

@@ -8,7 +8,7 @@ import {
 
 /**
  * Offering config for ACH Neighborhood Commissions page copy and founding batch.
- * Inventory lives in ach-neighborhood-sources; Tier 2 flags on Artworks.ach.
+ * Inventory lives in source-photos; Tier 2 flags on Artworks.ach.
  */
 export const NeighborhoodCommissions: GlobalConfig = {
   slug: 'neighborhood-commissions',
