@@ -5,7 +5,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
-  const { ok } = await requireStudio()
+  const { ok } = await requireStudio(request)
   if (!ok) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   const q = new URL(request.url).searchParams.get('q')?.trim()
   if (!q) return Response.json({ hits: [] })
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   try {
     const body = (await request.json()) as { wikidataId?: string }

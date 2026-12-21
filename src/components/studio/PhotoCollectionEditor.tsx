@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { publishStudioSuccess, reportStudioHttpError } from '@/lib/studio/studioFetch'
 
 type PhotoOption = { id: number; title: string }
 
@@ -31,11 +32,17 @@ export function PhotoCollectionEditor({
   async function save() {
     const response = await fetch(`/api/studio/photo-collections/${collectionId}`, {
       method: 'PATCH',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ photos: selected.map((item) => item.id) }),
     })
     const json = (await response.json()) as { error?: string }
-    setMessage(response.ok ? 'Saved order.' : json.error || 'Save failed.')
+    if (response.ok) {
+      publishStudioSuccess('Saved order.')
+      setMessage(null)
+      return
+    }
+    setMessage(reportStudioHttpError(response.status, json))
   }
 
   return (
@@ -77,7 +84,7 @@ export function PhotoCollectionEditor({
       <StudioButton type="button" variant="primary" onClick={() => void save()}>
         Save order
       </StudioButton>
-      {message ? <p>{message}</p> : null}
+      {message ? <p className="studio-inline-error">{message}</p> : null}
     </section>
   )
 }

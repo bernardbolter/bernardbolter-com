@@ -17,7 +17,7 @@ function artworkIdFrom(id: string): number | null {
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const artworkId = artworkIdFrom((await context.params).id)
@@ -56,7 +56,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 }
 
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const artworkId = artworkIdFrom((await context.params).id)
@@ -70,7 +70,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
 }
 
 export async function PUT(request: Request, context: { params: Promise<{ id: string }> }) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const artworkId = artworkIdFrom((await context.params).id)

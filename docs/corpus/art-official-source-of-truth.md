@@ -917,6 +917,14 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 50 — Depicts Add 401 and Studio notices (2026-12-22)
+
+**Cause.** Depicts “Add” posts to `/api/studio/subjects/search`. That route returned 401 `{ "error": "Unauthorized" }` from `requireStudio` before it looked up or created the subject. Search GET uses the same helper and succeeded when the cookie was present, so the hits and the Add button still appeared. The Add fetch did not set `credentials: 'include'`. `requireStudio` read `next/headers()` rather than the route `Request`; that can omit the cookie on a client POST. The photo save route used the same helper and the same 401 JSON. Commit `1ed0809` did not drop Add’s `onClick` or `type="button"`. Production CSRF allowlist length is 0, so an Origin mismatch is not the live cause.
+
+**Fix.** `requireStudio(request)` prefers the incoming request headers, and every studio route passes `request`. Studio writes send the session cookie through `studioFetch` (or `credentials: 'include'`). A 401 shows “Your Studio login has expired — log in again” under the studio header, with a button to `/studio/login?from=<current page>`. If the photo form is dirty, that button asks before leaving. Errors sit next to the control that caused them and in a top-right toast that stays until dismissed. Success toasts fade. `401` / `Unauthorized` reads “Your login has expired”. `409` `main-exists` reads “This painting already has a main photo”.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

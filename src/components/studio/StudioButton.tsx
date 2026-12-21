@@ -52,10 +52,25 @@ export function StudioButton(props: ButtonProps | LinkProps) {
     )
   }
 
-  const { variant: _variant, size: _size, loading, pressed: _pressed, className: _className, children, disabled, ...rest } =
-    props
+  const {
+    variant: _variant,
+    size: _size,
+    loading,
+    pressed: _pressed,
+    className: _className,
+    children,
+    disabled,
+    type = 'button',
+    ...rest
+  } = props
   return (
-    <button {...rest} className={className} disabled={disabled || loading} aria-busy={loading || undefined}>
+    <button
+      {...rest}
+      type={type}
+      className={className}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+    >
       {spinner}
       {children}
     </button>

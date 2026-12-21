@@ -11,7 +11,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const url = new URL(request.url)
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   try {

@@ -23,7 +23,7 @@ const patchSchema = z.object({
 type RouteContext = { params: Promise<{ id: string }> }
 
 export async function PATCH(request: Request, context: RouteContext) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }

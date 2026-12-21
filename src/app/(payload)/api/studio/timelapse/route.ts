@@ -4,7 +4,7 @@ import { enqueueGenerateTimelapse } from '@/lib/queue/enqueue'
 import { requireStudio } from '@/lib/studio/requireStudio'
 
 export async function POST(request: Request) {
-  const auth = await requireStudio()
+  const auth = await requireStudio(request)
   if (!auth.ok) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }

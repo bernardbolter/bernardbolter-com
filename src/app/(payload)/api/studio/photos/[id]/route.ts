@@ -12,10 +12,10 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { id } = await context.params
@@ -36,7 +36,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const { ok, payload, user } = await requireStudio()
+  const { ok, payload, user } = await requireStudio(request)
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const { id } = await context.params

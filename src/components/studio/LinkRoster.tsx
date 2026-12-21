@@ -161,6 +161,7 @@ export function LinkRoster({
           </select>
         </label>
       </div>
+      {message ? <p className="studio-inline-error">{message}</p> : null}
 
       {choices.length > 0 ? (
         <ul className="studio-link-list">
@@ -193,7 +194,6 @@ export function LinkRoster({
           </StudioButton>
         </div>
       ) : null}
-      {message ? <p>{message}</p> : null}
     </div>
   )
 }

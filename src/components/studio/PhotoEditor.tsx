@@ -19,6 +19,8 @@ import { StudioButton } from '@/components/studio/StudioButton'
 import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
 import { cityFormValue, cityWriteId } from '@/lib/sourcePhotos/cityWrite'
 import { streetViewFormFromPhoto, streetViewFromWrite } from '@/lib/sourcePhotos/streetViewWrite'
+import { publishStudioSuccess, studioFetch } from '@/lib/studio/studioFetch'
+import { setStudioLeaveGuard } from '@/lib/studio/studioLeave'
 import { suggestCaptureTechnology } from '@/lib/sourcePhotos/captureSuggestion'
 import { findSmallestContainingBoundaryId } from '@/lib/sourcePhotos/geo'
 import {
@@ -241,7 +243,8 @@ export function PhotoEditor({
   const [objectEstimate, setObjectEstimate] = useState(false)
   const [viewpointEstimate, setViewpointEstimate] = useState(false)
 
-  const dirty = JSON.stringify(form) !== savedSnapshot
+  const [recordDirty, setRecordDirty] = useState(false)
+  const dirty = JSON.stringify(form) !== savedSnapshot || recordDirty
   const displayImage = photo.webImageDisplayUrl || photo.webImageUrl
 
   const selectedCity = cities.find((item) => String(item.id) === form.city)
@@ -416,6 +419,14 @@ export function PhotoEditor({
   }
 
   useEffect(() => {
+    setStudioLeaveGuard(() => {
+      if (!dirty) return true
+      return window.confirm('You have unsaved changes. Leave this page?')
+    })
+    return () => setStudioLeaveGuard(null)
+  }, [dirty])
+
+  useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!dirty) return
       event.preventDefault()
@@ -446,7 +457,7 @@ export function PhotoEditor({
     setMessage(null)
     const current = formRef.current ?? form
     try {
-      const response = await fetch(`/api/studio/photos/${photo.id}`, {
+      const result = await studioFetch(`/api/studio/photos/${photo.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -492,7 +503,7 @@ export function PhotoEditor({
           conditionNotes: current.conditionNotes || undefined,
         }),
       })
-      const json = (await response.json()) as {
+      const json = result.data as {
         error?: string
         photo?: {
           city?: number | string | { id: number } | null
@@ -507,7 +518,10 @@ export function PhotoEditor({
           } | null
         }
       }
-      if (!response.ok) throw new Error(json.error || 'Save failed.')
+      if (!result.ok) {
+        setMessage(result.message || 'Save failed.')
+        return
+      }
       const savedNeighbourhood = json.photo?.neighbourhood
       let nextForm = current
       if (savedNeighbourhood && typeof savedNeighbourhood === 'object') {
@@ -545,7 +559,9 @@ export function PhotoEditor({
       setSavedSnapshot(JSON.stringify(nextForm))
       setObjectEstimate(false)
       setViewpointEstimate(false)
+      setRecordDirty(false)
       setMessage('Saved')
+      publishStudioSuccess('Saved')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Save failed.')
     } finally {
@@ -563,8 +579,11 @@ export function PhotoEditor({
   return (
     <div className="studio-photo-editor">
       <div className="studio-photo-savebar">
-        <p className="studio-photo-savebar__status" aria-live="polite">
-          {dirty ? 'Unsaved changes' : message === 'Saved' ? 'Saved' : message}
+        <p
+          className={message && message !== 'Saved' ? 'studio-inline-error' : 'studio-photo-savebar__status'}
+          aria-live="polite"
+        >
+          {message && message !== 'Saved' ? message : dirty ? 'Unsaved changes' : message === 'Saved' ? 'Saved' : ''}
         </p>
         <StudioButton type="button" variant="primary" loading={saving} onClick={() => void save()}>
           {saving ? 'Saving…' : 'Save'}
@@ -1039,6 +1058,7 @@ export function PhotoEditor({
         status={photo.status}
         statusReason={photo.statusReason}
         duplicates={photo.duplicates}
+        onUnsaved={() => setRecordDirty(true)}
       />
     </div>
   )

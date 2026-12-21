@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { reportStudioHttpError } from '@/lib/studio/studioFetch'
 import {
   SOURCE_PHOTO_LICENCE_OPTIONS,
   SOURCE_PHOTO_STATUS_OPTIONS,
@@ -15,6 +16,7 @@ const CHUNK = 2 * 1024 * 1024
 async function uploadOriginal(file: File): Promise<number> {
   const sessionRes = await fetch('/api/studio/upload-session', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       filename: file.name,
@@ -24,7 +26,7 @@ async function uploadOriginal(file: File): Promise<number> {
   })
   const session = (await sessionRes.json()) as { uploadId?: string; error?: string }
   if (!sessionRes.ok || !session.uploadId) {
-    throw new Error(session.error || 'Could not start the upload.')
+    throw new Error(reportStudioHttpError(sessionRes.status, session))
   }
 
   const totalChunks = Math.ceil(file.size / CHUNK)
@@ -32,6 +34,7 @@ async function uploadOriginal(file: File): Promise<number> {
     const blob = file.slice(index * CHUNK, Math.min(file.size, (index + 1) * CHUNK))
     const chunkRes = await fetch(`/api/studio/upload-session/${session.uploadId}/chunk?index=${index}`, {
       method: 'PUT',
+      credentials: 'include',
       body: blob,
     })
     if (!chunkRes.ok) throw new Error(`Chunk ${index + 1} failed.`)
@@ -39,12 +42,13 @@ async function uploadOriginal(file: File): Promise<number> {
 
   const completeRes = await fetch('/api/studio/photos/originals/complete', {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ uploadId: session.uploadId }),
   })
   const complete = (await completeRes.json()) as { originalId?: number; error?: string }
   if (!completeRes.ok || !complete.originalId) {
-    throw new Error(complete.error || 'Could not store the original.')
+    throw new Error(reportStudioHttpError(completeRes.status, complete))
   }
   return complete.originalId
 }
@@ -81,11 +85,12 @@ export function PhotoCreateForm({
     try {
       const response = await fetch('/api/studio/photos/commons', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ input: commonsInput }),
       })
       const json = (await response.json()) as { id?: number; error?: string; useReason?: string | null }
-      if (!response.ok || !json.id) throw new Error(json.error || 'Import failed.')
+      if (!response.ok || !json.id) throw new Error(reportStudioHttpError(response.status, json))
       if (json.useReason) setUseReason(json.useReason)
       router.push(`/studio/photos/${json.id}`)
     } catch (err) {
@@ -119,6 +124,7 @@ export function PhotoCreateForm({
     try {
       const response = await fetch('/api/studio/photos', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           original: originalId,
@@ -136,7 +142,7 @@ export function PhotoCreateForm({
         }),
       })
       const json = (await response.json()) as { id?: number; error?: string }
-      if (!response.ok || !json.id) throw new Error(json.error || 'Could not save.')
+      if (!response.ok || !json.id) throw new Error(reportStudioHttpError(response.status, json))
       router.push(`/studio/photos/${json.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save.')

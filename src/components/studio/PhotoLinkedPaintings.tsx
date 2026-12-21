@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import { LinkRoster, type LinkRosterChoice, type LinkRosterRow } from '@/components/studio/LinkRoster'
+import { publishStudioSuccess, studioFetch } from '@/lib/studio/studioFetch'
 import {
   addStudioSourcePhotoLink,
   removeStudioSourcePhotoLink,
@@ -53,11 +54,15 @@ export function PhotoLinkedPaintings({
 
   useEffect(() => {
     let cancelled = false
-    void fetch(`/api/studio/link-search/paintings?photoId=${photoId}`)
-      .then((response) => response.json())
-      .then((json: { paintings?: PaintingHit[] }) => {
-        if (!cancelled) setSuggestions(json.paintings ?? [])
-      })
+    void studioFetch(`/api/studio/link-search/paintings?photoId=${photoId}`).then((result) => {
+      if (cancelled) return
+      if (!result.ok) {
+        setSuggestions([])
+        setMessage(result.message)
+        return
+      }
+      setSuggestions((result.data.paintings as PaintingHit[] | undefined) ?? [])
+    })
       .catch(() => {
         if (!cancelled) setSuggestions([])
       })
@@ -74,13 +79,17 @@ export function PhotoLinkedPaintings({
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
-      void fetch(`/api/studio/link-search/paintings?q=${encodeURIComponent(q)}`)
-        .then((response) => response.json())
-        .then((json: { paintings?: PaintingHit[] }) => {
-          if (cancelled) return
-          const linked = new Set(rows.map((row) => row.id))
-          setChoices((json.paintings ?? []).filter((item) => !linked.has(item.id)))
-        })
+      void studioFetch(`/api/studio/link-search/paintings?q=${encodeURIComponent(q)}`).then((result) => {
+        if (cancelled) return
+        if (!result.ok) {
+          setChoices([])
+          setMessage(result.message)
+          return
+        }
+        const linked = new Set(rows.map((row) => row.id))
+        const paintings = (result.data.paintings as PaintingHit[] | undefined) ?? []
+        setChoices(paintings.filter((item) => !linked.has(item.id)))
+      })
         .catch(() => {
           if (!cancelled) setChoices([])
         })
@@ -126,7 +135,7 @@ export function PhotoLinkedPaintings({
     setPending(null)
     setQuery('')
     onStatus?.(result.photoStatus?.statusReason ?? result.photoStatus?.status ?? null)
-    setMessage('Linked.')
+    publishStudioSuccess('Linked.')
   }
 
   async function remove(artworkId: number) {
@@ -140,7 +149,7 @@ export function PhotoLinkedPaintings({
     }
     setRows((current) => current.filter((row) => row.id !== artworkId))
     onStatus?.(result.photoStatus?.statusReason ?? result.photoStatus?.status ?? null)
-    setMessage('Removed.')
+    publishStudioSuccess('Removed.')
   }
 
   const visibleSuggestions = suggestions.filter((item) => !rows.some((row) => row.id === item.id))

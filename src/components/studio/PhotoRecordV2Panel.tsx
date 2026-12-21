@@ -5,6 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 
 import { StudioButton } from '@/components/studio/StudioButton'
 import { depictsAlreadyLinked, wikidataSearchMessage } from '@/lib/sourcePhotos/depictsUi'
+import { publishStudioSuccess, studioFetch } from '@/lib/studio/studioFetch'
 import { formatNearbyDistance } from '@/lib/sourcePhotos/wikidata'
 
 import {
@@ -49,6 +50,7 @@ type PhotoRecordV2PanelProps = {
   status?: string | null
   statusReason?: string | null
   duplicates?: Array<{ id: number; title: string; distance: number }>
+  onUnsaved?: () => void
 }
 
 function depictsFrom(value: PhotoRecordV2PanelProps['depicts']): DepictsItem[] {
@@ -77,7 +79,8 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
   const [searching, setSearching] = useState(false)
   const [nearbyLoading, setNearbyLoading] = useState(false)
   const [searched, setSearched] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const [addError, setAddError] = useState<string | null>(null)
+  const [searchError, setSearchError] = useState<string | null>(null)
   const [searchMessage, setSearchMessage] = useState<string | null>(null)
   const [nearbyMessage, setNearbyMessage] = useState<string | null>(null)
 
@@ -90,40 +93,41 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
     if (!q || searching) return
     setSearching(true)
     setSearchMessage(null)
+    setSearchError(null)
     setSearched(true)
     try {
-      const response = await fetch(`/api/studio/subjects/search?q=${encodeURIComponent(q)}`)
-      const json = (await response.json()) as { hits?: typeof hits; error?: string }
-      if (!response.ok) {
+      const result = await studioFetch(`/api/studio/subjects/search?q=${encodeURIComponent(q)}`)
+      if (!result.ok) {
         setHits([])
-        setSearchMessage(wikidataSearchMessage({ ok: false, hitCount: 0 }))
+        setSearchError(result.expired ? result.message : wikidataSearchMessage({ ok: false, hitCount: 0 }))
         return
       }
-      const nextHits = json.hits ?? []
+      const nextHits = (result.data.hits as typeof hits | undefined) ?? []
       setHits(nextHits)
       setSearchMessage(wikidataSearchMessage({ ok: true, hitCount: nextHits.length }))
     } catch {
       setHits([])
-      setSearchMessage(wikidataSearchMessage({ ok: false, hitCount: 0 }))
+      setSearchError(wikidataSearchMessage({ ok: false, hitCount: 0 }))
     } finally {
       setSearching(false)
     }
   }
 
   async function addDepicts(wikidataId: string) {
-    const response = await fetch('/api/studio/subjects/search', {
+    setAddError(null)
+    const result = await studioFetch('/api/studio/subjects/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ wikidataId }),
     })
-    const json = (await response.json()) as { subject?: DepictsItem; error?: string }
-    if (!response.ok || !json.subject) {
-      setMessage(json.error || 'Could not add the subject.')
+    const subject = result.data.subject as DepictsItem | undefined
+    if (!result.ok || !subject?.id) {
+      setAddError(result.message || 'Could not add the subject.')
       return
     }
-    setDepicts((current) =>
-      current.some((item) => item.id === json.subject?.id) ? current : [...current, json.subject as DepictsItem],
-    )
+    setDepicts((current) => (current.some((item) => item.id === subject.id) ? current : [...current, subject]))
+    props.onUnsaved?.()
+    publishStudioSuccess(`Added ${subject.label || subject.wikidataId || 'subject'}`)
   }
 
   useEffect(() => {
@@ -135,16 +139,15 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
     let cancelled = false
     setNearbyLoading(true)
     setNearbyMessage(null)
-    void fetch(`/api/studio/subjects/nearby?lat=${props.objectLat}&lng=${props.objectLng}`)
-      .then(async (response) => {
-        const json = (await response.json()) as { hits?: typeof nearby; error?: string }
+    void studioFetch(`/api/studio/subjects/nearby?lat=${props.objectLat}&lng=${props.objectLng}`)
+      .then((result) => {
         if (cancelled) return
-        if (!response.ok) {
+        if (!result.ok) {
           setNearby([])
-          setNearbyMessage("Wikidata didn't answer, try again")
+          setNearbyMessage(result.expired ? result.message : "Wikidata didn't answer, try again")
           return
         }
-        setNearby(json.hits ?? [])
+        setNearby((result.data.hits as typeof nearby | undefined) ?? [])
       })
       .catch(() => {
         if (!cancelled) {
@@ -309,7 +312,9 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
             {searching ? 'Searching…' : 'Search'}
           </StudioButton>
         </div>
+        {searchError ? <p className="studio-inline-error">{searchError}</p> : null}
         {searchMessage ? <p className="studio-muted">{searchMessage}</p> : null}
+        {addError ? <p className="studio-inline-error">{addError}</p> : null}
         {searched && hits.length > 0 ? (
           <ul className="studio-depicts-results">
             {hits.map((hit) => (
@@ -447,8 +452,6 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
           Add use
         </StudioButton>
       </section>
-
-      {message ? <p>{message}</p> : null}
     </div>
   )
 })

@@ -30,10 +30,10 @@ function mimeTypeFromPath(relativePath: string): string {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
-  const { ok, user } = await requireStudio()
+  const { ok, user } = await requireStudio(request)
   if (!ok || !isArtistOrAdmin(user)) {
     return new Response('Unauthorized', { status: 401 })
   }

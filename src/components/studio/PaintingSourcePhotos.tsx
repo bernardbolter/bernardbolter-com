@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { LinkRoster, type LinkRosterChoice, type LinkRosterRow } from '@/components/studio/LinkRoster'
+import { publishStudioSuccess, studioFetch } from '@/lib/studio/studioFetch'
 import { StudioButton } from '@/components/studio/StudioButton'
 import {
   addStudioSourcePhotoLink,
@@ -77,11 +78,15 @@ export function PaintingSourcePhotos({
 
   useEffect(() => {
     let cancelled = false
-    void fetch(`/api/studio/link-search/photos?artworkId=${artworkId}`)
-      .then((response) => response.json())
-      .then((json: { photos?: LinkRosterChoice[] }) => {
-        if (!cancelled) setSuggestions(json.photos ?? [])
-      })
+    void studioFetch(`/api/studio/link-search/photos?artworkId=${artworkId}`).then((result) => {
+      if (cancelled) return
+      if (!result.ok) {
+        setSuggestions([])
+        setMessage(result.message)
+        return
+      }
+      setSuggestions((result.data.photos as LinkRosterChoice[] | undefined) ?? [])
+    })
       .catch(() => {
         if (!cancelled) setSuggestions([])
       })
@@ -98,13 +103,17 @@ export function PaintingSourcePhotos({
     }
     let cancelled = false
     const timer = window.setTimeout(() => {
-      void fetch(`/api/studio/link-search/photos?q=${encodeURIComponent(q)}`)
-        .then((response) => response.json())
-        .then((json: { photos?: LinkRosterChoice[] }) => {
-          if (cancelled) return
-          const linkedIds = new Set(selected.map((item) => item.id))
-          setChoices((json.photos ?? []).filter((item) => !linkedIds.has(item.id)))
-        })
+      void studioFetch(`/api/studio/link-search/photos?q=${encodeURIComponent(q)}`).then((result) => {
+        if (cancelled) return
+        if (!result.ok) {
+          setChoices([])
+          setMessage(result.message)
+          return
+        }
+        const linkedIds = new Set(selected.map((item) => item.id))
+        const photos = (result.data.photos as LinkRosterChoice[] | undefined) ?? []
+        setChoices(photos.filter((item) => !linkedIds.has(item.id)))
+      })
         .catch(() => {
           if (!cancelled) setChoices([])
         })
@@ -166,7 +175,9 @@ export function PaintingSourcePhotos({
     })
     setPending(null)
     setQuery('')
-    setMessage(result.photoStatus?.statusReason ? `Linked. Photo status: ${result.photoStatus.statusReason}.` : 'Linked.')
+    publishStudioSuccess(
+      result.photoStatus?.statusReason ? `Linked. Photo status: ${result.photoStatus.statusReason}.` : 'Linked.',
+    )
   }
 
   async function remove(photoId: number) {
@@ -179,7 +190,9 @@ export function PaintingSourcePhotos({
       return
     }
     applyLinks(result.links)
-    setMessage(result.photoStatus?.statusReason ? `Removed. Photo status: ${result.photoStatus.statusReason}.` : 'Removed.')
+    publishStudioSuccess(
+      result.photoStatus?.statusReason ? `Removed. Photo status: ${result.photoStatus.statusReason}.` : 'Removed.',
+    )
   }
 
   async function changeRole(photoId: number, nextRole: StudioLinkRole) {
@@ -211,7 +224,7 @@ export function PaintingSourcePhotos({
 
   async function saveDates() {
     setMessage(null)
-    const response = await fetch(`/api/studio/paintings/${artworkId}/source-photos`, {
+    const result = await studioFetch(`/api/studio/paintings/${artworkId}/source-photos`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -219,8 +232,8 @@ export function PaintingSourcePhotos({
         colorfulFact: colorfulFactReady ? fact : undefined,
       }),
     })
-    const json = (await response.json()) as { error?: string }
-    setMessage(response.ok ? 'Saved dates and fact.' : json.error || 'Save failed.')
+    if (result.ok) publishStudioSuccess('Saved dates and fact.')
+    else setMessage(result.message || 'Save failed.')
   }
 
   const rosterRows: LinkRosterRow[] = selected.map((photo) => ({

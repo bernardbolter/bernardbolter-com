@@ -5,7 +5,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
-  const { ok } = await requireStudio()
+  const { ok } = await requireStudio(request)
   if (!ok) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
   const url = new URL(request.url)

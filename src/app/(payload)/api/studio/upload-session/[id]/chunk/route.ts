@@ -8,7 +8,7 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const { ok, user } = await requireStudio()
+  const { ok, user } = await requireStudio(request)
   if (!ok || !user) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { publishStudioSuccess, reportStudioHttpError } from '@/lib/studio/studioFetch'
 import { NEIGHBOURHOOD_LEVEL_OPTIONS } from '@/fields/sourcePhotoShared'
 
 type CityOption = { id: number; name: string }
@@ -32,6 +33,7 @@ export function NeighbourhoodBulkImport({
     }
     const response = await fetch('/api/studio/neighbourhoods/bulk', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         geojson: parsed,
@@ -48,25 +50,30 @@ export function NeighbourhoodBulkImport({
       updated?: number
     }
     if (!response.ok) {
-      setMessage(json.error || 'Import failed.')
+      setMessage(reportStudioHttpError(response.status, json))
       return
     }
     if (json.preview) setPreview(json.preview)
-    if (!previewOnly) setMessage(`Created ${json.created ?? 0}, updated ${json.updated ?? 0}.`)
+    if (!previewOnly) {
+      publishStudioSuccess(`Created ${json.created ?? 0}, updated ${json.updated ?? 0}.`)
+      setMessage(null)
+    }
   }
 
   async function recompute() {
     const response = await fetch('/api/studio/neighbourhoods/recompute-neighbours', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ city }),
     })
     const json = (await response.json()) as { error?: string; updated?: number; elapsedMs?: number }
-    setMessage(
-      response.ok
-        ? `Updated neighbours on ${json.updated ?? 0} records in ${json.elapsedMs ?? 0} ms.`
-        : json.error || 'Failed.',
-    )
+    if (response.ok) {
+      publishStudioSuccess(`Updated neighbours on ${json.updated ?? 0} records in ${json.elapsedMs ?? 0} ms.`)
+      setMessage(null)
+      return
+    }
+    setMessage(reportStudioHttpError(response.status, json))
   }
 
   return (
@@ -120,7 +127,7 @@ export function NeighbourhoodBulkImport({
           ))}
         </ul>
       ) : null}
-      {message ? <p>{message}</p> : null}
+      {message ? <p className="studio-inline-error">{message}</p> : null}
     </section>
   )
 }

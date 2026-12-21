@@ -72,7 +72,7 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ path: string[] }> },
 ) {
-  const { ok } = await requireStudio()
+  const { ok } = await requireStudio(request)
   if (!ok) {
     return new Response('Unauthorized', { status: 401 })
   }

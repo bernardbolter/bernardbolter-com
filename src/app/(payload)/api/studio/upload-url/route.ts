@@ -13,7 +13,7 @@ const bodySchema = z.object({
 })
 
 export async function POST(request: Request) {
-  const { ok } = await requireStudio()
+  const { ok } = await requireStudio(request)
   if (!ok) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }

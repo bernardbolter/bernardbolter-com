@@ -1237,3 +1237,62 @@ button.studio-button.studio-photo-pins__viewpoint.studio-button--pressed {
 .studio-shell a:not(.studio-button):not(.studio-photo-card):not(.studio-painting-card):not(.studio-note-card):not(.studio-episode-card):hover {
   text-decoration: underline;
 }
+
+.studio-session-banner {
+  align-items: center;
+  background: #fef2f2;
+  border-bottom: 1px solid #fecaca;
+  color: #991b1b;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.studio-toasts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: fixed;
+  right: 1rem;
+  top: 1rem;
+  z-index: 40;
+  width: min(22rem, calc(100vw - 2rem));
+}
+
+.studio-toast {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.375rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  color: #111827;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.75rem 0.875rem;
+}
+
+.studio-toast--error {
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.studio-toast--success {
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.studio-toast__dismiss {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.studio-inline-error {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  margin: 0.35rem 0 0;
+}

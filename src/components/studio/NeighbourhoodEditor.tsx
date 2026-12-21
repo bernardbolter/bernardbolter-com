@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { publishStudioSuccess, reportStudioHttpError } from '@/lib/studio/studioFetch'
 import { NEIGHBOURHOOD_RELEASE_STATE_OPTIONS } from '@/fields/sourcePhotoShared'
 import { parseGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 
@@ -116,6 +117,7 @@ export function NeighbourhoodEditor({
       neighbourhood ? `/api/studio/neighbourhoods/${neighbourhood.id}` : '/api/studio/neighbourhoods',
       {
         method: neighbourhood ? 'PATCH' : 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       },
@@ -126,21 +128,30 @@ export function NeighbourhoodEditor({
       counts?: { photos: number; paintings: number }
     }
     if (!response.ok) {
-      setMessage(json.error || 'Save failed.')
+      setMessage(reportStudioHttpError(response.status, json))
       return
     }
     if (json.counts) setInside(json.counts)
     if (!neighbourhood && json.id) router.push(`/studio/neighbourhoods/${json.id}`)
-    else setMessage('Saved.')
+    else {
+      publishStudioSuccess('Saved.')
+      setMessage(null)
+    }
   }
 
   async function reassign() {
     if (!neighbourhood) return
     const response = await fetch(`/api/studio/neighbourhoods/${neighbourhood.id}/reassign`, {
       method: 'POST',
+      credentials: 'include',
     })
     const json = (await response.json()) as { updated?: number; error?: string }
-    setMessage(response.ok ? `Re-assigned ${json.updated ?? 0} photos.` : json.error || 'Re-assign failed.')
+    if (response.ok) {
+      publishStudioSuccess(`Re-assigned ${json.updated ?? 0} photos.`)
+      setMessage(null)
+      return
+    }
+    setMessage(reportStudioHttpError(response.status, json))
   }
 
   const centre: [number, number] = [
@@ -295,7 +306,7 @@ export function NeighbourhoodEditor({
           Re-assign photos
         </StudioButton>
       ) : null}
-      {message ? <p>{message}</p> : null}
+      {message ? <p className="studio-inline-error">{message}</p> : null}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from 'react'
 
 import { StudioAdminLinks } from '@/components/studio/StudioAdminLinks'
 import { StudioLogoutButton } from '@/components/studio/StudioLogoutButton'
+import { StudioNotices } from '@/components/studio/StudioNotices'
 import { TabBar } from '@/components/studio/TabBar'
 import { getStudioUser } from '@/lib/studio/auth'
 
@@ -26,10 +27,12 @@ export default async function StudioAppLayout({ children }: { children: ReactNod
           <StudioLogoutButton />
         </div>
       </header>
-      <Suspense fallback={<nav className="studio-nav" aria-label="Studio sections" />}>
-        <TabBar />
-      </Suspense>
-      <main className="studio-shell__main">{children}</main>
+      <StudioNotices>
+        <Suspense fallback={<nav className="studio-nav" aria-label="Studio sections" />}>
+          <TabBar />
+        </Suspense>
+        <main className="studio-shell__main">{children}</main>
+      </StudioNotices>
     </div>
   )
 }
