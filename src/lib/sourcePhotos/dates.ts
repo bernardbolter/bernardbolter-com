@@ -1,5 +1,6 @@
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
 import { cleanCommonsDate } from '@/lib/sourcePhotos/commons'
+import { stripWikidataDateNoise } from '@/lib/sourcePhotos/wikidataDateNoise'
 
 export type DatePrecision = 'exact-year' | 'circa' | 'range' | 'decade'
 
@@ -25,7 +26,7 @@ export function parsePhotoDatePrecision(input: unknown): ParsedPhotoDate {
   if (typeof input !== 'string' || !input.trim()) {
     return { dateFrom: null, dateTo: null, datePrecision: null }
   }
-  const text = cleanCommonsDate(input) ?? input.trim()
+  const text = stripWikidataDateNoise(cleanCommonsDate(input) ?? input.trim())
   const years = yearsIn(text)
   const earliest = parseApproximateDateYear(text)
   if (earliest == null || years.length === 0) {

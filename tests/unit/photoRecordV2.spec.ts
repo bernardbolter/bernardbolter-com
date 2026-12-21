@@ -137,6 +137,16 @@ describe('parsePhotoDatePrecision', () => {
       dateTo: 1860,
       datePrecision: 'circa',
     })
+    expect(parsePhotoDatePrecision('c. 1860 P1480 P585 QS:P,+1860-00-00T00:00:00Z/9')).toEqual({
+      dateFrom: 1860,
+      dateTo: 1860,
+      datePrecision: 'circa',
+    })
+    expect(parsePhotoDatePrecision('P1480')).toEqual({
+      dateFrom: null,
+      dateTo: null,
+      datePrecision: null,
+    })
   })
 })
 

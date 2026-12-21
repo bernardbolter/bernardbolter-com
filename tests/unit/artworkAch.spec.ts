@@ -14,6 +14,10 @@ describe('parseApproximateDateYear', () => {
     expect(parseApproximateDateYear('1895–1900')).toBe(1895)
     expect(parseApproximateDateYear('1861-08-22')).toBe(1861)
     expect(parseApproximateDateYear('between 1900 and 1885')).toBe(1885)
+    expect(
+      parseApproximateDateYear('circa 1860 date QS:P,+1860-00-00T00:00:00Z/9,P1480,Q5727902'),
+    ).toBe(1860)
+    expect(parseApproximateDateYear('P1480')).toBe(null)
   })
 
   it('returns null when no year is parseable', () => {

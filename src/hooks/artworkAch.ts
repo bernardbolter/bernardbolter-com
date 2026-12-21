@@ -32,7 +32,11 @@ function resolveCityPlaceholder(city: unknown): string {
  */
 export function parseApproximateDateYear(input: unknown): number | null {
   if (typeof input !== 'string') return null
-  const matches = input.match(/(\d{4})/g)
+  const cleaned = input
+    .replace(/\bdate\s+QS:\S*/gi, ' ')
+    .replace(/\bQS:\S*/gi, ' ')
+    .replace(/\b[PQ]\d+\b/gi, ' ')
+  const matches = cleaned.match(/(\d{4})/g)
   if (!matches || matches.length === 0) return null
   const years = matches
     .map((m) => parseInt(m, 10))

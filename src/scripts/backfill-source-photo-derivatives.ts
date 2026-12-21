@@ -76,6 +76,11 @@ async function main() {
       force,
     }),
   )
+
+  const destroy = (payload.db as { destroy?: () => Promise<void> } | undefined)?.destroy
+  if (destroy) await destroy.call(payload.db)
+
+  process.exit(errored > 0 ? 1 : 0)
 }
 
 main().catch((error) => {
