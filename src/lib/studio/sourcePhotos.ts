@@ -424,7 +424,14 @@ export function serializePhoto(photo: SourcePhoto) {
           ? capture
           : null,
     linkedArtworks: Array.isArray(photo.linkedArtworks)
-      ? (photo.linkedArtworks as Array<{ id: number; title?: string | null; role?: string | null }>)
+      ? (photo.linkedArtworks as Array<{
+          id: number
+          title?: string | null
+          slug?: string | null
+          year?: number | null
+          thumbnail?: string | null
+          role?: string | null
+        }>)
       : [],
   }
 }

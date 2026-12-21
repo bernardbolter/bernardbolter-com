@@ -623,7 +623,8 @@
 
 .studio-photo-form label,
 .studio-photo-create label,
-.studio-streetview label {
+.studio-streetview label,
+.studio-link-add label {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -875,6 +876,10 @@
   color: #9a3412;
 }
 
+.studio-photo-card-panel__warnings {
+  color: #475569;
+}
+
 .studio-photo-card-panel__diff {
   width: 100%;
   border-collapse: collapse;
@@ -941,6 +946,84 @@
 
 .studio-plain-list {
   padding-left: 1.2rem;
+}
+
+.studio-link-roster {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.studio-link-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.studio-link-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.studio-link-row img,
+.studio-link-row__empty {
+  width: 4.5rem;
+  height: 3.2rem;
+  object-fit: cover;
+  background: #e2e8f0;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.studio-link-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.studio-link-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.studio-link-add h4 {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.studio-link-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.studio-link-chips button,
+.studio-link-warning button,
+.studio-link-row__actions button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.studio-link-warning {
+  background: #fff7ed;
+  padding: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.studio-link-warning p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .studio-photo-status-badge {

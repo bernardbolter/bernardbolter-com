@@ -1,0 +1,179 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+
+import { LinkRoster, type LinkRosterChoice, type LinkRosterRow } from '@/components/studio/LinkRoster'
+import {
+  addStudioSourcePhotoLink,
+  removeStudioSourcePhotoLink,
+  type StudioLinkRole,
+} from '@/lib/studio/sourcePhotoLinkClient'
+
+type PaintingHit = LinkRosterChoice & { mainPhotoId?: number | null }
+
+type InitialLink = {
+  id: number
+  title?: string | null
+  year?: number | null
+  thumbnail?: string | null
+  role?: string | null
+}
+
+function asRole(value: string | null | undefined): StudioLinkRole {
+  if (value === 'main' || value === 'secondary' || value === 'reference') return value
+  return 'secondary'
+}
+
+export function PhotoLinkedPaintings({
+  photoId,
+  initial,
+  onStatus,
+}: {
+  photoId: number
+  initial: InitialLink[]
+  onStatus?: (statusReason: string | null) => void
+}) {
+  const [rows, setRows] = useState<LinkRosterRow[]>(() =>
+    initial.map((item) => ({
+      id: item.id,
+      title: item.title || `Painting ${item.id}`,
+      year: item.year ?? null,
+      thumbnail: item.thumbnail ?? null,
+      role: asRole(item.role),
+      href: `/studio/paintings/${item.id}`,
+    })),
+  )
+  const [query, setQuery] = useState('')
+  const [role, setRole] = useState<StudioLinkRole>('secondary')
+  const [choices, setChoices] = useState<PaintingHit[]>([])
+  const [suggestions, setSuggestions] = useState<PaintingHit[]>([])
+  const [pending, setPending] = useState<{ artworkId: number; role: StudioLinkRole } | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void fetch(`/api/studio/link-search/paintings?photoId=${photoId}`)
+      .then((response) => response.json())
+      .then((json: { paintings?: PaintingHit[] }) => {
+        if (!cancelled) setSuggestions(json.paintings ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestions([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [photoId, rows.length])
+
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 2) {
+      setChoices([])
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      void fetch(`/api/studio/link-search/paintings?q=${encodeURIComponent(q)}`)
+        .then((response) => response.json())
+        .then((json: { paintings?: PaintingHit[] }) => {
+          if (cancelled) return
+          const linked = new Set(rows.map((row) => row.id))
+          setChoices((json.paintings ?? []).filter((item) => !linked.has(item.id)))
+        })
+        .catch(() => {
+          if (!cancelled) setChoices([])
+        })
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [query, rows])
+
+  async function link(artworkId: number, nextRole: StudioLinkRole, replaceMain = false) {
+    setBusy(true)
+    setMessage(null)
+    const result = await addStudioSourcePhotoLink({
+      artworkId,
+      photoId,
+      role: nextRole,
+      replaceMain,
+    })
+    setBusy(false)
+    if (!result.ok) {
+      if (result.code === 'main-exists') {
+        setPending({ artworkId, role: nextRole })
+        setMessage(null)
+        return
+      }
+      setMessage(result.error)
+      return
+    }
+    const hit = [...choices, ...suggestions].find((item) => item.id === artworkId)
+    setRows((current) => {
+      const existing = current.find((row) => row.id === artworkId)
+      const row: LinkRosterRow = {
+        id: artworkId,
+        title: existing?.title ?? hit?.title ?? `Painting ${artworkId}`,
+        year: existing?.year ?? hit?.year ?? null,
+        thumbnail: existing?.thumbnail ?? hit?.thumbnail ?? null,
+        role: nextRole,
+        href: `/studio/paintings/${artworkId}`,
+      }
+      return existing ? current.map((item) => (item.id === artworkId ? row : item)) : [...current, row]
+    })
+    setPending(null)
+    setQuery('')
+    onStatus?.(result.photoStatus?.statusReason ?? result.photoStatus?.status ?? null)
+    setMessage('Linked.')
+  }
+
+  async function remove(artworkId: number) {
+    setBusy(true)
+    setMessage(null)
+    const result = await removeStudioSourcePhotoLink(artworkId, photoId)
+    setBusy(false)
+    if (!result.ok) {
+      setMessage(result.error)
+      return
+    }
+    setRows((current) => current.filter((row) => row.id !== artworkId))
+    onStatus?.(result.photoStatus?.statusReason ?? result.photoStatus?.status ?? null)
+    setMessage('Removed.')
+  }
+
+  const visibleSuggestions = suggestions.filter((item) => !rows.some((row) => row.id === item.id))
+
+  return (
+    <section className="studio-photo-section">
+      <h3>Linked paintings</h3>
+      <LinkRoster
+        rows={rows}
+        empty="No paintings link to this photograph yet."
+        query={query}
+        onQuery={setQuery}
+        searchPlaceholder="Search paintings by title or slug"
+        addLabel="Link a painting"
+        role={role}
+        onRole={setRole}
+        choices={choices}
+        onAdd={(artworkId) => void link(artworkId, role)}
+        suggestions={visibleSuggestions}
+        onSuggest={(artworkId) => void link(artworkId, role)}
+        onRemove={(artworkId) => void remove(artworkId)}
+        warning={
+          pending
+            ? 'This painting already has a main photo. Replace it? The current main becomes secondary.'
+            : null
+        }
+        onReplace={() => {
+          if (pending) void link(pending.artworkId, pending.role, true)
+        }}
+        onDismissWarning={() => setPending(null)}
+        message={message}
+        busy={busy}
+      />
+    </section>
+  )
+}

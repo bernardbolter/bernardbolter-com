@@ -15,6 +15,9 @@ export const sourcePhotosAfterRead: CollectionAfterReadHook = async ({ doc, req 
     doc.linkedArtworks = linked.map((item) => ({
       id: item.id,
       title: item.title,
+      slug: item.slug ?? null,
+      year: item.year ?? null,
+      thumbnail: item.thumbnail ?? null,
       role: item.role,
     }))
     doc.statusReason = computed.reason

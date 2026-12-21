@@ -6,6 +6,7 @@ import {
   SOURCE_PHOTO_STATUS_VALUES,
   SOURCE_PHOTO_USE_VALUES,
 } from '@/fields/sourcePhotoShared'
+import { bearingDegrees } from '@/lib/sourcePhotos/geo'
 
 export const SOURCE_PHOTO_CARD_ID = 'source-photo/v1'
 
@@ -22,7 +23,11 @@ export const SOURCE_PHOTO_CARD_FIELD_KEYS = [
   'licence',
   'licenceUrl',
   'objectPin',
+  'objectLat',
+  'objectLng',
   'viewpointPin',
+  'viewpointLat',
+  'viewpointLng',
   'bearing',
   'bearingLocked',
   'streetView',
@@ -63,7 +68,11 @@ export type SourcePhotoCardFields = {
   licence?: string
   licenceUrl?: string
   objectPin?: SourcePhotoCardPin
+  objectLat?: number
+  objectLng?: number
   viewpointPin?: SourcePhotoCardPin
+  viewpointLat?: number
+  viewpointLng?: number
   bearing?: number
   bearingLocked?: boolean
   streetView?: SourcePhotoCardStreetView
@@ -91,7 +100,10 @@ export type ParsedSourcePhotoCard = {
   label: string | null
   confidence: string | null
   fields: SourcePhotoCardFields
+  /** Value errors. Any issue blocks the whole card. */
   issues: SourcePhotoCardIssue[]
+  /** Unknown keys. Skipped; they do not block the card. */
+  warnings: SourcePhotoCardIssue[]
 }
 
 const FIELD_KEY_SET = new Set<string>(SOURCE_PHOTO_CARD_FIELD_KEYS)
@@ -116,13 +128,32 @@ function asFiniteNumber(value: unknown): number | null {
   return null
 }
 
-function parsePin(value: unknown): SourcePhotoCardPin | null {
-  if (!isRecord(value)) return null
+function parsePin(value: unknown): SourcePhotoCardPin | { error: string } {
+  if (!isRecord(value)) return { error: 'must be { lat, lng } with valid coordinates' }
+  const extra = Object.keys(value).filter((key) => key !== 'lat' && key !== 'lng')
+  if (extra.length > 0) return { error: `has unknown keys: ${extra.join(', ')}` }
   const lat = asFiniteNumber(value.lat)
   const lng = asFiniteNumber(value.lng)
-  if (lat == null || lng == null) return null
-  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null
+  if (lat == null || lng == null || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return { error: 'must be { lat, lng } with latitude −90–90 and longitude −180–180' }
+  }
   return { lat, lng }
+}
+
+function parseLatitude(key: string, value: unknown): { value: number } | { error: string } {
+  const lat = asFiniteNumber(value)
+  if (lat == null || lat < -90 || lat > 90) {
+    return { error: `${key} must be a latitude from −90 to 90` }
+  }
+  return { value: lat }
+}
+
+function parseLongitude(key: string, value: unknown): { value: number } | { error: string } {
+  const lng = asFiniteNumber(value)
+  if (lng == null || lng < -180 || lng > 180) {
+    return { error: `${key} must be a longitude from −180 to 180` }
+  }
+  return { value: lng }
 }
 
 function parseStreetView(value: unknown): SourcePhotoCardStreetView | { error: string } {
@@ -262,10 +293,16 @@ function parseField(
       }
       return { value: licence }
     }
+    case 'objectLat':
+    case 'viewpointLat':
+      return parseLatitude(key, value)
+    case 'objectLng':
+    case 'viewpointLng':
+      return parseLongitude(key, value)
     case 'objectPin':
     case 'viewpointPin': {
       const pin = parsePin(value)
-      if (!pin) return { error: `${key} must be { lat, lng } with valid coordinates` }
+      if ('error' in pin) return { error: `${key} ${pin.error}` }
       return { value: pin }
     }
     case 'bearing': {
@@ -295,6 +332,7 @@ export function parseSourcePhotoCard(input: unknown): ParsedSourcePhotoCard {
     confidence: null,
     fields: {},
     issues: [],
+    warnings: [],
   }
 
   let raw: unknown = input
@@ -334,10 +372,11 @@ export function parseSourcePhotoCard(input: unknown): ParsedSourcePhotoCard {
   }
 
   const fields: SourcePhotoCardFields = {}
+  const warnings: SourcePhotoCardIssue[] = []
   for (const [key, value] of Object.entries(raw)) {
     if (META_KEYS.has(key)) continue
     if (!FIELD_KEY_SET.has(key)) {
-      issues.push({ key, message: `Unknown key "${key}".` })
+      warnings.push({ key, message: `Unknown key "${key}" was skipped.` })
       continue
     }
     const parsed = parseField(key as SourcePhotoCardFieldKey, value)
@@ -348,14 +387,92 @@ export function parseSourcePhotoCard(input: unknown): ParsedSourcePhotoCard {
     ;(fields as Record<string, unknown>)[key] = parsed.value
   }
 
+  const failed = new Set(issues.map((issue) => issue.key))
+  pairCoordinates(fields, issues, failed, 'objectLat', 'objectLng', 'objectPin')
+  pairCoordinates(fields, issues, failed, 'viewpointLat', 'viewpointLng', 'viewpointPin')
+
   return {
-    ok: card === SOURCE_PHOTO_CARD_ID,
+    ok: card === SOURCE_PHOTO_CARD_ID && issues.length === 0,
     card,
     label,
     confidence,
     fields,
     issues,
+    warnings,
   }
+}
+
+function pairCoordinates(
+  fields: SourcePhotoCardFields,
+  issues: SourcePhotoCardIssue[],
+  failed: Set<string>,
+  latKey: 'objectLat' | 'viewpointLat',
+  lngKey: 'objectLng' | 'viewpointLng',
+  pinKey: 'objectPin' | 'viewpointPin',
+) {
+  if (failed.has(latKey) || failed.has(lngKey) || failed.has(pinKey)) return
+  const lat = fields[latKey]
+  const lng = fields[lngKey]
+  if ((lat == null) !== (lng == null)) {
+    const missing = lat == null ? latKey : lngKey
+    issues.push({ key: missing, message: `${latKey} and ${lngKey} must both be set.` })
+    delete fields[latKey]
+    delete fields[lngKey]
+    return
+  }
+  if (lat == null || lng == null) return
+  const pin = fields[pinKey]
+  if (pin && (pin.lat !== lat || pin.lng !== lng)) {
+    issues.push({
+      key: pinKey,
+      message: `${pinKey} does not match ${latKey} and ${lngKey}.`,
+    })
+    delete fields[pinKey]
+    delete fields[latKey]
+    delete fields[lngKey]
+  }
+}
+
+export function pinsFromCardFields(fields: SourcePhotoCardFields): {
+  object?: SourcePhotoCardPin
+  viewpoint?: SourcePhotoCardPin
+} {
+  const object =
+    fields.objectLat != null && fields.objectLng != null
+      ? { lat: fields.objectLat, lng: fields.objectLng }
+      : fields.objectPin
+  const viewpoint =
+    fields.viewpointLat != null && fields.viewpointLng != null
+      ? { lat: fields.viewpointLat, lng: fields.viewpointLng }
+      : fields.viewpointPin
+  return {
+    ...(object ? { object } : {}),
+    ...(viewpoint ? { viewpoint } : {}),
+  }
+}
+
+/**
+ * Same rule as placing pins on the map and as the source-photo beforeChange hook:
+ * a locked bearing is kept; otherwise both pins compute the bearing.
+ */
+export function bearingAfterCard(args: {
+  bearing?: number
+  bearingLocked?: boolean
+  object: SourcePhotoCardPin | null
+  viewpoint: SourcePhotoCardPin | null
+  currentBearing: number | null
+  currentLocked: boolean
+}): { bearing: number | null; locked: boolean } {
+  const locked = args.bearingLocked ?? args.currentLocked
+  const stored = args.bearing !== undefined ? args.bearing : args.currentBearing
+  if (locked && stored != null) return { bearing: stored, locked: true }
+  if (args.object && args.viewpoint) {
+    return {
+      bearing: bearingDegrees(args.viewpoint.lat, args.viewpoint.lng, args.object.lat, args.object.lng),
+      locked,
+    }
+  }
+  return { bearing: stored, locked }
 }
 
 export function formatSourcePhotoCardValue(value: unknown): string {

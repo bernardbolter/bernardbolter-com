@@ -76,7 +76,8 @@ export function PhotoCardPanel({
     onApply(selected)
   }
 
-  const issues = [...(parsed?.issues ?? []), ...resolveIssues]
+  const issues = parsed?.issues ?? []
+  const warnings = [...(parsed?.warnings ?? []), ...resolveIssues]
 
   return (
     <details
@@ -100,6 +101,15 @@ export function PhotoCardPanel({
         <div className="studio-photo-card-panel__result">
           {parsed.label ? <p>Label: {parsed.label}</p> : null}
           {parsed.confidence ? <p>Confidence: {parsed.confidence}</p> : null}
+          {warnings.length > 0 ? (
+            <ul className="studio-photo-card-panel__warnings">
+              {warnings.map((issue) => (
+                <li key={`${issue.key}-${issue.message}`}>
+                  {issue.key}: {issue.message}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {issues.length > 0 ? (
             <ul className="studio-photo-card-panel__issues">
               {issues.map((issue) => (

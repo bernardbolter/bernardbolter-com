@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
@@ -10,6 +9,7 @@ import {
 } from '@/fields/sourcePhotoShared'
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
 import { PhotoCardPanel, type PhotoCardCurrentValues } from '@/components/studio/PhotoCardPanel'
+import { PhotoLinkedPaintings } from '@/components/studio/PhotoLinkedPaintings'
 import {
   PhotoRecordV2Panel,
   type PhotoRecordV2Handle,
@@ -20,9 +20,11 @@ import { cityFormValue, cityWriteId } from '@/lib/sourcePhotos/cityWrite'
 import { streetViewFormFromPhoto, streetViewFromWrite } from '@/lib/sourcePhotos/streetViewWrite'
 import { suggestCaptureTechnology } from '@/lib/sourcePhotos/captureSuggestion'
 import { findSmallestContainingBoundaryId } from '@/lib/sourcePhotos/geo'
-import type { SourcePhotoCardFields } from '@/lib/sourcePhotos/photoCard'
-
-type LinkedPainting = { id: number; title: string }
+import {
+  bearingAfterCard,
+  pinsFromCardFields,
+  type SourcePhotoCardFields,
+} from '@/lib/sourcePhotos/photoCard'
 
 type CaptureTechnologyOption = {
   id: number
@@ -84,7 +86,13 @@ type PhotoEditorProps = {
     } | null
     neighbourhood?: { id: number; name?: string | null; slug?: string | null } | number | null
     artworks?: { docs?: Array<{ id: number; title?: string | null } | number> } | null
-    linkedArtworks?: Array<{ id: number; title?: string | null; role?: string | null }> | null
+    linkedArtworks?: Array<{
+      id: number
+      title?: string | null
+      year?: number | null
+      thumbnail?: string | null
+      role?: string | null
+    }> | null
     statusReason?: string | null
   }
   downloadPath: string | null
@@ -217,6 +225,7 @@ export function PhotoEditor({
   const [selectedPin, setSelectedPin] = useState<'object' | 'viewpoint'>('object')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [statusReason, setStatusReason] = useState(photo.statusReason ?? null)
   const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo, cities))
   formRef.current = form
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo, cities)))
@@ -257,12 +266,6 @@ export function PhotoEditor({
   const districts = cityPlaces.filter((item) => item.level === 'district')
   const neighbourhoodOptions = cityPlaces.filter((item) => item.level !== 'district')
 
-  const linked: Array<LinkedPainting & { role?: string | null }> = (photo.linkedArtworks ?? []).map((item) => ({
-    id: item.id,
-    title: item.title || `Painting ${item.id}`,
-    role: item.role,
-  }))
-
   const year = parseApproximateDateYear(form.approximateDate)
   const suggestion = suggestCaptureTechnology(year)
   const suggestedTech = suggestion
@@ -285,7 +288,11 @@ export function PhotoEditor({
     licence: form.licence,
     licenceUrl: form.licenceUrl,
     objectPin: form.object,
+    objectLat: form.object?.lat ?? '',
+    objectLng: form.object?.lng ?? '',
     viewpointPin: form.viewpoint,
+    viewpointLat: form.viewpoint?.lat ?? '',
+    viewpointLng: form.viewpoint?.lng ?? '',
     bearing: form.bearing,
     bearingLocked: form.bearingLocked,
     streetView: {
@@ -308,8 +315,37 @@ export function PhotoEditor({
   }
 
   function applyCardFields(fields: SourcePhotoCardFields) {
-    patchForm((current) => {
-      const next = { ...current }
+    const pins = pinsFromCardFields(fields)
+    const current = formRef.current ?? form
+    let nextCity = current.city
+    if (fields.city) {
+      const cityMatch = cities.find((item) => item.slug === fields.city)
+      if (cityMatch) nextCity = String(cityMatch.id)
+    }
+
+    let autoNeighbourhoodId: string | null = null
+    if (pins.object && !fields.neighbourhood && !neighbourhoodOverride) {
+      const places = neighbourhoods.filter(
+        (item) => item.level !== 'city' && (!nextCity || String(item.cityId ?? '') === nextCity),
+      )
+      const matchId = findSmallestContainingBoundaryId(
+        pins.object.lat,
+        pins.object.lng,
+        places.map((item) => ({
+          id: item.id,
+          boundary: item.boundary,
+          city: item.cityId ?? null,
+          level: item.level ?? 'neighbourhood',
+        })),
+        nextCity ? Number(nextCity) : null,
+      )
+      const match = places.find((item) => item.id === matchId) ?? null
+      autoNeighbourhoodId = match ? String(match.id) : ''
+      setAssignedName(match?.name ?? null)
+    }
+
+    patchForm((state) => {
+      const next = { ...state }
       if (fields.title !== undefined) next.title = fields.title
       if (fields.altText !== undefined) next.altText = fields.altText
       if (fields.creator !== undefined) next.creator = fields.creator
@@ -334,12 +370,30 @@ export function PhotoEditor({
         if (match) {
           next.neighbourhood = String(match.id)
           setNeighbourhoodOverride(true)
+          setAssignedName(match.name)
         }
+      } else if (autoNeighbourhoodId != null) {
+        next.neighbourhood = autoNeighbourhoodId
       }
-      if (fields.objectPin) next.object = fields.objectPin
-      if (fields.viewpointPin) next.viewpoint = fields.viewpointPin
-      if (fields.bearing !== undefined) next.bearing = fields.bearing
-      if (fields.bearingLocked !== undefined) next.bearingLocked = fields.bearingLocked
+      if (pins.object) next.object = pins.object
+      if (pins.viewpoint) next.viewpoint = pins.viewpoint
+      if (
+        pins.object ||
+        pins.viewpoint ||
+        fields.bearing !== undefined ||
+        fields.bearingLocked !== undefined
+      ) {
+        const bearing = bearingAfterCard({
+          bearing: fields.bearing,
+          bearingLocked: fields.bearingLocked,
+          object: pins.object ?? state.object,
+          viewpoint: pins.viewpoint ?? state.viewpoint,
+          currentBearing: state.bearing,
+          currentLocked: state.bearingLocked,
+        })
+        next.bearing = bearing.bearing
+        next.bearingLocked = bearing.locked
+      }
       if (fields.streetView) {
         const street = streetViewFromWrite(fields.streetView)
         if (street?.heading != null) next.heading = street.heading
@@ -356,8 +410,8 @@ export function PhotoEditor({
       if (fields.conditionNotes !== undefined) next.conditionNotes = fields.conditionNotes
       return next
     })
-    if (fields.objectPin) setObjectEstimate(true)
-    if (fields.viewpointPin) setViewpointEstimate(true)
+    if (pins.object) setObjectEstimate(true)
+    if (pins.viewpoint) setViewpointEstimate(true)
   }
 
   useEffect(() => {
@@ -516,7 +570,7 @@ export function PhotoEditor({
         </button>
       </div>
 
-      <p className="studio-photo-status-badge">{photo.statusReason || form.status}</p>
+      <p className="studio-photo-status-badge">{statusReason || form.status}</p>
 
       <PhotoCardPanel
         current={cardCurrent}
@@ -954,23 +1008,11 @@ export function PhotoEditor({
         </div>
       </section>
 
-      <section className="studio-photo-section">
-        <h3>Linked paintings</h3>
-        {linked.length === 0 ? (
-          <p className="studio-muted">No paintings link to this photograph yet.</p>
-        ) : (
-          <ul>
-            {linked.map((painting) => (
-              <li key={painting.id}>
-                <Link href={`/studio/paintings/${painting.id}`}>
-                  {painting.title}
-                  {painting.role ? ` · ${painting.role}` : ''}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <PhotoLinkedPaintings
+        photoId={photo.id}
+        initial={photo.linkedArtworks ?? []}
+        onStatus={setStatusReason}
+      />
 
       <PhotoRecordV2Panel
         ref={v2Ref}

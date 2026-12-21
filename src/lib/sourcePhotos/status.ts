@@ -9,6 +9,9 @@ export type PhotoStatus =
 export type LinkedArtworkForStatus = {
   id: number
   title?: string | null
+  slug?: string | null
+  year?: number | null
+  thumbnail?: string | null
   role: 'main' | 'secondary' | 'reference'
   revisitedSubjectAvailable?: boolean | null
 }

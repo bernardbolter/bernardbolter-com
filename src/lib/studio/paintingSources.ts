@@ -1,8 +1,8 @@
-import type { Artwork, ImageCaptureTechnology, Neighbourhood, SourcePhoto } from '@/payload-types'
+import type { Artwork, ImageCaptureTechnology, Media, Neighbourhood, SourcePhoto } from '@/payload-types'
 
 import { cityRelationName } from '@/lib/sourcePhotos/cityRelation'
 import { resolveMediaUrl } from '@/lib/studio/media'
-import type { Media } from '@/payload-types'
+import { webImageDisplayUrl } from '@/lib/studio/sourcePhotos'
 
 function photoOption(photo: SourcePhoto) {
   const neighbourhood =
@@ -19,12 +19,13 @@ function photoOption(photo: SourcePhoto) {
     title: typeof photo.title === 'string' ? photo.title : `Photo ${photo.id}`,
     city: cityRelationName(photo.city) ?? (typeof photo.city === 'string' ? photo.city : null),
     neighbourhood,
-    approximateDateYear: photo.approximateDateYear ?? null,
+    approximateDateYear: photo.dateFrom ?? photo.approximateDateYear ?? null,
     captureLabel: capture,
+    thumbnail: webImageDisplayUrl(photo),
   }
 }
 
-export function paintingSourceView(artwork: Artwork, catalog: SourcePhoto[], colorfulFactReady: boolean) {
+export function paintingSourceView(artwork: Artwork, colorfulFactReady: boolean) {
   const linkedRaw = artwork.ach?.sourcePhotoLinks
   const linked = Array.isArray(linkedRaw)
     ? linkedRaw
@@ -64,7 +65,6 @@ export function paintingSourceView(artwork: Artwork, catalog: SourcePhoto[], col
     artworkId: artwork.id,
     yearCreated: artwork.yearCreated ?? null,
     linked,
-    catalog: catalog.map(photoOption),
     dates,
     colorfulFact,
     colorfulFactReady,

@@ -26,22 +26,12 @@ export default async function PaintingDetailPage({ params }: PageProps) {
     notFound()
   }
 
-  const [processNotes, photos] = await Promise.all([
-    listArtworkProcessNotes(payload, user, artworkId),
-    payload.find({
-      collection: 'source-photos',
-      limit: 300,
-      depth: 1,
-      locale: 'en',
-      overrideAccess: false,
-      user,
-    }),
-  ])
+  const processNotes = await listArtworkProcessNotes(payload, user, artworkId)
 
   return (
     <section>
       <PaintingDetail artwork={artwork} processNotes={processNotes} />
-      <PaintingSourcePhotos {...paintingSourceView(artwork, photos.docs, colorfulFactReady)} />
+      <PaintingSourcePhotos {...paintingSourceView(artwork, colorfulFactReady)} />
     </section>
   )
 }

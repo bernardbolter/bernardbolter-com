@@ -895,6 +895,20 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 48 — Photo card pins and painting links (2026-12-21)
+
+**Photo card keys.** `parseSourcePhotoCard` already accepted `objectPin`, `viewpointPin`, `bearing`, `bearingLocked`, `streetView`, and `depicts` (Wikidata `Q` ids). Flat `objectLat`, `objectLng`, `viewpointLat`, and `viewpointLng` were not accepted; they are now. Shareable list: `docs/photo-card-keys.md`.
+
+**Unknown keys.** Before this branch an unknown key and a bad value were both issues, and neither blocked the rest of the card. Unknown keys are now warnings and are skipped. A bad value (`datePrecision`, latitude, `depicts`, and the like) sets `ok` false and blocks the whole card.
+
+**Pin apply.** Applying pins uses the same point-in-polygon neighbourhood assignment as the map (`findSmallestContainingBoundaryId`) unless override is already on or the card sets `neighbourhood`. Bearing is computed from viewpoint → object unless locked (`bearingAfterCard`), matching `sourcePhotosBeforeChange`.
+
+**Painting fields, read only.** On `/studio/paintings/[id]`: `ach.location.keyHistoricalDates` year, event, and `wikiLink` are editable (the date row has no `wikipediaUrl`; `ach.location.wikipediaUrl` is Payload admin only). `colorfulFact` is editable when column `artworks_locales.ach_location_colorful_fact` exists. `olderStory` and `newerStory` exist as localized rich text and are Payload admin only. `ach.sourcePhotoLinks` is the link store for both the painting page and the photo page. No new field on `source-photos`.
+
+**Links.** One main photo per painting. Adding a second main returns 409 until the editor replaces it; the previous main becomes secondary. Studio add, remove, and reorder write `artworks_ach_source_photo_links` directly, then call `recomputeSourcePhotoStatus`. A Local API artwork update was not used: on this database an unscoped artwork read stays in `ClientRead` and does not return. `linkedArtworksForPhoto` reads that link table and the few artwork columns status needs, for the same reason. Payload admin saves of the array still go through artwork `afterChange`, which calls the same recompute inside the save transaction.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.
