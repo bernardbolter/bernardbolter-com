@@ -3,6 +3,8 @@
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 const MEDIUMS = [
   { value: 'acrylic-on-canvas', label: 'Acrylic on canvas' },
   { value: 'acrylic-photo-transfer-on-canvas', label: 'Acrylic photo transfer on canvas' },
@@ -69,9 +71,9 @@ export function CreatePaintingForm() {
         </select>
       </div>
       {error ? <p className="studio-form__error">{error}</p> : null}
-      <button type="submit" className="studio-form__submit" disabled={submitting}>
+      <StudioButton type="submit" variant="primary" loading={submitting}>
         {submitting ? 'Creating…' : 'Create painting'}
-      </button>
+      </StudioButton>
     </form>
   )
 }

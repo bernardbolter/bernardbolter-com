@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react'
 
 import 'leaflet/dist/leaflet.css'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { NEIGHBOURHOOD_RELEASE_STATE_OPTIONS } from '@/fields/sourcePhotoShared'
 import { parseGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 
@@ -286,13 +287,13 @@ export function NeighbourhoodEditor({
           </ul>
         </div>
       ) : null}
-      <button type="button" onClick={() => void save()}>
+      <StudioButton type="button" variant="primary" onClick={() => void save()}>
         Save
-      </button>
+      </StudioButton>
       {neighbourhood ? (
-        <button type="button" onClick={() => void reassign()}>
+        <StudioButton type="button" variant="secondary" onClick={() => void reassign()}>
           Re-assign photos
-        </button>
+        </StudioButton>
       ) : null}
       {message ? <p>{message}</p> : null}
     </div>

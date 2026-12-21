@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 type PaintingRow = {
   id: number
   title: string
@@ -61,14 +63,14 @@ export function AnimationMakerClient({ paintings }: { paintings: PaintingRow[] }
                     : 'No final reference yet'}
                 </p>
               </div>
-              <button
+              <StudioButton
                 type="button"
-                className="studio-form__submit"
-                disabled={busyId === painting.id}
+                variant="primary"
+                loading={busyId === painting.id}
                 onClick={() => void enqueue(painting.id)}
               >
                 {busyId === painting.id ? 'Queuing…' : 'Regenerate timelapse'}
-              </button>
+              </StudioButton>
             </li>
           ))}
         </ul>

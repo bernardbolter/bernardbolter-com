@@ -1110,3 +1110,130 @@
 .studio-depicts-nearby {
   margin-top: 1rem;
 }
+
+button.studio-button,
+a.studio-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.9rem;
+  text-decoration: none;
+}
+
+button.studio-button:hover,
+a.studio-button:hover {
+  text-decoration: none;
+}
+
+button.studio-button:focus-visible,
+a.studio-button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+button.studio-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+button.studio-button--primary,
+a.studio-button--primary {
+  background: #1a3a52;
+  border-color: #1a3a52;
+  color: #fff;
+}
+
+button.studio-button--primary:hover:not(:disabled) {
+  background: #142c3e;
+}
+
+button.studio-button--secondary,
+a.studio-button--secondary {
+  background: #fff;
+  border-color: #1a3a52;
+  color: #1a3a52;
+}
+
+button.studio-button--secondary:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+button.studio-button--subtle,
+a.studio-button--subtle {
+  background: #fff;
+  border-color: #d9e1ea;
+  color: #384353;
+  font-weight: 600;
+}
+
+button.studio-button--subtle:hover:not(:disabled) {
+  background: #f8fafc;
+}
+
+button.studio-button--danger,
+a.studio-button--danger {
+  background: #fff;
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+button.studio-button--danger:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+button.studio-button--small,
+a.studio-button--small {
+  border-radius: 6px;
+  font-size: 0.85rem;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.55rem;
+}
+
+button.studio-button .studio-spinner,
+a.studio-button .studio-spinner {
+  margin-right: 0;
+}
+
+button.studio-button--primary .studio-spinner,
+a.studio-button--primary .studio-spinner {
+  border-color: rgb(255 255 255 / 45%);
+  border-top-color: #fff;
+}
+
+button.studio-button.studio-lines-picker__chip {
+  background: #111827;
+  border-color: #111827;
+  border-radius: 999px;
+  color: #fff;
+}
+
+button.studio-button.studio-photo-pins__object.studio-button--pressed {
+  background: #ffedd5;
+  border-color: #c2410c;
+  color: #7c2d12;
+}
+
+button.studio-button.studio-photo-pins__viewpoint.studio-button--pressed {
+  background: #dbeafe;
+  border-color: #1d4ed8;
+  color: #1e3a8a;
+}
+
+.studio-lines-picker__menu button.studio-button,
+.studio-upload__tag-menu button.studio-button {
+  border-radius: 0;
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.studio-shell a:not(.studio-button):not(.studio-photo-card):not(.studio-painting-card):not(.studio-note-card):not(.studio-episode-card):hover {
+  text-decoration: underline;
+}

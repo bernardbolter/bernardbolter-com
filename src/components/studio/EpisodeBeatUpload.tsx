@@ -3,6 +3,7 @@
 import { FormEvent, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { resolveMediaMimeType } from '@/lib/artOfficial/mediaMime'
 
 type EpisodeBeatUploadProps = {
@@ -204,9 +205,9 @@ export function EpisodeBeatUpload({ episodeId, beatTrackCount }: EpisodeBeatUplo
           Uncompressed .wav / .aiff → Save to Files. Then pick that file here.
         </p>
       </div>
-      <button type="submit" className="studio-form__submit" disabled={submitting || !canAdd || !file}>
+      <StudioButton type="submit" variant="primary" loading={submitting} disabled={!canAdd || !file}>
         {submitting ? 'Uploading…' : 'Upload beat'}
-      </button>
+      </StudioButton>
       {status ? <p className="studio-muted">{status}</p> : null}
       {error ? <p className="studio-form__error">{error}</p> : null}
       {success ? <p className="studio-muted">{success}</p> : null}

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
 import { NeighbourhoodBulkImport } from '@/components/studio/NeighbourhoodBulkImport'
+import { StudioButton } from '@/components/studio/StudioButton'
 import { NeighbourhoodCoverageMap } from '@/components/studio/NeighbourhoodCoverageMap'
 import { NeighbourhoodEditor } from '@/components/studio/NeighbourhoodEditor'
 
@@ -149,9 +150,9 @@ export function NeighbourhoodCityBrowser({
       ) : null}
 
       <p>
-        <button type="button" onClick={() => setImportOpen((open) => !open)}>
+        <StudioButton type="button" variant="secondary" onClick={() => setImportOpen((open) => !open)}>
           Import boundaries
-        </button>
+        </StudioButton>
       </p>
       {importOpen ? (
         <div>

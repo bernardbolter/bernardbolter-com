@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { getSessionKickoff } from '@/lib/artOfficial/sessionKickoff'
 
 type EpisodeChatPanelProps = {
@@ -129,9 +130,9 @@ export function EpisodeChatPanel({ episodeId, sessionType }: EpisodeChatPanelPro
       <h3>{kickoff?.title ?? sessionType}</h3>
       {kickoff?.intro ? <p className="studio-muted">{kickoff.intro}</p> : null}
       {!sessionId ? (
-        <button type="button" className="studio-form__submit" disabled={busy} onClick={() => void startSession()}>
+        <StudioButton type="button" variant="primary" loading={busy} onClick={() => void startSession()}>
           {kickoff?.buttonLabel ?? 'Start session'}
-        </button>
+        </StudioButton>
       ) : (
         <>
           <div className="studio-chat__messages">
@@ -156,13 +157,13 @@ export function EpisodeChatPanel({ episodeId, sessionType }: EpisodeChatPanelPro
               placeholder="Reply…"
               onChange={(e) => setInput(e.target.value)}
             />
-            <button type="submit" disabled={busy}>
+            <StudioButton type="submit" variant="primary" size="small" loading={busy}>
               Send
-            </button>
+            </StudioButton>
           </form>
-          <button type="button" className="studio-form__submit" disabled={busy} onClick={() => void commit()}>
+          <StudioButton type="button" variant="primary" loading={busy} onClick={() => void commit()}>
             Commit to episode
-          </button>
+          </StudioButton>
         </>
       )}
       {error ? <p className="studio-form__error">{error}</p> : null}

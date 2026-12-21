@@ -15,6 +15,7 @@ import {
   type PhotoRecordV2Handle,
 } from '@/components/studio/PhotoRecordV2Panel'
 import { StreetViewMatch } from '@/components/studio/StreetViewMatch'
+import { StudioButton } from '@/components/studio/StudioButton'
 import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
 import { cityFormValue, cityWriteId } from '@/lib/sourcePhotos/cityWrite'
 import { streetViewFormFromPhoto, streetViewFromWrite } from '@/lib/sourcePhotos/streetViewWrite'
@@ -565,9 +566,9 @@ export function PhotoEditor({
         <p className="studio-photo-savebar__status" aria-live="polite">
           {dirty ? 'Unsaved changes' : message === 'Saved' ? 'Saved' : message}
         </p>
-        <button type="button" onClick={() => void save()} disabled={saving}>
+        <StudioButton type="button" variant="primary" loading={saving} onClick={() => void save()}>
           {saving ? 'Saving…' : 'Save'}
-        </button>
+        </StudioButton>
       </div>
 
       <p className="studio-photo-status-badge">{statusReason || form.status}</p>
@@ -676,7 +677,9 @@ export function PhotoEditor({
         </div>
         {downloadPath ? (
           <p>
-            <a href={downloadPath}>Download original</a>
+            <StudioButton href={downloadPath} variant="secondary">
+              Download original
+            </StudioButton>
           </p>
         ) : null}
         {useReason ? <p className="studio-photo-note">{useReason}</p> : null}
@@ -723,8 +726,9 @@ export function PhotoEditor({
               <p>
                 Suggested from {form.approximateDate || year}: {suggestion.name}. Confirm before it is saved.
               </p>
-              <button
+              <StudioButton
                 type="button"
+                variant="secondary"
                 disabled={!suggestedTech}
                 onClick={() => {
                   if (!suggestedTech) return
@@ -732,7 +736,7 @@ export function PhotoEditor({
                 }}
               >
                 Confirm {suggestion.name}
-              </button>
+              </StudioButton>
             </div>
           ) : null}
         </div>
@@ -872,39 +876,43 @@ export function PhotoEditor({
                     ))}
                 </select>
               </label>
-              <button
+              <StudioButton
                 type="button"
+                variant="subtle"
+                size="small"
                 onClick={() => {
                   setNeighbourhoodOverride(false)
                   patchForm({ neighbourhood: autoNeighbourhood ? String(autoNeighbourhood.id) : '' })
                 }}
               >
                 Clear override
-              </button>
+              </StudioButton>
             </>
           ) : (
-            <button type="button" onClick={() => setNeighbourhoodOverride(true)}>
+            <StudioButton type="button" variant="secondary" onClick={() => setNeighbourhoodOverride(true)}>
               Override neighbourhood
-            </button>
+            </StudioButton>
           )}
         </div>
         <div className="studio-photo-pins">
-          <button
+          <StudioButton
             type="button"
+            variant="secondary"
+            pressed={selectedPin === 'object'}
+            className="studio-photo-pins__object"
             onClick={() => setSelectedPin('object')}
-            className={selectedPin === 'object' ? 'active studio-photo-pins__object' : 'studio-photo-pins__object'}
           >
             Place object pin
-          </button>
-          <button
+          </StudioButton>
+          <StudioButton
             type="button"
+            variant="secondary"
+            pressed={selectedPin === 'viewpoint'}
+            className="studio-photo-pins__viewpoint"
             onClick={() => setSelectedPin('viewpoint')}
-            className={
-              selectedPin === 'viewpoint' ? 'active studio-photo-pins__viewpoint' : 'studio-photo-pins__viewpoint'
-            }
           >
             Place viewpoint pin
-          </button>
+          </StudioButton>
           <label className="studio-photo-checks__item">
             <input
               type="checkbox"
@@ -929,14 +937,14 @@ export function PhotoEditor({
           <div className="studio-photo-pins">
             <p className="studio-muted">Dashed pins are card estimates. Drag or confirm them.</p>
             {objectEstimate ? (
-              <button type="button" onClick={() => setObjectEstimate(false)}>
+              <StudioButton type="button" variant="secondary" onClick={() => setObjectEstimate(false)}>
                 Confirm object pin
-              </button>
+              </StudioButton>
             ) : null}
             {viewpointEstimate ? (
-              <button type="button" onClick={() => setViewpointEstimate(false)}>
+              <StudioButton type="button" variant="secondary" onClick={() => setViewpointEstimate(false)}>
                 Confirm viewpoint pin
-              </button>
+              </StudioButton>
             ) : null}
           </div>
         ) : null}

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
+import { streetViewEmbedUrl, streetViewMapsUrl } from '@/lib/sourcePhotos/streetViewEmbed'
+
 type StreetViewMatchProps = {
   embedKey: string | null
   viewpoint: { lat: number; lng: number } | null
@@ -13,44 +15,6 @@ type StreetViewMatchProps = {
   onPitch: (value: number) => void
   onFov: (value: number) => void
   onPanoId: (value: string) => void
-}
-
-function mapsUrl(args: {
-  viewpoint: { lat: number; lng: number }
-  heading: number
-  pitch: number
-  fov: number
-  panoId: string
-}) {
-  const params = new URLSearchParams({
-    api: '1',
-    map_action: 'pano',
-    viewpoint: `${args.viewpoint.lat},${args.viewpoint.lng}`,
-    heading: String(args.heading),
-    pitch: String(args.pitch),
-    fov: String(args.fov),
-  })
-  if (args.panoId.trim()) params.set('pano', args.panoId.trim())
-  return `https://www.google.com/maps/@?${params.toString()}`
-}
-
-function embedUrl(args: {
-  key: string
-  viewpoint: { lat: number; lng: number }
-  heading: number
-  pitch: number
-  fov: number
-  panoId: string
-}) {
-  const params = new URLSearchParams({
-    key: args.key,
-    heading: String(args.heading),
-    pitch: String(args.pitch),
-    fov: String(args.fov),
-  })
-  if (args.panoId.trim()) params.set('pano', args.panoId.trim())
-  else params.set('location', `${args.viewpoint.lat},${args.viewpoint.lng}`)
-  return `https://www.google.com/maps/embed/v1/streetview?${params.toString()}`
 }
 
 export function StreetViewMatch({
@@ -66,6 +30,7 @@ export function StreetViewMatch({
   onPanoId,
 }: StreetViewMatchProps) {
   const [debounced, setDebounced] = useState({ heading, pitch, fov, panoId })
+  const [storedPanoUnavailable, setStoredPanoUnavailable] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -74,14 +39,54 @@ export function StreetViewMatch({
     return () => window.clearTimeout(timer)
   }, [heading, pitch, fov, panoId])
 
+  useEffect(() => {
+    const id = debounced.panoId.trim()
+    if (!id) {
+      setStoredPanoUnavailable(false)
+      return
+    }
+    let cancelled = false
+    void fetch(`/api/studio/street-view/pano-status?pano=${encodeURIComponent(id)}`, {
+      credentials: 'include',
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json: { available?: boolean | null } | null) => {
+        if (!cancelled) setStoredPanoUnavailable(json?.available === false)
+      })
+      .catch(() => {
+        if (!cancelled) setStoredPanoUnavailable(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [debounced.panoId])
+
   const headingValue = Number(heading)
   const pitchValue = Number(pitch)
   const fovValue = Number(fov)
 
-  const iframeSrc = useMemo(() => {
-    if (!embedKey || !viewpoint) return null
-    return embedUrl({ key: embedKey, viewpoint, ...debounced })
-  }, [embedKey, viewpoint, debounced])
+  const useStoredPano = !storedPanoUnavailable
+  const iframeSrc = useMemo(
+    () =>
+      streetViewEmbedUrl({
+        key: embedKey,
+        viewpoint,
+        heading: debounced.heading,
+        pitch: debounced.pitch,
+        fov: debounced.fov,
+        panoId: debounced.panoId,
+        useStoredPano,
+      }),
+    [embedKey, viewpoint, debounced, useStoredPano],
+  )
+  const openUrl = streetViewMapsUrl({
+    viewpoint,
+    heading: debounced.heading,
+    pitch: debounced.pitch,
+    fov: debounced.fov,
+    panoId: debounced.panoId,
+    useStoredPano,
+  })
 
   if (!viewpoint) {
     return <p className="studio-muted">Place the viewpoint pin to match Street View.</p>
@@ -98,13 +103,16 @@ export function StreetViewMatch({
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen
         />
-      ) : (
+      ) : openUrl ? (
         <p>
-          <a href={mapsUrl({ viewpoint, heading, pitch, fov, panoId })} target="_blank" rel="noreferrer">
+          <a href={openUrl} target="_blank" rel="noreferrer">
             Open in Google Maps
           </a>
         </p>
-      )}
+      ) : null}
+      {storedPanoUnavailable ? (
+        <p className="studio-muted">stored panorama unavailable — showing nearest</p>
+      ) : null}
       <label>
         Heading {Number.isFinite(headingValue) ? headingValue.toFixed(0) : '0'}°
         <input

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { depictsAlreadyLinked, wikidataSearchMessage } from '@/lib/sourcePhotos/depictsUi'
 import { formatNearbyDistance } from '@/lib/sourcePhotos/wikidata'
 
@@ -240,9 +241,9 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
             </label>
           </div>
         ))}
-        <button type="button" onClick={() => setCopies([...copies, {}])}>
+        <StudioButton type="button" variant="secondary" onClick={() => setCopies([...copies, {}])}>
           Add copy
-        </button>
+        </StudioButton>
       </section>
 
       <section className="studio-photo-section">
@@ -277,13 +278,15 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
             {depicts.map((item) => (
               <li key={item.id} className="studio-depicts-chip">
                 <Link href={`/studio/subjects/${item.id}`}>{item.label || item.wikidataId || item.id}</Link>
-                <button
+                <StudioButton
                   type="button"
+                  variant="danger"
+                  size="small"
                   aria-label={`Remove ${item.label || item.wikidataId || item.id}`}
                   onClick={() => setDepicts(depicts.filter((row) => row.id !== item.id))}
                 >
                   ×
-                </button>
+                </StudioButton>
               </li>
             ))}
           </ul>
@@ -302,15 +305,9 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
               }}
             />
           </label>
-          <button type="button" onClick={() => void searchDepicts()} disabled={searching}>
-            {searching ? (
-              <>
-                <span className="studio-spinner" aria-hidden="true" /> Searching…
-              </>
-            ) : (
-              'Search'
-            )}
-          </button>
+          <StudioButton type="button" variant="secondary" loading={searching} onClick={() => void searchDepicts()}>
+            {searching ? 'Searching…' : 'Search'}
+          </StudioButton>
         </div>
         {searchMessage ? <p className="studio-muted">{searchMessage}</p> : null}
         {searched && hits.length > 0 ? (
@@ -325,9 +322,9 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
                 {alreadyLinked(hit.id) ? (
                   <span>Added ✓</span>
                 ) : (
-                  <button type="button" onClick={() => void addDepicts(hit.id)}>
+                  <StudioButton type="button" variant="secondary" size="small" onClick={() => void addDepicts(hit.id)}>
                     Add
-                  </button>
+                  </StudioButton>
                 )}
               </li>
             ))}
@@ -359,9 +356,9 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
                     {alreadyLinked(hit.id) ? (
                       <span>Added ✓</span>
                     ) : (
-                      <button type="button" onClick={() => void addDepicts(hit.id)}>
+                      <StudioButton type="button" variant="secondary" size="small" onClick={() => void addDepicts(hit.id)}>
                         Add
-                      </button>
+                      </StudioButton>
                     )}
                   </li>
                 ))}
@@ -446,9 +443,9 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
             </label>
           </div>
         ))}
-        <button type="button" onClick={() => setUsedIn([...usedIn, { kind: 'other' }])}>
+        <StudioButton type="button" variant="secondary" onClick={() => setUsedIn([...usedIn, { kind: 'other' }])}>
           Add use
-        </button>
+        </StudioButton>
       </section>
 
       {message ? <p>{message}</p> : null}

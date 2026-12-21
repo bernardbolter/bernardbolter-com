@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { buildEdlFromTakes } from '@/lib/studio/edlExport'
 
 type CampaignOption = { id: number; name: string }
@@ -126,9 +127,9 @@ export function VideoScriptsClient({ campaigns, textNotes, shots, selectedTakes 
             <label htmlFor="vs-frame">Intended framing</label>
             <input id="vs-frame" value={framing} onChange={(e) => setFraming(e.target.value)} />
           </div>
-          <button type="button" className="studio-form__submit" disabled={busy} onClick={() => void createShot()}>
+          <StudioButton type="button" variant="primary" loading={busy} onClick={() => void createShot()}>
             {busy ? 'Saving…' : 'Add shot'}
-          </button>
+          </StudioButton>
         </div>
         {message ? <p className="studio-archive__success">{message}</p> : null}
         {error ? <p className="studio-archive__error">{error}</p> : null}
@@ -157,14 +158,9 @@ export function VideoScriptsClient({ campaigns, textNotes, shots, selectedTakes 
         <p className="studio-muted">
           {selectedTakes.length} selected take{selectedTakes.length === 1 ? '' : 's'}
         </p>
-        <button
-          type="button"
-          className="studio-form__submit"
-          disabled={selectedTakes.length === 0}
-          onClick={downloadEdl}
-        >
+        <StudioButton type="button" variant="primary" disabled={selectedTakes.length === 0} onClick={downloadEdl}>
           Download EDL
-        </button>
+        </StudioButton>
         {selectedTakes.length > 0 ? (
           <pre className="studio-archive__prompt">{edl}</pre>
         ) : null}

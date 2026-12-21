@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import {
   formatSourcePhotoCardValue,
   parseSourcePhotoCard,
@@ -94,9 +95,9 @@ export function PhotoCardPanel({
           placeholder='{"card":"source-photo/v1"}'
         />
       </label>
-      <button type="button" onClick={readCard}>
+      <StudioButton type="button" variant="secondary" onClick={readCard}>
         Read card
-      </button>
+      </StudioButton>
       {parsed ? (
         <div className="studio-photo-card-panel__result">
           {parsed.label ? <p>Label: {parsed.label}</p> : null}
@@ -149,9 +150,9 @@ export function PhotoCardPanel({
                   ))}
                 </tbody>
               </table>
-              <button type="button" onClick={applyTicked}>
+              <StudioButton type="button" variant="primary" onClick={applyTicked}>
                 Apply ticked fields
-              </button>
+              </StudioButton>
             </>
           ) : null}
         </div>

@@ -1,5 +1,7 @@
 import Link from 'next/link'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 import {
   SOURCE_PHOTO_SKY_ROOM_OPTIONS,
   SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
@@ -68,7 +70,9 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
             Add a photo
           </Link>
           <form action="/api/studio/photos/recompute-status" method="post">
-            <button type="submit">Recompute all statuses</button>
+            <StudioButton type="submit" variant="secondary">
+              Recompute all statuses
+            </StudioButton>
           </form>
         </div>
       </header>
@@ -154,7 +158,9 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
           <option value="true">Published</option>
           <option value="false">Unpublished</option>
         </select>
-        <button type="submit">Filter</button>
+        <StudioButton type="submit" variant="secondary">
+          Filter
+        </StudioButton>
       </form>
 
       {docs.length === 0 ? (

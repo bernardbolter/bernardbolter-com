@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { parseImportJson } from '@/lib/studio/parseImportJson'
 import {
   buildVisionAnalysisPrompt,
@@ -272,40 +273,33 @@ export function ArchiveImportPanel() {
         />
 
         <div className="studio-archive__toolbar">
-          <button
-            type="button"
-            className="studio-archive__secondary"
-            onClick={() => setVisionJson(buildVisionImportTemplate())}
-          >
+          <StudioButton type="button" variant="secondary" size="small" onClick={() => setVisionJson(buildVisionImportTemplate())}>
             Insert template
-          </button>
-          <button
+          </StudioButton>
+          <StudioButton
             type="button"
-            className="studio-archive__secondary"
-            onClick={() =>
-              copyPrompt('workflow', buildVisionPhoneWorkflowPrompt(visionPromptOptions))
-            }
+            variant="secondary"
+            size="small"
+            onClick={() => copyPrompt('workflow', buildVisionPhoneWorkflowPrompt(visionPromptOptions))}
           >
             {promptCopied === 'workflow' ? 'Workflow copied' : 'Copy full workflow'}
-          </button>
-          <button
+          </StudioButton>
+          <StudioButton
             type="button"
-            className="studio-archive__secondary"
-            onClick={() =>
-              copyPrompt('analysis', buildVisionAnalysisPrompt(visionPromptOptions))
-            }
+            variant="secondary"
+            size="small"
+            onClick={() => copyPrompt('analysis', buildVisionAnalysisPrompt(visionPromptOptions))}
           >
             {promptCopied === 'analysis' ? 'Analysis copied' : 'Copy analysis (A-1.0)'}
-          </button>
-          <button
+          </StudioButton>
+          <StudioButton
             type="button"
-            className="studio-archive__secondary"
-            onClick={() =>
-              copyPrompt('json', buildVisionImportJsonPrompt(visionPromptOptions))
-            }
+            variant="secondary"
+            size="small"
+            onClick={() => copyPrompt('json', buildVisionImportJsonPrompt(visionPromptOptions))}
           >
             {promptCopied === 'json' ? 'JSON rules copied' : 'Copy JSON wrap'}
-          </button>
+          </StudioButton>
         </div>
 
         <details className="studio-archive__details">
@@ -338,9 +332,9 @@ export function ArchiveImportPanel() {
         </details>
 
         <div className="studio-archive__actions">
-          <button type="submit" disabled={visionSubmitting || !visionJson.trim()}>
+          <StudioButton type="submit" variant="primary" loading={visionSubmitting} disabled={!visionJson.trim()}>
             {visionSubmitting ? 'Importing…' : 'Import vision analyses'}
-          </button>
+          </StudioButton>
         </div>
         {visionStatus ? <p className="studio-archive__success">{visionStatus}</p> : null}
         {visionError ? <p className="studio-archive__error">{visionError}</p> : null}
@@ -367,9 +361,9 @@ export function ArchiveImportPanel() {
           <pre>{FIELDS_BATCH_EXAMPLE}</pre>
         </details>
         <div className="studio-archive__actions">
-          <button type="submit" disabled={fieldsSubmitting || !fieldsJson.trim()}>
+          <StudioButton type="submit" variant="primary" loading={fieldsSubmitting} disabled={!fieldsJson.trim()}>
             {fieldsSubmitting ? 'Applying…' : 'Apply field updates'}
-          </button>
+          </StudioButton>
         </div>
         {fieldsStatus ? <p className="studio-archive__success">{fieldsStatus}</p> : null}
         {fieldsError ? <p className="studio-archive__error">{fieldsError}</p> : null}
@@ -402,9 +396,9 @@ export function ArchiveImportPanel() {
           <pre>{ENVELOPE_EXAMPLE}</pre>
         </details>
         <div className="studio-archive__actions">
-          <button type="submit" disabled={envelopeSubmitting || !envelopeJson.trim()}>
+          <StudioButton type="submit" variant="primary" loading={envelopeSubmitting} disabled={!envelopeJson.trim()}>
             {envelopeSubmitting ? 'Importing…' : 'Import envelope'}
-          </button>
+          </StudioButton>
         </div>
         {envelopeStatus ? <p className="studio-archive__success">{envelopeStatus}</p> : null}
         {envelopeError ? <p className="studio-archive__error">{envelopeError}</p> : null}

@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import {
   studioLoginAction,
   type StudioLoginState,
@@ -45,9 +46,9 @@ export function LoginForm({ destination }: Props) {
 
       {state?.error ? <p className="studio-login__error">{state.error}</p> : null}
 
-      <button type="submit" disabled={submitting}>
+      <StudioButton type="submit" variant="primary" loading={submitting}>
         {submitting ? 'Signing in…' : 'Sign in'}
-      </button>
+      </StudioButton>
     </form>
   )
 }

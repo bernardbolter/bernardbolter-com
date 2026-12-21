@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { NEIGHBOURHOOD_LEVEL_OPTIONS } from '@/fields/sourcePhotoShared'
 
 type CityOption = { id: number; name: string }
@@ -101,15 +102,15 @@ export function NeighbourhoodBulkImport({
           </select>
         </label>
       </div>
-      <button type="button" onClick={() => void run(true)}>
+      <StudioButton type="button" variant="secondary" onClick={() => void run(true)}>
         Preview
-      </button>
-      <button type="button" onClick={() => void run(false)} disabled={preview.length === 0}>
+      </StudioButton>
+      <StudioButton type="button" variant="primary" onClick={() => void run(false)} disabled={preview.length === 0}>
         Create or update
-      </button>
-      <button type="button" onClick={() => void recompute()}>
+      </StudioButton>
+      <StudioButton type="button" variant="secondary" onClick={() => void recompute()}>
         Recompute neighbours
-      </button>
+      </StudioButton>
       {preview.length > 0 ? (
         <ul>
           {preview.map((item) => (

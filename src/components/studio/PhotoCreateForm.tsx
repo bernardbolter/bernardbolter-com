@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import {
   SOURCE_PHOTO_LICENCE_OPTIONS,
   SOURCE_PHOTO_STATUS_OPTIONS,
@@ -156,9 +157,9 @@ export function PhotoCreateForm({
             placeholder="https://commons.wikimedia.org/wiki/File:…"
           />
         </label>
-        <button type="button" onClick={() => void importCommons()} disabled={busy}>
+        <StudioButton type="button" variant="secondary" loading={busy} onClick={() => void importCommons()}>
           Import
-        </button>
+        </StudioButton>
         {useReason ? <p className="studio-photo-note">{useReason}</p> : null}
       </section>
 
@@ -264,9 +265,15 @@ export function PhotoCreateForm({
             Notes
             <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
           </label>
-          <button type="button" onClick={() => void saveManual()} disabled={busy || !originalId}>
+          <StudioButton
+            type="button"
+            variant="primary"
+            loading={busy}
+            disabled={!originalId}
+            onClick={() => void saveManual()}
+          >
             Save photo
-          </button>
+          </StudioButton>
         </div>
       </section>
       {error ? <p className="studio-error">{error}</p> : null}

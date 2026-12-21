@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { LinkRoster, type LinkRosterChoice, type LinkRosterRow } from '@/components/studio/LinkRoster'
+import { StudioButton } from '@/components/studio/StudioButton'
 import {
   addStudioSourcePhotoLink,
   removeStudioSourcePhotoLink,
@@ -310,12 +311,13 @@ export function PaintingSourcePhotos({
           />
         </div>
       ))}
-      <button
+      <StudioButton
         type="button"
+        variant="secondary"
         onClick={() => setRows([...rows, { year: yearCreated ?? photoYear ?? 1900, event: '', wikiLink: '' }])}
       >
         Add date
-      </button>
+      </StudioButton>
       <ol className="studio-timeline-preview">
         {timeline.map((item, index) => (
           <li key={`${item.year}-${index}`}>
@@ -337,9 +339,9 @@ export function PaintingSourcePhotos({
         <p className="studio-muted">Colourful fact waits until the SQL script has been run.</p>
       ) : null}
 
-      <button type="button" onClick={() => void saveDates()}>
+      <StudioButton type="button" variant="primary" onClick={() => void saveDates()}>
         Save dates and fact
-      </button>
+      </StudioButton>
     </section>
   )
 }

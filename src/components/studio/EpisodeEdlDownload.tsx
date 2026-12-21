@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 type EpisodeEdlDownloadProps = {
   episodeId: number
   hasAssemblyClips: boolean
@@ -53,14 +55,15 @@ export function EpisodeEdlDownload({ episodeId, hasAssemblyClips }: EpisodeEdlDo
         Rough cut for DaVinci Resolve: import the episode MP4s into the media pool, then open this
         EDL. Reel names match the uploaded filenames. Fine-cut in Resolve after.
       </p>
-      <button
+      <StudioButton
         type="button"
-        className="studio-form__submit"
-        disabled={!hasAssemblyClips || busy}
+        variant="primary"
+        loading={busy}
+        disabled={!hasAssemblyClips}
         onClick={() => void download()}
       >
         {busy ? 'Preparing…' : 'Download EDL'}
-      </button>
+      </StudioButton>
       {error ? <p className="studio-form__error">{error}</p> : null}
     </div>
   )

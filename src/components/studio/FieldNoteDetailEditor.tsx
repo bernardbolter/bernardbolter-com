@@ -11,6 +11,8 @@ import {
   fieldNoteRegisters,
 } from '@/lib/studio/fieldNoteSchema'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 import { LinesPicker, type LineOption } from './LinesPicker'
 import { LineSuggestionList } from './LineSuggestionList'
 import { resolveMediaUrl } from '@/lib/studio/media'
@@ -196,9 +198,9 @@ export function FieldNoteDetailEditor({ note: initial }: FieldNoteDetailEditorPr
       </div>
 
       {message ? <p>{message}</p> : null}
-      <button type="button" className="studio-form__submit" disabled={saving} onClick={() => void save()}>
+      <StudioButton type="button" variant="primary" loading={saving} onClick={() => void save()}>
         {saving ? 'Saving…' : 'Save changes'}
-      </button>
+      </StudioButton>
     </article>
   )
 }

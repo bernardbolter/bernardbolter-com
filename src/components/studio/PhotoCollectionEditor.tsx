@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 type PhotoOption = { id: number; title: string }
 
 export function PhotoCollectionEditor({
@@ -42,15 +44,20 @@ export function PhotoCollectionEditor({
         {selected.map((photo, index) => (
           <li key={photo.id}>
             {photo.title}
-            <button type="button" onClick={() => move(index, -1)}>
+            <StudioButton type="button" variant="subtle" size="small" onClick={() => move(index, -1)}>
               Up
-            </button>
-            <button type="button" onClick={() => move(index, 1)}>
+            </StudioButton>
+            <StudioButton type="button" variant="subtle" size="small" onClick={() => move(index, 1)}>
               Down
-            </button>
-            <button type="button" onClick={() => setSelected(selected.filter((item) => item.id !== photo.id))}>
+            </StudioButton>
+            <StudioButton
+              type="button"
+              variant="danger"
+              size="small"
+              onClick={() => setSelected(selected.filter((item) => item.id !== photo.id))}
+            >
               Remove
-            </button>
+            </StudioButton>
           </li>
         ))}
       </ol>
@@ -61,15 +68,15 @@ export function PhotoCollectionEditor({
           .map((photo) => (
             <li key={photo.id}>
               {photo.title}
-              <button type="button" onClick={() => setSelected([...selected, photo])}>
+              <StudioButton type="button" variant="secondary" size="small" onClick={() => setSelected([...selected, photo])}>
                 Add
-              </button>
+              </StudioButton>
             </li>
           ))}
       </ul>
-      <button type="button" onClick={() => void save()}>
+      <StudioButton type="button" variant="primary" onClick={() => void save()}>
         Save order
-      </button>
+      </StudioButton>
       {message ? <p>{message}</p> : null}
     </section>
   )

@@ -9,6 +9,8 @@ import {
   fieldNoteRegisters,
 } from '@/lib/studio/fieldNoteSchema'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 import { LinesPicker, type LineOption } from './LinesPicker'
 import './uploadForm.scss'
 
@@ -251,22 +253,22 @@ export function UploadForm({
             File
           </span>
           <div className="studio-upload__file-actions" role="group" aria-labelledby="studio-upload-file-label">
-            <button
+            <StudioButton
               type="button"
-              className="studio-upload__file-action"
+              variant="secondary"
               disabled={submitting}
               onClick={() => libraryInputRef.current?.click()}
             >
               Choose file
-            </button>
-            <button
+            </StudioButton>
+            <StudioButton
               type="button"
-              className="studio-upload__file-action"
+              variant="secondary"
               disabled={submitting}
               onClick={() => cameraInputRef.current?.click()}
             >
               Use camera
-            </button>
+            </StudioButton>
           </div>
           <input
             ref={libraryInputRef}
@@ -321,17 +323,19 @@ export function UploadForm({
         {tagTarget ? (
           <p className="studio-upload__tag-selected">
             Tagged: {tagTarget.label}{' '}
-            <button type="button" disabled={submitting} onClick={() => setTagTarget(null)}>
+            <StudioButton type="button" variant="subtle" size="small" disabled={submitting} onClick={() => setTagTarget(null)}>
               Clear
-            </button>
+            </StudioButton>
           </p>
         ) : null}
         {tagResults.length > 0 && !tagTarget ? (
           <ul className="studio-upload__tag-menu">
             {tagResults.map((target) => (
               <li key={`${target.kind}-${target.id}`}>
-                <button
+                <StudioButton
                   type="button"
+                  variant="subtle"
+                  size="small"
                   disabled={submitting}
                   onClick={() => {
                     setTagTarget(target)
@@ -340,7 +344,7 @@ export function UploadForm({
                   }}
                 >
                   {target.kind === 'artwork' ? 'Painting' : 'Episode'}: {target.label}
-                </button>
+                </StudioButton>
               </li>
             ))}
           </ul>
@@ -386,14 +390,14 @@ export function UploadForm({
       ) : null}
 
       <div className="studio-upload__more">
-        <button
+        <StudioButton
           type="button"
-          className="studio-upload__more-toggle"
+          variant="subtle"
           disabled={submitting}
           onClick={() => setShowMore((open) => !open)}
         >
           {showMore ? 'Hide' : 'More'} tagging
-        </button>
+        </StudioButton>
         {showMore ? (
           <div className="studio-upload__more-panel">
             <div className="studio-upload__chips-row">
@@ -453,9 +457,9 @@ export function UploadForm({
       {error ? <p className="studio-upload__error">{error}</p> : null}
       {success ? <p className="studio-upload__success">{success}</p> : null}
 
-      <button type="submit" className="studio-upload__submit" disabled={submitting}>
+      <StudioButton type="submit" variant="primary" loading={submitting}>
         {submitting ? 'Uploading…' : 'Upload field note'}
-      </button>
+      </StudioButton>
     </form>
   )
 }

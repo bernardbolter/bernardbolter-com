@@ -3,6 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 export function StudioLogoutButton() {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
@@ -19,13 +21,14 @@ export function StudioLogoutButton() {
   }
 
   return (
-    <button
+    <StudioButton
       type="button"
+      variant="subtle"
       className="studio-shell__logout"
       onClick={onLogout}
-      disabled={submitting}
+      loading={submitting}
     >
       {submitting ? 'Signing out…' : 'Log out'}
-    </button>
+    </StudioButton>
   )
 }

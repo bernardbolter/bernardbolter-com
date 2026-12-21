@@ -911,6 +911,12 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 49 — Street View display fallback (2026-12-21)
+
+**Display only.** A stored `streetView.panoId` is still saved. The Studio Match today pane is the only Street View surface in this repo. Its embed URL now sends the viewpoint location together with the pano id. Google uses that location only when it cannot find the panorama. When a keyless thumbnail probe answers 400, the pane drops the pano id from the iframe and shows “stored panorama unavailable — showing nearest”. The Street View metadata API is not enabled on the embed key, so it is not used for this check. A network failure or any other response leaves the stored pano in the iframe.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

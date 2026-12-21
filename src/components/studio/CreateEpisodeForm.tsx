@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import {
   StudioLocationMap,
   type StudioMapLocation,
@@ -148,9 +149,9 @@ export function CreateEpisodeForm() {
         />
       </div>
       {error ? <p className="studio-form__error">{error}</p> : null}
-      <button type="submit" className="studio-form__submit" disabled={submitting}>
+      <StudioButton type="submit" variant="primary" loading={submitting}>
         {submitting ? 'Creating…' : 'Create episode'}
-      </button>
+      </StudioButton>
     </form>
   )
 }

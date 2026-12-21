@@ -1,5 +1,6 @@
 'use client'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import type { FieldNote } from '@/payload-types'
 
 type LineSuggestionListProps = {
@@ -29,12 +30,12 @@ export function LineSuggestionList({ noteId, suggestions, onUpdated }: LineSugge
       <ul className="studio-suggestion-chips">
         {suggestions.map((s) => (
           <li key={s.lineId}>
-            <button type="button" onClick={() => void act(s.lineId, 'confirm')}>
+            <StudioButton type="button" variant="secondary" size="small" onClick={() => void act(s.lineId, 'confirm')}>
               ✓ {s.lineName ?? `Line #${s.lineId}`}
-            </button>
-            <button type="button" onClick={() => void act(s.lineId, 'dismiss')}>
+            </StudioButton>
+            <StudioButton type="button" variant="subtle" size="small" onClick={() => void act(s.lineId, 'dismiss')}>
               Dismiss
-            </button>
+            </StudioButton>
           </li>
         ))}
       </ul>

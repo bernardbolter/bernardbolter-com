@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { StudioButton } from '@/components/studio/StudioButton'
 import { rapCriticShotTypes } from '@/lib/studio/fieldNoteSchema'
 import { resolveMediaMimeType } from '@/lib/artOfficial/mediaMime'
 
@@ -551,13 +552,9 @@ export function EpisodeClipUpload({
         <p className="studio-muted">Total elapsed: {formatElapsed(elapsedSec)}</p>
       ) : null}
       {success ? <p className="studio-muted">{success}</p> : null}
-      <button type="submit" className="studio-form__submit" disabled={submitting}>
-        {submitting
-          ? 'Working…'
-          : isVerse
-            ? 'Upload freestyle take'
-            : 'Upload clip'}
-      </button>
+      <StudioButton type="submit" variant="primary" loading={submitting}>
+        {submitting ? 'Working…' : isVerse ? 'Upload freestyle take' : 'Upload clip'}
+      </StudioButton>
     </form>
   )
 }

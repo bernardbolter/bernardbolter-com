@@ -1,5 +1,7 @@
 'use client'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 export type LineOption = { id: number; name: string }
@@ -92,14 +94,16 @@ export function LinesPicker({ value, onChange, disabled }: LinesPickerProps) {
           <ul className="studio-lines-picker__chips" aria-label="Selected lines">
             {value.map((line) => (
               <li key={line.id}>
-                <button
+                <StudioButton
                   type="button"
+                  variant="primary"
+                  size="small"
                   className="studio-lines-picker__chip"
                   disabled={disabled}
                   onClick={() => toggleLine(line)}
                 >
                   {line.name} ×
-                </button>
+                </StudioButton>
               </li>
             ))}
           </ul>
@@ -125,8 +129,10 @@ export function LinesPicker({ value, onChange, disabled }: LinesPickerProps) {
             {loading ? <li className="studio-lines-picker__hint">Searching…</li> : null}
             {results.map((line) => (
               <li key={line.id}>
-                <button
+                <StudioButton
                   type="button"
+                  variant="subtle"
+                  size="small"
                   role="option"
                   aria-selected={isSelected(line.id)}
                   disabled={disabled}
@@ -135,20 +141,22 @@ export function LinesPicker({ value, onChange, disabled }: LinesPickerProps) {
                 >
                   {isSelected(line.id) ? '✓ ' : ''}
                   {line.name}
-                </button>
+                </StudioButton>
               </li>
             ))}
             {showCreate ? (
               <li>
-                <button
+                <StudioButton
                   type="button"
+                  variant="secondary"
+                  size="small"
                   className="studio-lines-picker__create"
                   disabled={disabled}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => void createLine(trimmedQuery)}
                 >
                   + Create Line &lsquo;{trimmedQuery}&rsquo;
-                </button>
+                </StudioButton>
               </li>
             ) : null}
           </ul>

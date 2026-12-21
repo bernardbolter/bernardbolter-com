@@ -1,5 +1,7 @@
 import Link from 'next/link'
 
+import { StudioButton } from '@/components/studio/StudioButton'
+
 import {
   SOURCE_PHOTO_LINK_ROLE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
@@ -108,17 +110,17 @@ export function LinkRoster({
               )}
               {onMove ? (
                 <>
-                  <button type="button" onClick={() => onMove(index, -1)} disabled={busy}>
+                  <StudioButton type="button" variant="subtle" size="small" onClick={() => onMove(index, -1)} disabled={busy}>
                     Up
-                  </button>
-                  <button type="button" onClick={() => onMove(index, 1)} disabled={busy}>
+                  </StudioButton>
+                  <StudioButton type="button" variant="subtle" size="small" onClick={() => onMove(index, 1)} disabled={busy}>
                     Down
-                  </button>
+                  </StudioButton>
                 </>
               ) : null}
-              <button type="button" onClick={() => onRemove(row.id)} disabled={busy}>
+              <StudioButton type="button" variant="danger" size="small" onClick={() => onRemove(row.id)} disabled={busy}>
                 Remove
-              </button>
+              </StudioButton>
             </div>
           </li>
         ))}
@@ -127,10 +129,10 @@ export function LinkRoster({
       {suggestions.length > 0 ? (
         <div className="studio-link-chips">
           {suggestions.map((item) => (
-            <button key={item.id} type="button" onClick={() => onSuggest(item.id)} disabled={busy}>
+            <StudioButton key={item.id} type="button" variant="subtle" size="small" onClick={() => onSuggest(item.id)} disabled={busy}>
               Link? {item.title}
               {item.year != null ? ` · ${item.year}` : ''}
-            </button>
+            </StudioButton>
           ))}
         </div>
       ) : null}
@@ -172,9 +174,9 @@ export function LinkRoster({
                   {choice.detail ? ` · ${choice.detail}` : ''}
                 </p>
               </div>
-              <button type="button" onClick={() => onAdd(choice.id)} disabled={busy}>
+              <StudioButton type="button" variant="secondary" size="small" onClick={() => onAdd(choice.id)} disabled={busy}>
                 Add
-              </button>
+              </StudioButton>
             </li>
           ))}
         </ul>
@@ -183,12 +185,12 @@ export function LinkRoster({
       {warning ? (
         <div className="studio-link-warning">
           <p>{warning}</p>
-          <button type="button" onClick={onReplace} disabled={busy}>
+          <StudioButton type="button" variant="primary" size="small" onClick={onReplace} disabled={busy}>
             Replace main
-          </button>
-          <button type="button" onClick={onDismissWarning} disabled={busy}>
+          </StudioButton>
+          <StudioButton type="button" variant="subtle" size="small" onClick={onDismissWarning} disabled={busy}>
             Cancel
-          </button>
+          </StudioButton>
         </div>
       ) : null}
       {message ? <p>{message}</p> : null}
