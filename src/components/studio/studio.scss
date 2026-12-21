@@ -980,6 +980,42 @@
   color: #64748b;
 }
 
+.studio-link-row--large {
+  grid-template-columns: 240px minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.studio-link-row--large img,
+.studio-link-row--large .studio-link-row__empty {
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  background: #f8fafc;
+}
+
+@media (max-width: 720px) {
+  .studio-link-row--large {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.studio-link-row--large .studio-link-row__empty {
+  height: 160px;
+}
+
+.studio-revisit-toggle {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+}
+
+.studio-revisit-toggle small {
+  display: block;
+}
+
 .studio-link-row__actions {
   display: flex;
   flex-wrap: wrap;

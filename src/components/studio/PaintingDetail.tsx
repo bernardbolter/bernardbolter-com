@@ -5,6 +5,7 @@ import type { Artwork, FieldNote, Media, Series } from '@/payload-types'
 import { resolveMediaUrl } from '@/lib/studio/media'
 
 import { ProcessTimeline } from './ProcessTimeline'
+import { RevisitedSubjectToggle } from './RevisitedSubjectToggle'
 import { TimelapsePlayer } from './TimelapsePlayer'
 
 type PaintingDetailProps = {
@@ -32,6 +33,10 @@ export function PaintingDetail({ artwork, processNotes }: PaintingDetailProps) {
         <Link href={`/admin/collections/artworks/${artwork.id}`} className="studio-detail__admin">
           Open in admin →
         </Link>
+        <RevisitedSubjectToggle
+          artworkId={artwork.id}
+          initial={artwork.ach?.neighborhoodCommission?.revisitedSubjectAvailable === true}
+        />
       </header>
 
       {finalUrl ? (

@@ -925,6 +925,16 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 51 — Photo page linked paintings and repainting (2026-12-22)
+
+**Linked paintings.** On `/studio/photos/[id]` each linked painting is shown at 240px wide, `object-fit: contain`, with title, year, and role beside the image. Search hits stay small. The painting page photo roster is unchanged.
+
+**Status reason.** `computeSourcePhotoStatus` now says `painted — Hallesches Tor 1894` (year appended when it is not already in the title), `open for repainting — …`, and `held until YYYY-MM-DD` (or `held until further notice` when the hold has no date). The badge uses that sentence. Linking, unlinking, saving, and the repainting toggle return the recomputed reason and update the badge without a reload.
+
+**Revisited subject.** `ach.neighborhoodCommission.revisitedSubjectAvailable` is the “open for repainting” flag. Studio writes that column directly (`POST /api/studio/paintings/[id]/revisited`) and then recomputes every photo linked to the painting. A Local API artwork update is not used. The toggle is on `/studio/paintings/[id]` and beside each linked painting on the photo page. The limited artwork select used when the colorful-fact column is absent now includes this checkbox.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

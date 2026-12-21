@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto'
 
-import type { Payload, PayloadRequest } from 'payload'
+import type { Payload } from 'payload'
 import type { Pool } from 'pg'
 
 import {
@@ -12,6 +12,8 @@ import {
 } from '@/lib/sourcePhotos/linkEdit'
 import { sourcePhotoLinksFromAch, type SourcePhotoLinkRole } from '@/lib/sourcePhotos/links'
 import { recomputeSourcePhotoStatus } from '@/lib/sourcePhotos/recomputeStatus'
+import type { StatusComputation } from '@/lib/sourcePhotos/status'
+import { readRevisitedSubjectAvailable } from '@/lib/studio/revisitedSubject'
 import type { User } from '@/payload-types'
 
 export type PhotoStatusSnapshot = {
@@ -26,33 +28,18 @@ export type SourcePhotoLinkMutation =
       links: SourcePhotoLinkWrite[]
       photoStatus: PhotoStatusSnapshot | null
       replacedPhotoStatus: PhotoStatusSnapshot | null
+      revisitedSubjectAvailable: boolean
     }
   | { ok: false; status: number; error: string; code?: 'main-exists'; existingMainPhotoId?: number }
 
-async function readPhotoStatus(
-  payload: Payload,
-  user: User,
-  photoId: number,
-  req?: PayloadRequest,
-): Promise<PhotoStatusSnapshot | null> {
-  try {
-    const photo = await payload.findByID({
-      collection: 'source-photos',
-      id: photoId,
-      depth: 0,
-      locale: 'en',
-      overrideAccess: false,
-      user,
-      req,
-    })
-    return {
-      id: photo.id,
-      status: typeof photo.status === 'string' ? photo.status : null,
-      statusReason: typeof photo.statusReason === 'string' ? photo.statusReason : null,
-    }
-  } catch {
-    return null
-  }
+function snapshot(
+  photoId: number | null,
+  computed: Map<number, StatusComputation>,
+): PhotoStatusSnapshot | null {
+  if (photoId == null) return null
+  const value = computed.get(photoId)
+  if (!value) return null
+  return { id: photoId, status: value.status, statusReason: value.reason }
 }
 
 async function loadAch(payload: Payload, user: User, artworkId: number) {
@@ -87,7 +74,7 @@ async function persistSourcePhotoLinks(
   artworkId: number,
   previousIds: number[],
   nextLinks: SourcePhotoLinkWrite[],
-): Promise<void> {
+): Promise<Map<number, StatusComputation>> {
   const client = await dbPool(payload).connect()
   try {
     await client.query('begin')
@@ -112,9 +99,11 @@ async function persistSourcePhotoLinks(
   }
 
   const ids = [...new Set([...previousIds, ...nextLinks.map((link) => link.photo)])]
+  const computed = new Map<number, StatusComputation>()
   for (const id of ids) {
-    await recomputeSourcePhotoStatus(payload, id)
+    computed.set(id, await recomputeSourcePhotoStatus(payload, id))
   }
+  return computed
 }
 
 async function writeLinks(
@@ -126,17 +115,19 @@ async function writeLinks(
   affectedPhotoId: number | null,
   replacedPhotoId: number | null,
 ): Promise<SourcePhotoLinkMutation> {
-  await persistSourcePhotoLinks(
+  const computed = await persistSourcePhotoLinks(
     payload,
     artworkId,
     currentLinks(ach).map((link) => link.photo),
     nextLinks,
   )
-  const [photoStatus, replacedPhotoStatus] = await Promise.all([
-    affectedPhotoId != null ? readPhotoStatus(payload, user, affectedPhotoId) : Promise.resolve(null),
-    replacedPhotoId != null ? readPhotoStatus(payload, user, replacedPhotoId) : Promise.resolve(null),
-  ])
-  return { ok: true, links: nextLinks, photoStatus, replacedPhotoStatus }
+  return {
+    ok: true,
+    links: nextLinks,
+    photoStatus: snapshot(affectedPhotoId, computed),
+    replacedPhotoStatus: snapshot(replacedPhotoId, computed),
+    revisitedSubjectAvailable: await readRevisitedSubjectAvailable(payload, artworkId),
+  }
 }
 
 function currentLinks(ach: unknown): SourcePhotoLinkWrite[] {

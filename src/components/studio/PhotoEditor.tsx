@@ -95,6 +95,7 @@ type PhotoEditorProps = {
       year?: number | null
       thumbnail?: string | null
       role?: string | null
+      revisitedSubjectAvailable?: boolean | null
     }> | null
     statusReason?: string | null
   }
@@ -232,6 +233,27 @@ export function PhotoEditor({
   const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo, cities))
   formRef.current = form
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo, cities)))
+
+  function applyPhotoStatus(snapshot: { status: string | null; statusReason: string | null } | null) {
+    if (!snapshot?.statusReason) return
+    setStatusReason(snapshot.statusReason)
+    if (!snapshot.status) return
+    const status = snapshot.status
+    setForm((current) => {
+      const next = { ...current, status }
+      formRef.current = next
+      return next
+    })
+    setSavedSnapshot((saved) => {
+      try {
+        const parsed = JSON.parse(saved) as EditorForm
+        parsed.status = status
+        return JSON.stringify(parsed)
+      } catch {
+        return saved
+      }
+    })
+  }
 
   function patchForm(patch: Partial<EditorForm> | ((current: EditorForm) => EditorForm)) {
     setForm((current) => {
@@ -516,6 +538,8 @@ export function PhotoEditor({
             pitch?: number | null
             fov?: number | null
           } | null
+          status?: string | null
+          statusReason?: string | null
         }
       }
       if (!result.ok) {
@@ -553,6 +577,12 @@ export function PhotoEditor({
       nextForm = { ...nextForm, ...savedStreet }
       if (json.photo?.neighbourhoodOverride != null) {
         setNeighbourhoodOverride(Boolean(json.photo.neighbourhoodOverride))
+      }
+      if (typeof json.photo?.status === 'string') {
+        nextForm = { ...nextForm, status: json.photo.status }
+      }
+      if (typeof json.photo?.statusReason === 'string') {
+        setStatusReason(json.photo.statusReason)
       }
       formRef.current = nextForm
       setForm(nextForm)
@@ -1038,7 +1068,7 @@ export function PhotoEditor({
       <PhotoLinkedPaintings
         photoId={photo.id}
         initial={photo.linkedArtworks ?? []}
-        onStatus={setStatusReason}
+        onStatus={applyPhotoStatus}
       />
 
       <PhotoRecordV2Panel

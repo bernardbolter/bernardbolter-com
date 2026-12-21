@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { LinkRoster, type LinkRosterChoice, type LinkRosterRow } from '@/components/studio/LinkRoster'
 import { publishStudioSuccess, studioFetch } from '@/lib/studio/studioFetch'
+import { setStudioRevisitedSubject } from '@/lib/studio/revisitedSubjectClient'
 import {
   addStudioSourcePhotoLink,
   removeStudioSourcePhotoLink,
@@ -18,6 +19,7 @@ type InitialLink = {
   year?: number | null
   thumbnail?: string | null
   role?: string | null
+  revisitedSubjectAvailable?: boolean | null
 }
 
 function asRole(value: string | null | undefined): StudioLinkRole {
@@ -32,7 +34,7 @@ export function PhotoLinkedPaintings({
 }: {
   photoId: number
   initial: InitialLink[]
-  onStatus?: (statusReason: string | null) => void
+  onStatus?: (status: { status: string | null; statusReason: string | null } | null) => void
 }) {
   const [rows, setRows] = useState<LinkRosterRow[]>(() =>
     initial.map((item) => ({
@@ -42,6 +44,7 @@ export function PhotoLinkedPaintings({
       thumbnail: item.thumbnail ?? null,
       role: asRole(item.role),
       href: `/studio/paintings/${item.id}`,
+      revisitedSubjectAvailable: item.revisitedSubjectAvailable === true,
     })),
   )
   const [query, setQuery] = useState('')
@@ -129,12 +132,13 @@ export function PhotoLinkedPaintings({
         thumbnail: existing?.thumbnail ?? hit?.thumbnail ?? null,
         role: nextRole,
         href: `/studio/paintings/${artworkId}`,
+        revisitedSubjectAvailable: result.revisitedSubjectAvailable === true,
       }
       return existing ? current.map((item) => (item.id === artworkId ? row : item)) : [...current, row]
     })
     setPending(null)
     setQuery('')
-    onStatus?.(result.photoStatus?.statusReason ?? result.photoStatus?.status ?? null)
+    onStatus?.(result.photoStatus)
     publishStudioSuccess('Linked.')
   }
 
@@ -148,8 +152,27 @@ export function PhotoLinkedPaintings({
       return
     }
     setRows((current) => current.filter((row) => row.id !== artworkId))
-    onStatus?.(result.photoStatus?.statusReason ?? result.photoStatus?.status ?? null)
+    onStatus?.(result.photoStatus)
     publishStudioSuccess('Removed.')
+  }
+
+  async function setRevisited(artworkId: number, next: boolean) {
+    setBusy(true)
+    setMessage(null)
+    const result = await setStudioRevisitedSubject(artworkId, next)
+    setBusy(false)
+    if (!result.ok) {
+      setMessage(result.error)
+      return
+    }
+    setRows((current) =>
+      current.map((row) =>
+        row.id === artworkId ? { ...row, revisitedSubjectAvailable: result.revisitedSubjectAvailable } : row,
+      ),
+    )
+    const mine = result.photos.find((photo) => photo.id === photoId)
+    if (mine) onStatus?.(mine)
+    publishStudioSuccess(next ? 'Open for repainting' : 'No longer open for repainting')
   }
 
   const visibleSuggestions = suggestions.filter((item) => !rows.some((row) => row.id === item.id))
@@ -182,6 +205,21 @@ export function PhotoLinkedPaintings({
         onDismissWarning={() => setPending(null)}
         message={message}
         busy={busy}
+        largeRows
+        rowExtra={(row) => (
+          <label className="studio-revisit-toggle">
+            <input
+              type="checkbox"
+              checked={row.revisitedSubjectAvailable === true}
+              disabled={busy}
+              onChange={(event) => void setRevisited(row.id, event.target.checked)}
+            />
+            <span>
+              Revisited subject available
+              <small className="studio-muted">Open for repainting</small>
+            </span>
+          </label>
+        )}
       />
     </section>
   )

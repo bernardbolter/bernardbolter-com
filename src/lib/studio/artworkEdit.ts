@@ -46,6 +46,9 @@ export async function loadArtworkForStudioEdit(
           wikipediaUrl: true,
         },
         mapAndTour: true,
+        neighborhoodCommission: {
+          revisitedSubjectAvailable: true,
+        },
       },
     },
   }) as Promise<Artwork>

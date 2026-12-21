@@ -7,6 +7,7 @@ export type StudioLinkMutation = {
   links: Array<{ photo: number; role: StudioLinkRole }>
   photoStatus: { id: number; status: string | null; statusReason: string | null } | null
   replacedPhotoStatus: { id: number; status: string | null; statusReason: string | null } | null
+  revisitedSubjectAvailable?: boolean
 }
 
 export type StudioLinkFailure = {

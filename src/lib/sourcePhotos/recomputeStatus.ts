@@ -7,6 +7,7 @@ import { photoIdsFromLinks, sourcePhotoLinksFromAch } from '@/lib/sourcePhotos/l
 import {
   computeSourcePhotoStatus,
   type LinkedArtworkForStatus,
+  type StatusComputation,
 } from '@/lib/sourcePhotos/status'
 import { resolveMediaUrl } from '@/lib/studio/media'
 import type { Media } from '@/payload-types'
@@ -149,7 +150,7 @@ export async function recomputeSourcePhotoStatus(
   payload: Payload,
   photoId: number,
   req?: PayloadRequest,
-): Promise<void> {
+): Promise<StatusComputation> {
   const photo = await payload.findByID({
     collection: 'source-photos',
     id: photoId,
@@ -169,15 +170,17 @@ export async function recomputeSourcePhotoStatus(
         : null,
     linked,
   })
-  if (photo.status === computed.status) return
-  await payload.update({
-    collection: 'source-photos',
-    id: photoId,
-    data: { status: computed.status },
-    overrideAccess: true,
-    req,
-    context: { skipSourcePhotoStatus: true, skipSourcePhotoDerivatives: true },
-  })
+  if (photo.status !== computed.status) {
+    await payload.update({
+      collection: 'source-photos',
+      id: photoId,
+      data: { status: computed.status },
+      overrideAccess: true,
+      req,
+      context: { skipSourcePhotoStatus: true, skipSourcePhotoDerivatives: true },
+    })
+  }
+  return computed
 }
 
 export async function recomputeStatusesForPhotoIds(

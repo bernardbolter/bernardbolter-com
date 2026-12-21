@@ -19,6 +19,7 @@ export const sourcePhotosAfterRead: CollectionAfterReadHook = async ({ doc, req 
       year: item.year ?? null,
       thumbnail: item.thumbnail ?? null,
       role: item.role,
+      revisitedSubjectAvailable: item.revisitedSubjectAvailable === true,
     }))
     doc.statusReason = computed.reason
   } catch {

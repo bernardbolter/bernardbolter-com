@@ -21,16 +21,35 @@ export type StatusComputation = {
   reason: string
 }
 
-function holdIsActive(until: unknown, now: Date): boolean {
-  if (until == null || until === '') return true
+function holdDate(until: unknown): Date | null {
+  if (until == null || until === '') return null
   const date = until instanceof Date ? until : new Date(String(until))
-  if (Number.isNaN(date.getTime())) return true
+  if (Number.isNaN(date.getTime())) return null
+  return date
+}
+
+function holdIsActive(until: unknown, now: Date): boolean {
+  const date = holdDate(until)
+  if (!date) return true
   return date.getTime() >= now.getTime()
+}
+
+function holdUntilLabel(until: unknown): string | null {
+  const date = holdDate(until)
+  if (!date) return null
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 function paintingLabel(artwork: LinkedArtworkForStatus): string {
   const title = typeof artwork.title === 'string' && artwork.title.trim() ? artwork.title.trim() : null
-  return title ?? `Painting ${artwork.id}`
+  const name = title ?? `Painting ${artwork.id}`
+  if (artwork.year == null) return name
+  const year = String(artwork.year)
+  if (name.includes(year)) return name
+  return `${name} ${year}`
 }
 
 /**
@@ -50,7 +69,8 @@ export function computeSourcePhotoStatus(args: {
     return { status: 'commissioned', reason: 'commissioned — hold' }
   }
   if (holdState === 'held' && holdIsActive(args.holdUntil, now)) {
-    return { status: 'held', reason: 'held — hold' }
+    const until = holdUntilLabel(args.holdUntil)
+    return { status: 'held', reason: until ? `held until ${until}` : 'held until further notice' }
   }
 
   const mains = args.linked.filter((item) => item.role === 'main')

@@ -107,7 +107,7 @@ describe('computeSourcePhotoStatus', () => {
     expect(result.status).toBe('available')
   })
 
-  it('keeps a future hold as held', () => {
+  it('keeps a future hold as held until that date', () => {
     const result = computeSourcePhotoStatus({
       holdState: 'held',
       holdUntil: '2027-01-01',
@@ -115,6 +115,18 @@ describe('computeSourcePhotoStatus', () => {
       now: new Date('2026-12-21'),
     })
     expect(result.status).toBe('held')
+    expect(result.reason).toBe('held until 2027-01-01')
+  })
+
+  it('names the painting and year on a painted photo', () => {
+    const result = computeSourcePhotoStatus({
+      holdState: 'none',
+      linked: [{ id: 4, title: 'Hallesches Tor', year: 1894, role: 'main' }],
+    })
+    expect(result).toEqual({
+      status: 'painted',
+      reason: 'painted — Hallesches Tor 1894',
+    })
   })
 
   it('opens for repainting when a main painting is revisited', () => {
@@ -130,7 +142,23 @@ describe('computeSourcePhotoStatus', () => {
       ],
     })
     expect(result.status).toBe('open-for-repainting')
-    expect(result.reason).toContain('Brandenburger Tor 1899')
+    expect(result.reason).toBe('open for repainting — Brandenburger Tor 1899')
+  })
+
+  it('adds the year when the title does not already include it', () => {
+    const result = computeSourcePhotoStatus({
+      holdState: 'none',
+      linked: [
+        {
+          id: 3,
+          title: 'Hallesches Tor',
+          year: 1894,
+          role: 'main',
+          revisitedSubjectAvailable: true,
+        },
+      ],
+    })
+    expect(result.reason).toBe('open for repainting — Hallesches Tor 1894')
   })
 })
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 
 import { StudioButton } from '@/components/studio/StudioButton'
@@ -14,6 +15,7 @@ export type LinkRosterRow = {
   thumbnail?: string | null
   role: StudioLinkRole
   href: string
+  revisitedSubjectAvailable?: boolean
 }
 
 export type LinkRosterChoice = {
@@ -45,6 +47,8 @@ type LinkRosterProps = {
   onDismissWarning?: () => void
   message?: string | null
   busy?: boolean
+  largeRows?: boolean
+  rowExtra?: (row: LinkRosterRow) => ReactNode
 }
 
 function Thumb({ src, alt }: { src?: string | null; alt: string }) {
@@ -76,13 +80,15 @@ export function LinkRoster({
   onDismissWarning,
   message,
   busy,
+  largeRows = false,
+  rowExtra,
 }: LinkRosterProps) {
   return (
     <div className="studio-link-roster">
       {rows.length === 0 ? <p className="studio-muted">{empty}</p> : null}
       <ul className="studio-link-list">
         {rows.map((row, index) => (
-          <li key={row.id} className="studio-link-row">
+          <li key={row.id} className={largeRows ? 'studio-link-row studio-link-row--large' : 'studio-link-row'}>
             <Thumb src={row.thumbnail} alt="" />
             <div>
               <Link href={row.href}>{row.title}</Link>
@@ -90,6 +96,7 @@ export function LinkRoster({
                 {row.year ?? '—'}
                 {onRowRole ? null : ` · ${row.role}`}
               </p>
+              {rowExtra ? rowExtra(row) : null}
             </div>
             <div className="studio-link-row__actions">
               {onRowRole ? (

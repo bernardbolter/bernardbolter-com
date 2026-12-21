@@ -431,6 +431,7 @@ export function serializePhoto(photo: SourcePhoto) {
           year?: number | null
           thumbnail?: string | null
           role?: string | null
+          revisitedSubjectAvailable?: boolean | null
         }>)
       : [],
   }
