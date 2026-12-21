@@ -77,15 +77,17 @@ export async function searchWikidataNearby(lat: number, lng: number): Promise<Wi
   const cached = nearbyCache.get(key)
   if (cached) return cached
 
-  const url = new URL('https://query.wikidata.org/sparql')
-  url.searchParams.set('query', nearbySparql(lat, lng))
-  url.searchParams.set('format', 'json')
-
-  const response = await fetch(url, {
+  const response = await fetch('https://query.wikidata.org/sparql', {
+    method: 'POST',
     headers: {
       'User-Agent': WIKIDATA_USER_AGENT,
       Accept: 'application/sparql-results+json',
+      'Content-Type': 'application/x-www-form-urlencoded',
     },
+    body: new URLSearchParams({
+      query: nearbySparql(lat, lng),
+      format: 'json',
+    }),
   })
   if (!response.ok) {
     throw new Error(`Wikidata nearby search failed (${response.status}).`)
