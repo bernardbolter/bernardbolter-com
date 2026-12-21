@@ -6,7 +6,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 type Body = {
-  sourcePhotos?: number[]
+  sourcePhotoLinks?: Array<{ photo: number; role: 'main' | 'secondary' | 'reference' }>
   keyHistoricalDates?: Array<{ year: number; event: string; wikiLink?: string }>
   colorfulFact?: string
 }
@@ -30,7 +30,7 @@ export async function PATCH(
       ...(((ach.location as Record<string, unknown> | undefined) ?? {}) as Record<string, unknown>),
     }
 
-    if (body.sourcePhotos) ach.sourcePhotos = body.sourcePhotos
+    if (body.sourcePhotoLinks) ach.sourcePhotoLinks = body.sourcePhotoLinks
     if (body.keyHistoricalDates) location.keyHistoricalDates = body.keyHistoricalDates
 
     const hasColumn = await colorfulFactColumnExists(payload)

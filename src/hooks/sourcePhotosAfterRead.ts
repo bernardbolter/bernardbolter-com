@@ -1,0 +1,26 @@
+import type { CollectionAfterReadHook } from 'payload'
+
+import { linkedArtworksForPhoto } from '@/lib/sourcePhotos/recomputeStatus'
+import { computeSourcePhotoStatus } from '@/lib/sourcePhotos/status'
+
+export const sourcePhotosAfterRead: CollectionAfterReadHook = async ({ doc, req }) => {
+  if (!doc?.id || !req?.payload) return doc
+  try {
+    const linked = await linkedArtworksForPhoto(req.payload, Number(doc.id), req)
+    const computed = computeSourcePhotoStatus({
+      holdState: doc.hold?.state ?? 'none',
+      holdUntil: doc.hold?.until,
+      linked,
+    })
+    doc.linkedArtworks = linked.map((item) => ({
+      id: item.id,
+      title: item.title,
+      role: item.role,
+    }))
+    doc.statusReason = computed.reason
+  } catch {
+    doc.linkedArtworks = []
+    doc.statusReason = typeof doc.status === 'string' ? doc.status : 'available'
+  }
+  return doc
+}

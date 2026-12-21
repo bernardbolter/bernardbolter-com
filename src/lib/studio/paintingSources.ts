@@ -24,11 +24,24 @@ function photoOption(photo: SourcePhoto) {
 }
 
 export function paintingSourceView(artwork: Artwork, catalog: SourcePhoto[], colorfulFactReady: boolean) {
-  const linkedRaw = artwork.ach?.sourcePhotos
+  const linkedRaw = artwork.ach?.sourcePhotoLinks
   const linked = Array.isArray(linkedRaw)
     ? linkedRaw
-        .map((item) => (typeof item === 'object' && item ? photoOption(item as SourcePhoto) : null))
-        .filter((item): item is ReturnType<typeof photoOption> => item != null)
+        .map((item) => {
+          const photo = item?.photo
+          if (!photo || typeof photo !== 'object') return null
+          return {
+            ...photoOption(photo as SourcePhoto),
+            role: (item.role ?? 'main') as 'main' | 'secondary' | 'reference',
+          }
+        })
+        .filter(
+          (
+            item,
+          ): item is ReturnType<typeof photoOption> & {
+            role: 'main' | 'secondary' | 'reference'
+          } => item != null,
+        )
     : []
 
   const dates = (artwork.ach?.location?.keyHistoricalDates ?? []).map((row) => ({

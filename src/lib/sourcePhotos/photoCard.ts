@@ -1,6 +1,9 @@
 import {
   SOURCE_PHOTO_CITY_VALUES,
+  SOURCE_PHOTO_DATE_PRECISION_VALUES,
   SOURCE_PHOTO_LICENCE_VALUES,
+  SOURCE_PHOTO_SKY_ROOM_VALUES,
+  SOURCE_PHOTO_SOURCE_TYPE_VALUES,
   SOURCE_PHOTO_STATUS_VALUES,
   SOURCE_PHOTO_USE_VALUES,
 } from '@/fields/sourcePhotoShared'
@@ -28,6 +31,13 @@ export const SOURCE_PHOTO_CARD_FIELD_KEYS = [
   'notes',
   'title',
   'altText',
+  'sourceType',
+  'depicts',
+  'skyRoom',
+  'dateFrom',
+  'dateTo',
+  'datePrecision',
+  'conditionNotes',
 ] as const
 
 export type SourcePhotoCardFieldKey = (typeof SOURCE_PHOTO_CARD_FIELD_KEYS)[number]
@@ -62,6 +72,13 @@ export type SourcePhotoCardFields = {
   notes?: string
   title?: string
   altText?: string
+  sourceType?: string
+  depicts?: string[]
+  skyRoom?: string
+  dateFrom?: number
+  dateTo?: number
+  datePrecision?: string
+  conditionNotes?: string
 }
 
 export type SourcePhotoCardIssue = {
@@ -149,9 +166,60 @@ function parseField(
     case 'storyNotes':
     case 'notes':
     case 'title':
-    case 'altText': {
+    case 'altText':
+    case 'conditionNotes': {
       if (typeof value !== 'string') return { error: `${key} must be a string` }
       return { value: value }
+    }
+    case 'sourceType': {
+      const sourceType = asTrimmedString(value)
+      if (
+        !sourceType ||
+        !SOURCE_PHOTO_SOURCE_TYPE_VALUES.includes(
+          sourceType as (typeof SOURCE_PHOTO_SOURCE_TYPE_VALUES)[number],
+        )
+      ) {
+        return { error: `sourceType must be one of ${SOURCE_PHOTO_SOURCE_TYPE_VALUES.join(', ')}` }
+      }
+      return { value: sourceType }
+    }
+    case 'skyRoom': {
+      const skyRoom = asTrimmedString(value)
+      if (
+        !skyRoom ||
+        !SOURCE_PHOTO_SKY_ROOM_VALUES.includes(skyRoom as (typeof SOURCE_PHOTO_SKY_ROOM_VALUES)[number])
+      ) {
+        return { error: `skyRoom must be one of ${SOURCE_PHOTO_SKY_ROOM_VALUES.join(', ')}` }
+      }
+      return { value: skyRoom }
+    }
+    case 'datePrecision': {
+      const datePrecision = asTrimmedString(value)
+      if (
+        !datePrecision ||
+        !SOURCE_PHOTO_DATE_PRECISION_VALUES.includes(
+          datePrecision as (typeof SOURCE_PHOTO_DATE_PRECISION_VALUES)[number],
+        )
+      ) {
+        return {
+          error: `datePrecision must be one of ${SOURCE_PHOTO_DATE_PRECISION_VALUES.join(', ')}`,
+        }
+      }
+      return { value: datePrecision }
+    }
+    case 'dateFrom':
+    case 'dateTo': {
+      const year = asFiniteNumber(value)
+      if (year == null || !Number.isInteger(year) || year < 1 || year > 9999) {
+        return { error: `${key} must be a whole year` }
+      }
+      return { value: year }
+    }
+    case 'depicts': {
+      if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !/^Q\d+$/i.test(item))) {
+        return { error: 'depicts must be an array of Wikidata ids such as Q82425' }
+      }
+      return { value: value.map((item) => String(item).toUpperCase()) }
     }
     case 'approximateDateYear': {
       const year = asFiniteNumber(value)

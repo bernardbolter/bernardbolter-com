@@ -38,7 +38,7 @@ export async function loadArtworkForStudioEdit(
       timelapseFile: true,
       locationCreated: true,
       ach: {
-        sourcePhotos: true,
+        sourcePhotoLinks: true,
         sourcePhotograph: true,
         sourcePhotographs: true,
         location: {

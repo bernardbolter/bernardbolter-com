@@ -50,7 +50,9 @@
     "push:neighborhood-commissions": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/push-neighborhood-commissions-schema.ts",
     "migrate:colorful-fact": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/add-colorful-fact-schema.ts",
     "migrate:photo-archive": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/add-photo-archive-schema.ts",
-    "push:photo-archive": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/push-photo-archive-schema.ts"
+    "push:photo-archive": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/push-photo-archive-schema.ts",
+    "migrate:photo-record-v2": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/add-photo-record-v2-schema.ts",
+    "push:photo-record-v2": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/push-photo-record-v2-schema.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.96.0",

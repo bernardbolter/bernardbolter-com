@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { NeighbourhoodBulkImport } from '@/components/studio/NeighbourhoodBulkImport'
 import { NeighbourhoodEditor } from '@/components/studio/NeighbourhoodEditor'
 import { getStudioPayload } from '@/lib/studio/getStudioPayload'
 import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
@@ -30,6 +31,7 @@ export default async function StudioNeighbourhoodsPage() {
           ))}
         </ul>
       )}
+      <NeighbourhoodBulkImport />
       <h3>Add a neighbourhood</h3>
       <NeighbourhoodEditor />
     </section>

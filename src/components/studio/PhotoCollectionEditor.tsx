@@ -1,0 +1,76 @@
+'use client'
+
+import { useState } from 'react'
+
+type PhotoOption = { id: number; title: string }
+
+export function PhotoCollectionEditor({
+  collectionId,
+  photos,
+  catalog,
+}: {
+  collectionId: number
+  photos: PhotoOption[]
+  catalog: PhotoOption[]
+}) {
+  const [selected, setSelected] = useState(photos)
+  const [message, setMessage] = useState<string | null>(null)
+
+  function move(index: number, direction: -1 | 1) {
+    const next = [...selected]
+    const target = index + direction
+    if (target < 0 || target >= next.length) return
+    const current = next[index]
+    next[index] = next[target]
+    next[target] = current
+    setSelected(next)
+  }
+
+  async function save() {
+    const response = await fetch(`/api/studio/photo-collections/${collectionId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ photos: selected.map((item) => item.id) }),
+    })
+    const json = (await response.json()) as { error?: string }
+    setMessage(response.ok ? 'Saved order.' : json.error || 'Save failed.')
+  }
+
+  return (
+    <section>
+      <ol>
+        {selected.map((photo, index) => (
+          <li key={photo.id}>
+            {photo.title}
+            <button type="button" onClick={() => move(index, -1)}>
+              Up
+            </button>
+            <button type="button" onClick={() => move(index, 1)}>
+              Down
+            </button>
+            <button type="button" onClick={() => setSelected(selected.filter((item) => item.id !== photo.id))}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ol>
+      <ul>
+        {catalog
+          .filter((photo) => !selected.some((item) => item.id === photo.id))
+          .slice(0, 20)
+          .map((photo) => (
+            <li key={photo.id}>
+              {photo.title}
+              <button type="button" onClick={() => setSelected([...selected, photo])}>
+                Add
+              </button>
+            </li>
+          ))}
+      </ul>
+      <button type="button" onClick={() => void save()}>
+        Save order
+      </button>
+      {message ? <p>{message}</p> : null}
+    </section>
+  )
+}

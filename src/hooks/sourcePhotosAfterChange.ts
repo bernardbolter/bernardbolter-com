@@ -5,6 +5,8 @@ import sharp from 'sharp'
 
 import { fitsFromDimensions, originalRelationChanged, relationId } from '@/lib/sourcePhotos/fits'
 import { getSourcePhotosRoot, resolveAbsolutePathUnderRoot } from '@/lib/sourcePhotos/paths'
+import { dHashFromBytes } from '@/lib/sourcePhotos/phash'
+import { recomputeSourcePhotoStatus } from '@/lib/sourcePhotos/recomputeStatus'
 import {
   generateSourcePhotoWebDerivatives,
   sourcePhotoWebImageUrl,
@@ -31,6 +33,14 @@ export const sourcePhotosAfterChange: CollectionAfterChangeHook = async ({
 }) => {
   if (context?.skipSourcePhotoDerivatives) return doc
 
+  if (!context?.skipSourcePhotoStatus) {
+    try {
+      await recomputeSourcePhotoStatus(req.payload, Number(doc.id), req)
+    } catch (error) {
+      console.error('[source-photo-status] failed', { id: doc.id, error })
+    }
+  }
+
   const originalId = relationId(doc.original)
   if (originalId == null) return doc
 
@@ -38,8 +48,9 @@ export const sourcePhotosAfterChange: CollectionAfterChangeHook = async ({
     operation === 'create' || originalRelationChanged(previousDoc?.original, doc.original)
   const needsWeb = originalChanged || relationId(doc.webImage) == null
   const needsDims = originalChanged || doc.pixelWidth == null || doc.pixelHeight == null
+  const needsPhash = originalChanged || !doc.phash
 
-  if (!needsWeb && !needsDims) return doc
+  if (!needsWeb && !needsDims && !needsPhash) return doc
 
   const original = await req.payload.findByID({
     collection: 'source-photo-originals',
@@ -61,6 +72,14 @@ export const sourcePhotosAfterChange: CollectionAfterChangeHook = async ({
   const pixelHeight = metadata.height ?? null
 
   const patch: Record<string, unknown> = {}
+
+  if (needsPhash) {
+    try {
+      patch.phash = await dHashFromBytes(bytes)
+    } catch (error) {
+      console.error('[source-photo-phash] failed', { id: doc.id, error })
+    }
+  }
 
   if (pixelWidth != null && pixelHeight != null) {
     patch.pixelWidth = pixelWidth

@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook } from 'payload'
 
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
 import { buildSourcePhotoCredit } from '@/lib/sourcePhotos/credit'
+import { parsePhotoDatePrecision } from '@/lib/sourcePhotos/dates'
 import {
   originalRelationChanged,
   relationId,
@@ -9,9 +10,11 @@ import {
 } from '@/lib/sourcePhotos/fits'
 import {
   bearingDegrees,
-  findContainingBoundaryId,
+  findSmallestContainingBoundaryId,
   isFiniteCoord,
 } from '@/lib/sourcePhotos/geo'
+import { linkedArtworksForPhoto } from '@/lib/sourcePhotos/recomputeStatus'
+import { computeSourcePhotoStatus } from '@/lib/sourcePhotos/status'
 
 function asNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
@@ -29,17 +32,49 @@ function neighbourhoodWasSetByHand(args: {
   return incomingId !== previousId
 }
 
+function dateFieldsEmpty(data: Record<string, unknown>, originalDoc: Record<string, unknown> | undefined) {
+  const from = data.dateFrom !== undefined ? data.dateFrom : originalDoc?.dateFrom
+  const to = data.dateTo !== undefined ? data.dateTo : originalDoc?.dateTo
+  const precision = data.datePrecision !== undefined ? data.datePrecision : originalDoc?.datePrecision
+  return from == null && to == null && (precision == null || precision === '')
+}
+
 export const sourcePhotosBeforeChange: CollectionBeforeChangeHook = async ({
   data,
   originalDoc,
   operation,
   req,
+  context,
 }) => {
   if (!data) return data
 
   data.approximateDateYear = parseApproximateDateYear(
     data.approximateDate !== undefined ? data.approximateDate : originalDoc?.approximateDate,
   )
+
+  const approximateDate =
+    data.approximateDate !== undefined ? data.approximateDate : originalDoc?.approximateDate
+  if (dateFieldsEmpty(data as Record<string, unknown>, originalDoc as Record<string, unknown> | undefined)) {
+    const parsed = parsePhotoDatePrecision(approximateDate)
+    if (parsed.dateFrom != null) data.dateFrom = parsed.dateFrom
+    if (parsed.dateTo != null) data.dateTo = parsed.dateTo
+    if (parsed.datePrecision) data.datePrecision = parsed.datePrecision
+  }
+
+  const sourceType = data.sourceType !== undefined ? data.sourceType : originalDoc?.sourceType
+  if (sourceType === 'client') {
+    data.published = false
+  }
+
+  if (Array.isArray(data.copies)) {
+    let seenOriginal = false
+    data.copies = data.copies.map((copy: Record<string, unknown>) => {
+      if (!copy?.isOriginal) return copy
+      if (seenOriginal) return { ...copy, isOriginal: false }
+      seenOriginal = true
+      return copy
+    })
+  }
 
   data.credit = buildSourcePhotoCredit({
     ...(originalDoc as Record<string, unknown> | undefined),
@@ -121,17 +156,34 @@ export const sourcePhotosBeforeChange: CollectionBeforeChangeHook = async ({
       overrideAccess: true,
       req,
     })
-    const matchId = findContainingBoundaryId(
+    const matchId = findSmallestContainingBoundaryId(
       objectLat,
       objectLng,
       found.docs.map((doc) => ({
         id: doc.id as number,
         boundary: doc.boundary,
         city: typeof doc.city === 'string' ? doc.city : null,
+        level: typeof doc.level === 'string' ? doc.level : 'neighbourhood',
       })),
       city,
     )
     if (matchId != null) data.neighbourhood = matchId
+  }
+
+  if (!context?.skipSourcePhotoStatus) {
+    const hold = (data.hold !== undefined ? data.hold : originalDoc?.hold) as
+      | { state?: string | null; until?: unknown }
+      | undefined
+    const photoId = originalDoc?.id
+    const linked =
+      typeof photoId === 'number' && req?.payload
+        ? await linkedArtworksForPhoto(req.payload, photoId, req)
+        : []
+    data.status = computeSourcePhotoStatus({
+      holdState: hold?.state ?? 'none',
+      holdUntil: hold?.until,
+      linked,
+    }).status
   }
 
   return data

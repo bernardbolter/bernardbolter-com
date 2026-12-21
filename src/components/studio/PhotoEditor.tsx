@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   SOURCE_PHOTO_CITY_OPTIONS,
   SOURCE_PHOTO_LICENCE_OPTIONS,
-  SOURCE_PHOTO_STATUS_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
@@ -63,6 +62,8 @@ type PhotoEditorProps = {
     } | null
     neighbourhood?: { id: number; name?: string | null; slug?: string | null } | number | null
     artworks?: { docs?: Array<{ id: number; title?: string | null } | number> } | null
+    linkedArtworks?: Array<{ id: number; title?: string | null; role?: string | null }> | null
+    statusReason?: string | null
   }
   downloadPath: string | null
   embedKey: string | null
@@ -99,6 +100,13 @@ type EditorForm = {
   pitch: number
   fov: number
   panoId: string
+  sourceType: string
+  depicts: string[]
+  skyRoom: string
+  dateFrom: string
+  dateTo: string
+  datePrecision: string
+  conditionNotes: string
 }
 
 function neighbourhoodId(value: PhotoEditorProps['photo']['neighbourhood']): string {
@@ -141,6 +149,13 @@ function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
     pitch: photo.streetView?.pitch ?? 0,
     fov: photo.streetView?.fov ?? 90,
     panoId: photo.streetView?.panoId ?? '',
+    sourceType: '',
+    depicts: [],
+    skyRoom: '',
+    dateFrom: '',
+    dateTo: '',
+    datePrecision: '',
+    conditionNotes: '',
   }
 }
 
@@ -170,9 +185,12 @@ export function PhotoEditor({
     return null
   }, [photo.neighbourhood])
 
-  const linked: LinkedPainting[] = (photo.artworks?.docs ?? [])
-    .map((item) => (typeof item === 'object' ? { id: item.id, title: item.title || `Painting ${item.id}` } : null))
-    .filter((item): item is LinkedPainting => item != null)
+  const linked: Array<LinkedPainting & { role?: string | null }> = (photo.linkedArtworks ?? [])
+    .map((item) => ({
+      id: item.id,
+      title: item.title || `Painting ${item.id}`,
+      role: item.role,
+    }))
 
   const year = parseApproximateDateYear(form.approximateDate)
   const suggestion = suggestCaptureTechnology(year)
@@ -209,6 +227,13 @@ export function PhotoEditor({
     notes: form.notes,
     title: form.title,
     altText: form.altText,
+    sourceType: form.sourceType,
+    depicts: form.depicts,
+    skyRoom: form.skyRoom,
+    dateFrom: form.dateFrom ? Number(form.dateFrom) : '',
+    dateTo: form.dateTo ? Number(form.dateTo) : '',
+    datePrecision: form.datePrecision,
+    conditionNotes: form.conditionNotes,
   }
 
   function applyCardFields(fields: SourcePhotoCardFields) {
@@ -244,6 +269,13 @@ export function PhotoEditor({
         if (fields.streetView.fov !== undefined) next.fov = fields.streetView.fov
         if (fields.streetView.panoId !== undefined) next.panoId = fields.streetView.panoId
       }
+      if (fields.sourceType !== undefined) next.sourceType = fields.sourceType
+      if (fields.depicts !== undefined) next.depicts = fields.depicts
+      if (fields.skyRoom !== undefined) next.skyRoom = fields.skyRoom
+      if (fields.dateFrom !== undefined) next.dateFrom = String(fields.dateFrom)
+      if (fields.dateTo !== undefined) next.dateTo = String(fields.dateTo)
+      if (fields.datePrecision !== undefined) next.datePrecision = fields.datePrecision
+      if (fields.conditionNotes !== undefined) next.conditionNotes = fields.conditionNotes
       return next
     })
     if (fields.objectPin) setObjectEstimate(true)
@@ -294,7 +326,6 @@ export function PhotoEditor({
           licenceUrl: form.licenceUrl,
           city: form.city || undefined,
           use: form.use || undefined,
-          status: form.status,
           published: form.published,
           fitsA4: form.fitsA4,
           fitsA3: form.fitsA3,
@@ -315,6 +346,12 @@ export function PhotoEditor({
             pitch: form.pitch,
             fov: form.fov,
           },
+          sourceType: form.sourceType || undefined,
+          skyRoom: form.skyRoom || undefined,
+          dateFrom: form.dateFrom ? Number(form.dateFrom) : undefined,
+          dateTo: form.dateTo ? Number(form.dateTo) : undefined,
+          datePrecision: form.datePrecision || undefined,
+          conditionNotes: form.conditionNotes || undefined,
         }),
       })
       const json = (await response.json()) as { error?: string }
@@ -519,16 +556,7 @@ export function PhotoEditor({
               ))}
             </select>
           </label>
-          <label>
-            Status
-            <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
-              {SOURCE_PHOTO_STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <p className="studio-photo-status-badge">{photo.statusReason || form.status}</p>
         </div>
       </section>
 
@@ -688,7 +716,10 @@ export function PhotoEditor({
           <ul>
             {linked.map((painting) => (
               <li key={painting.id}>
-                <Link href={`/studio/paintings/${painting.id}`}>{painting.title}</Link>
+                <Link href={`/studio/paintings/${painting.id}`}>
+                  {painting.title}
+                  {painting.role ? ` · ${painting.role}` : ''}
+                </Link>
               </li>
             ))}
           </ul>

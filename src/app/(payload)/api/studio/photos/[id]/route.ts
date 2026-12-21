@@ -1,5 +1,6 @@
 import { requireStudio } from '@/lib/studio/requireStudio'
 import {
+  findNearDuplicatePhotos,
   getStudioSourcePhoto,
   originalDownloadPath,
   serializePhoto,
@@ -24,7 +25,8 @@ export async function GET(
   try {
     const photo = await getStudioSourcePhoto(payload, user, photoId)
     const downloadPath = await originalDownloadPath(payload, photo.original)
-    return Response.json({ photo: serializePhoto(photo), downloadPath })
+    const duplicates = await findNearDuplicatePhotos(payload, photo)
+    return Response.json({ photo: serializePhoto(photo), downloadPath, duplicates })
   } catch {
     return Response.json({ error: 'Not found' }, { status: 404 })
   }

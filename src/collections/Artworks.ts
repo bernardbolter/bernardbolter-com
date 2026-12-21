@@ -10,6 +10,7 @@ import {
 import { artworkAchBeforeChange, artworkAchValidateAr, artworkAchValidateHero } from '@/hooks/artworkAch'
 import { artworkAfterChange } from '@/hooks/artworkAfterChange'
 import { artworkAfterChangeAr } from '@/hooks/artworkAfterChangeAr'
+import { artworksAfterChangeSourcePhotos } from '@/hooks/artworksAfterChangeSourcePhotos'
 import { artworkAfterChangeImageResize } from '@/hooks/artworkAfterChangeImageResize'
 import { artworkAfterRead } from '@/hooks/artworkAfterRead'
 import { artworkBeforeChange } from '@/hooks/artworkBeforeChange'
@@ -73,7 +74,12 @@ export const Artworks: CollectionConfig = {
     beforeValidate: [artworkAchValidateAr, artworkAchValidateHero],
     beforeOperation: [artworkBeforeOperation],
     beforeChange: [artworkBeforeChange, artworkSeriesEditionTiersBeforeChange, artworkAchBeforeChange],
-    afterChange: [artworkAfterChange, artworkAfterChangeImageResize, artworkAfterChangeAr],
+    afterChange: [
+      artworkAfterChange,
+      artworkAfterChangeImageResize,
+      artworkAfterChangeAr,
+      artworksAfterChangeSourcePhotos,
+    ],
     afterRead: [artworkAfterRead],
   },
   admin: {
@@ -2461,14 +2467,32 @@ export const Artworks: CollectionConfig = {
 
                 // ── Group 3 — Source Photograph ───────────────
                 {
-                  name: 'sourcePhotos',
-                  type: 'relationship',
-                  relationTo: 'source-photos',
-                  hasMany: true,
+                  name: 'sourcePhotoLinks',
+                  type: 'array',
+                  labels: { singular: 'Source photo link', plural: 'Source photo links' },
                   admin: {
                     description:
-                      'Ordered source photographs from the central photo archive. The first entry is the painting\'s main source photo. This replaces the source-photograph fields below, which stay until the Phase 3 migration is verified.',
+                      'Ordered source photographs from the central photo archive, each with a role. The first link with role main is the painting\'s main source photo. Replaces ach.sourcePhotos.',
                   },
+                  fields: [
+                    {
+                      name: 'photo',
+                      type: 'relationship',
+                      relationTo: 'source-photos',
+                      required: true,
+                    },
+                    {
+                      name: 'role',
+                      type: 'select',
+                      required: true,
+                      defaultValue: 'main',
+                      options: [
+                        { label: 'Main', value: 'main' },
+                        { label: 'Secondary', value: 'secondary' },
+                        { label: 'Reference', value: 'reference' },
+                      ],
+                    },
+                  ],
                 },
                 {
                   name: 'sourcePhotographs',

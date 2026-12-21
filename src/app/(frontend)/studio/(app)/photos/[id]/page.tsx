@@ -1,9 +1,11 @@
 import { notFound } from 'next/navigation'
 
 import { PhotoEditor } from '@/components/studio/PhotoEditor'
+import { PhotoRecordV2Panel } from '@/components/studio/PhotoRecordV2Panel'
 import { getStudioPayload } from '@/lib/studio/getStudioPayload'
 import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
 import {
+  findNearDuplicatePhotos,
   getStudioSourcePhoto,
   listStudioCaptureTechnologies,
   originalDownloadPath,
@@ -28,11 +30,12 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
     notFound()
   }
 
-  const [downloadPath, neighbourhoods, captureTechnologies, query] = await Promise.all([
+  const [downloadPath, neighbourhoods, captureTechnologies, query, duplicates] = await Promise.all([
     originalDownloadPath(payload, photo.original),
     listStudioNeighbourhoods(payload, user),
     listStudioCaptureTechnologies(payload, user),
     searchParams,
+    findNearDuplicatePhotos(payload, photo),
   ])
 
   const embedKey = process.env.GOOGLE_MAPS_EMBED_KEY?.trim() || null
@@ -62,6 +65,26 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
           slug: item.slug,
           name: typeof item.name === 'string' ? item.name : `Technology ${item.id}`,
         }))}
+      />
+      <PhotoRecordV2Panel
+        photoId={photo.id}
+        webImageUrl={serialized.webImageUrl}
+        sourceType={photo.sourceType}
+        clientPermission={photo.clientPermission}
+        clientPermissionNote={photo.clientPermissionNote}
+        copies={photo.copies}
+        dateFrom={photo.dateFrom}
+        dateTo={photo.dateTo}
+        datePrecision={photo.datePrecision}
+        depicts={photo.depicts as never}
+        skyRoom={photo.skyRoom}
+        conditionNotes={photo.conditionNotes}
+        crops={photo.crops as never}
+        hold={photo.hold}
+        usedIn={photo.usedIn as never}
+        status={photo.status}
+        statusReason={typeof photo.statusReason === 'string' ? photo.statusReason : null}
+        duplicates={duplicates}
       />
     </section>
   )

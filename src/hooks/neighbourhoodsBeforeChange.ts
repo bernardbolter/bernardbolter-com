@@ -1,6 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook } from 'payload'
 
-import { validateGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
+import { boundaryCentroid, validateGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 
 function slugify(input: string): string {
   return input
@@ -45,10 +45,14 @@ export const neighbourhoodsBeforeChange: CollectionBeforeChangeHook = ({
     } else {
       data.slug = slugify(String(data.slug))
     }
-    return data
-  }
-  if (originalDoc?.slug) {
+  } else if (originalDoc?.slug) {
     data.slug = originalDoc.slug
+  }
+  const boundary = data.boundary !== undefined ? data.boundary : originalDoc?.boundary
+  const centroid = boundaryCentroid(boundary)
+  if (centroid) {
+    data.centroidLat = centroid.lat
+    data.centroidLng = centroid.lng
   }
   return data
 }

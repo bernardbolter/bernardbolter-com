@@ -883,6 +883,18 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 47 — Photo record v2 join and photo 3 (2026-12-21)
+
+**Join:** Payload can resolve `on: 'ach.sourcePhotoLinks.photo'`, but a join copies `hasMany` from that single relationship and cannot return the array-row `role`. Phase 2b therefore queries artworks by `ach.sourcePhotoLinks.photo` and attaches role in `linkedArtworks`. See `docs/addendum-photo-record-v2-dec2026.md`.
+
+**Neighbours:** `@turf` is not in the repo. Touch/overlap uses `src/lib/sourcePhotos/geo.ts`.
+
+**Photo 3:** Kept. Production `approximateDate` still contains the Commons QS suffix; `approximateDateYear` is 1480 because `parseApproximateDateYear` takes the minimum four-digit number, including `P1480`. Phase 2b did not rewrite those fields. After the v2 schema is live, fill only `sourceType = commons` and dates `1860`/`1860`/`circa` from the QS-stripped string.
+
+**Schema:** `src/scripts/add-photo-record-v2-schema.ts` was written and not run on production in this sitting.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

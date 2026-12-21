@@ -7,6 +7,8 @@ import {
   fetchCommonsImageInfo,
 } from '@/lib/sourcePhotos/commons'
 import { relationId } from '@/lib/sourcePhotos/fits'
+import { PHASH_DUPLICATE_MAX_DISTANCE } from '@/fields/sourcePhotoShared'
+import { hammingDistance } from '@/lib/sourcePhotos/phash'
 import { studioSourcePhotoOriginalApiPath } from '@/lib/sourcePhotos/paths'
 import { resolveMediaUrl } from '@/lib/studio/media'
 import { lexicalToPlain, plainToStoryNotes } from '@/lib/studio/lexicalText'
@@ -16,6 +18,9 @@ export type PhotoListFilters = {
   neighbourhood?: string
   use?: string
   status?: string
+  sourceType?: string
+  skyRoom?: string
+  subject?: string
   fitsA4?: string
   fitsA3?: string
   sharpEnough?: string
@@ -35,6 +40,9 @@ export function photoListWhere(filters: PhotoListFilters): Where {
   if (filters.neighbourhood) and.push({ neighbourhood: { equals: Number(filters.neighbourhood) } })
   if (filters.use) and.push({ use: { equals: filters.use } })
   if (filters.status) and.push({ status: { equals: filters.status } })
+  if (filters.sourceType) and.push({ sourceType: { equals: filters.sourceType } })
+  if (filters.skyRoom) and.push({ skyRoom: { equals: filters.skyRoom } })
+  if (filters.subject) and.push({ depicts: { equals: Number(filters.subject) } })
   const fitsA4 = checkboxWhere(filters.fitsA4)
   const fitsA3 = checkboxWhere(filters.fitsA3)
   const sharpEnough = checkboxWhere(filters.sharpEnough)
@@ -115,6 +123,19 @@ export type PhotoWriteInput = {
   neighbourhood?: number | null
   use?: SourcePhoto['use']
   status?: SourcePhoto['status']
+  sourceType?: SourcePhoto['sourceType']
+  clientPermission?: boolean
+  clientPermissionNote?: string
+  copies?: SourcePhoto['copies']
+  dateFrom?: number | null
+  dateTo?: number | null
+  datePrecision?: SourcePhoto['datePrecision']
+  depicts?: number[]
+  skyRoom?: SourcePhoto['skyRoom']
+  conditionNotes?: string
+  crops?: SourcePhoto['crops']
+  hold?: SourcePhoto['hold']
+  usedIn?: SourcePhoto['usedIn']
   published?: boolean
   fitsA4?: boolean
   fitsA3?: boolean
@@ -153,7 +174,19 @@ function photoDataFromInput(input: PhotoWriteInput) {
   assign('city', input.city)
   assign('neighbourhood', input.neighbourhood)
   assign('use', input.use)
-  assign('status', input.status)
+  assign('sourceType', input.sourceType)
+  assign('clientPermission', input.clientPermission)
+  assign('clientPermissionNote', input.clientPermissionNote)
+  assign('copies', input.copies)
+  assign('dateFrom', input.dateFrom)
+  assign('dateTo', input.dateTo)
+  assign('datePrecision', input.datePrecision)
+  assign('depicts', input.depicts)
+  assign('skyRoom', input.skyRoom)
+  assign('conditionNotes', input.conditionNotes)
+  assign('crops', input.crops)
+  assign('hold', input.hold)
+  assign('usedIn', input.usedIn)
   assign('published', input.published)
   assign('fitsA4', input.fitsA4)
   assign('fitsA3', input.fitsA3)
@@ -249,6 +282,7 @@ export async function importCommonsPhoto(payload: Payload, user: User, input: st
     city: info.mapped.city ?? undefined,
     use: info.mapped.use ?? undefined,
     notes: info.mapped.notes ?? undefined,
+    sourceType: 'commons',
     published: false,
   })
   return { photo, useReason: info.mapped.useReason, mapped: info.mapped }
@@ -278,5 +312,38 @@ export function serializePhoto(photo: SourcePhoto) {
         : typeof capture === 'number'
           ? capture
           : null,
+    linkedArtworks: Array.isArray(photo.linkedArtworks)
+      ? (photo.linkedArtworks as Array<{ id: number; title?: string | null; role?: string | null }>)
+      : [],
   }
+}
+
+export async function findNearDuplicatePhotos(
+  payload: Payload,
+  photo: SourcePhoto,
+): Promise<Array<{ id: number; title: string; distance: number }>> {
+  if (!photo.phash) return []
+  const found = await payload.find({
+    collection: 'source-photos',
+    where: {
+      and: [{ phash: { exists: true } }, { id: { not_equals: photo.id } }],
+    },
+    limit: 500,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return found.docs
+    .map((doc) => {
+      if (typeof doc.phash !== 'string') return null
+      const distance = hammingDistance(photo.phash as string, doc.phash)
+      if (distance > PHASH_DUPLICATE_MAX_DISTANCE) return null
+      return {
+        id: doc.id,
+        title: typeof doc.title === 'string' ? doc.title : `Photo ${doc.id}`,
+        distance,
+      }
+    })
+    .filter((item): item is { id: number; title: string; distance: number } => item != null)
+    .sort((a, b) => a.distance - b.distance)
 }

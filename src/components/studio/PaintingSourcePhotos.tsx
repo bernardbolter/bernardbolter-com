@@ -10,6 +10,7 @@ type PhotoOption = {
   neighbourhood?: string | null
   approximateDateYear?: number | null
   captureLabel?: string | null
+  role?: 'main' | 'secondary' | 'reference'
 }
 
 type DateRow = { year: number; event: string; wikiLink: string }
@@ -41,11 +42,12 @@ export function PaintingSourcePhotos({
   const [fact, setFact] = useState(colorfulFact)
   const [message, setMessage] = useState<string | null>(null)
 
-  const first = selected[0]
+  const first = selected.find((item) => item.role === 'main') ?? selected[0]
   const photoYear = first?.approximateDateYear ?? null
+  const paintingYear = yearCreated ?? null
   const captureLine = first?.captureLabel
     ? `Captured with ${first.captureLabel}.`
-    : 'Capture technology is not set on the first source photo.'
+    : 'Capture technology is not set on the main source photo.'
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -83,7 +85,10 @@ export function PaintingSourcePhotos({
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        sourcePhotos: selected.map((item) => item.id),
+        sourcePhotoLinks: selected.map((item) => ({
+          photo: item.id,
+          role: item.role ?? 'secondary',
+        })),
         keyHistoricalDates: rows,
         colorfulFact: colorfulFactReady ? fact : undefined,
       }),
@@ -96,7 +101,7 @@ export function PaintingSourcePhotos({
     <section className="studio-painting-sources">
       <h3>Source photos</h3>
       <p>
-        {photoYear ?? '—'} / {yearCreated ?? '—'}
+        {photoYear ?? '—'} / {paintingYear ?? '—'}
       </p>
       <p>{captureLine}</p>
 
@@ -112,6 +117,22 @@ export function PaintingSourcePhotos({
         {selected.map((photo, index) => (
           <li key={photo.id}>
             <Link href={`/studio/photos/${photo.id}`}>{photo.title}</Link>
+            <select
+              value={photo.role ?? 'secondary'}
+              onChange={(event) =>
+                setSelected(
+                  selected.map((item) =>
+                    item.id === photo.id
+                      ? { ...item, role: event.target.value as 'main' | 'secondary' | 'reference' }
+                      : item,
+                  ),
+                )
+              }
+            >
+              <option value="main">Main</option>
+              <option value="secondary">Secondary</option>
+              <option value="reference">Reference</option>
+            </select>
             <button type="button" onClick={() => move(index, -1)}>
               Up
             </button>
@@ -140,7 +161,15 @@ export function PaintingSourcePhotos({
         {matches.slice(0, 12).map((photo) => (
           <li key={photo.id}>
             {photo.title}
-            <button type="button" onClick={() => setSelected([...selected, photo])}>
+            <button
+              type="button"
+              onClick={() =>
+                setSelected([
+                  ...selected,
+                  { ...photo, role: selected.some((item) => item.role === 'main') ? 'secondary' : 'main' },
+                ])
+              }
+            >
               Link
             </button>
           </li>

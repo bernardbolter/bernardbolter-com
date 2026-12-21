@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
-import { SOURCE_PHOTO_CITY_OPTIONS } from '@/fields/sourcePhotoShared'
+import { NEIGHBOURHOOD_LEVEL_OPTIONS, SOURCE_PHOTO_CITY_OPTIONS } from '@/fields/sourcePhotoShared'
 import {
   neighbourhoodsBeforeChange,
   neighbourhoodsValidateBoundary,
@@ -13,7 +13,7 @@ export const Neighbourhoods: CollectionConfig = {
   labels: { singular: 'Neighbourhood', plural: 'Neighbourhoods' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'slug', 'city', 'published'],
+    defaultColumns: ['name', 'slug', 'city', 'level', 'published'],
     description: 'Neighbourhood boundaries used to place source photographs.',
   },
   access: {
@@ -58,6 +58,38 @@ export const Neighbourhoods: CollectionConfig = {
       required: true,
       options: [...SOURCE_PHOTO_CITY_OPTIONS],
       index: true,
+    },
+    {
+      name: 'level',
+      type: 'select',
+      defaultValue: 'neighbourhood',
+      options: [...NEIGHBOURHOOD_LEVEL_OPTIONS],
+      index: true,
+    },
+    {
+      name: 'parent',
+      type: 'relationship',
+      relationTo: 'neighbourhoods',
+    },
+    {
+      name: 'neighbours',
+      type: 'relationship',
+      relationTo: 'neighbourhoods',
+      hasMany: true,
+      admin: {
+        readOnly: true,
+        description: 'Computed from touching or overlapping boundaries.',
+      },
+    },
+    {
+      name: 'centroidLat',
+      type: 'number',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'centroidLng',
+      type: 'number',
+      admin: { readOnly: true },
     },
     {
       name: 'boundary',

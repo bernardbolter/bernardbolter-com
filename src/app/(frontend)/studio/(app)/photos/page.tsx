@@ -2,6 +2,8 @@ import Link from 'next/link'
 
 import {
   SOURCE_PHOTO_CITY_OPTIONS,
+  SOURCE_PHOTO_SKY_ROOM_OPTIONS,
+  SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
   SOURCE_PHOTO_STATUS_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
@@ -25,15 +27,27 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
     neighbourhood: first(params.neighbourhood),
     use: first(params.use),
     status: first(params.status),
+    sourceType: first(params.sourceType),
+    skyRoom: first(params.skyRoom),
+    subject: first(params.subject),
     fitsA4: first(params.fitsA4),
     fitsA3: first(params.fitsA3),
     sharpEnough: first(params.sharpEnough),
     published: first(params.published),
     q: first(params.q),
   }
-  const [{ docs }, neighbourhoods] = await Promise.all([
+  const [{ docs }, neighbourhoods, subjects] = await Promise.all([
     listStudioSourcePhotos(payload, user, filters),
     listStudioNeighbourhoods(payload, user),
+    payload.find({
+      collection: 'subjects',
+      sort: 'label',
+      limit: 300,
+      depth: 0,
+      locale: 'en',
+      overrideAccess: false,
+      user,
+    }),
   ])
 
   return (
@@ -47,9 +61,15 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
           <Link href="/studio/neighbourhoods" className="studio-page-header__action">
             Neighbourhoods
           </Link>
+          <Link href="/studio/photo-collections" className="studio-page-header__action">
+            Collections
+          </Link>
           <Link href="/studio/photos/new" className="studio-page-header__action">
             Add a photo
           </Link>
+          <form action="/api/studio/photos/recompute-status" method="post">
+            <button type="submit">Recompute all statuses</button>
+          </form>
         </div>
       </header>
 
@@ -84,6 +104,30 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
           {SOURCE_PHOTO_STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
+            </option>
+          ))}
+        </select>
+        <select name="sourceType" defaultValue={filters.sourceType ?? ''}>
+          <option value="">Source type</option>
+          {SOURCE_PHOTO_SOURCE_TYPE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select name="skyRoom" defaultValue={filters.skyRoom ?? ''}>
+          <option value="">Sky room</option>
+          {SOURCE_PHOTO_SKY_ROOM_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select name="subject" defaultValue={filters.subject ?? ''}>
+          <option value="">Subject</option>
+          {subjects.docs.map((item) => (
+            <option key={item.id} value={item.id}>
+              {typeof item.label === 'string' ? item.label : item.wikidataId}
             </option>
           ))}
         </select>

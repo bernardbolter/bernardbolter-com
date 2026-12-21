@@ -1,13 +1,20 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 
 import { isAdmin, isArtistOrAdmin } from '@/access/isArtistOrAdmin'
 import {
   SOURCE_PHOTO_CITY_OPTIONS,
+  SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
+  SOURCE_PHOTO_DATE_PRECISION_OPTIONS,
+  SOURCE_PHOTO_HOLD_STATE_OPTIONS,
   SOURCE_PHOTO_LICENCE_OPTIONS,
+  SOURCE_PHOTO_SKY_ROOM_OPTIONS,
+  SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
   SOURCE_PHOTO_STATUS_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
+  SOURCE_PHOTO_USED_IN_KIND_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 import { sourcePhotosAfterChange } from '@/hooks/sourcePhotosAfterChange'
+import { sourcePhotosAfterRead } from '@/hooks/sourcePhotosAfterRead'
 import { sourcePhotosBeforeChange } from '@/hooks/sourcePhotosBeforeChange'
 
 export const SourcePhotos: CollectionConfig = {
@@ -15,14 +22,17 @@ export const SourcePhotos: CollectionConfig = {
   labels: { singular: 'Source photo', plural: 'Source photos' },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'city', 'use', 'status', 'fitsA4', 'fitsA3'],
+    defaultColumns: ['title', 'city', 'use', 'status', 'sourceType', 'fitsA4', 'fitsA3'],
     description:
       'Central photo archive. Originals stay on local disk; webImage is the R2 JPEG used by the catalogue.',
   },
   access: {
     read: ({ req: { user } }) => {
       if (isArtistOrAdmin(user)) return true
-      return { published: { equals: true } }
+      const publishedOnly: Where = {
+        and: [{ published: { equals: true } }, { sourceType: { not_equals: 'client' } }],
+      }
+      return publishedOnly
     },
     create: ({ req: { user } }) => isArtistOrAdmin(user),
     update: ({ req: { user } }) => isArtistOrAdmin(user),
@@ -31,6 +41,7 @@ export const SourcePhotos: CollectionConfig = {
   hooks: {
     beforeChange: [sourcePhotosBeforeChange],
     afterChange: [sourcePhotosAfterChange],
+    afterRead: [sourcePhotosAfterRead],
   },
   fields: [
     {
@@ -114,6 +125,53 @@ export const SourcePhotos: CollectionConfig = {
       type: 'select',
       defaultValue: 'available',
       options: [...SOURCE_PHOTO_STATUS_OPTIONS],
+      admin: {
+        readOnly: true,
+        description: 'Computed from hold state and linked paintings.',
+      },
+    },
+    {
+      name: 'sourceType',
+      type: 'select',
+      options: [...SOURCE_PHOTO_SOURCE_TYPE_OPTIONS],
+      index: true,
+    },
+    {
+      name: 'clientPermission',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        condition: (data) => data?.sourceType === 'client',
+      },
+    },
+    {
+      name: 'clientPermissionNote',
+      type: 'textarea',
+      admin: {
+        condition: (data) => data?.sourceType === 'client',
+      },
+    },
+    {
+      name: 'copies',
+      type: 'array',
+      labels: { singular: 'Copy', plural: 'Copies' },
+      fields: [
+        { name: 'sourceUrl', type: 'text' },
+        { name: 'institution', type: 'text' },
+        { name: 'licence', type: 'text' },
+        { name: 'pixelWidth', type: 'number' },
+        { name: 'pixelHeight', type: 'number' },
+        { name: 'note', type: 'textarea' },
+        { name: 'isOriginal', type: 'checkbox', defaultValue: false },
+      ],
+    },
+    {
+      name: 'phash',
+      type: 'text',
+      admin: {
+        readOnly: true,
+        description: '64-bit dHash of the original, hex. Used for duplicate warnings.',
+      },
     },
     {
       name: 'creator',
@@ -132,6 +190,19 @@ export const SourcePhotos: CollectionConfig = {
       name: 'approximateDateYear',
       type: 'number',
       admin: { readOnly: true },
+    },
+    {
+      name: 'dateFrom',
+      type: 'number',
+    },
+    {
+      name: 'dateTo',
+      type: 'number',
+    },
+    {
+      name: 'datePrecision',
+      type: 'select',
+      options: [...SOURCE_PHOTO_DATE_PRECISION_OPTIONS],
     },
     {
       name: 'imageCaptureType',
@@ -233,6 +304,68 @@ export const SourcePhotos: CollectionConfig = {
       ],
     },
     {
+      name: 'depicts',
+      type: 'relationship',
+      relationTo: 'subjects',
+      hasMany: true,
+    },
+    {
+      name: 'skyRoom',
+      type: 'select',
+      options: [...SOURCE_PHOTO_SKY_ROOM_OPTIONS],
+    },
+    {
+      name: 'conditionNotes',
+      type: 'textarea',
+    },
+    {
+      name: 'crops',
+      type: 'array',
+      labels: { singular: 'Crop', plural: 'Crops' },
+      fields: [
+        {
+          name: 'aspect',
+          type: 'select',
+          options: [...SOURCE_PHOTO_CROP_ASPECT_OPTIONS],
+          required: true,
+        },
+        { name: 'x', type: 'number', min: 0, max: 1, required: true },
+        { name: 'y', type: 'number', min: 0, max: 1, required: true },
+        { name: 'w', type: 'number', min: 0, max: 1, required: true },
+        { name: 'h', type: 'number', min: 0, max: 1, required: true },
+      ],
+    },
+    {
+      name: 'hold',
+      type: 'group',
+      fields: [
+        {
+          name: 'state',
+          type: 'select',
+          defaultValue: 'none',
+          options: [...SOURCE_PHOTO_HOLD_STATE_OPTIONS],
+        },
+        { name: 'inquiryRef', type: 'text' },
+        { name: 'until', type: 'date' },
+      ],
+    },
+    {
+      name: 'usedIn',
+      type: 'array',
+      labels: { singular: 'Use', plural: 'Used in' },
+      fields: [
+        {
+          name: 'kind',
+          type: 'select',
+          options: [...SOURCE_PHOTO_USED_IN_KIND_OPTIONS],
+          required: true,
+        },
+        { name: 'url', type: 'text' },
+        { name: 'date', type: 'date' },
+        { name: 'note', type: 'textarea' },
+      ],
+    },
+    {
       name: 'storyNotes',
       type: 'richText',
       localized: true,
@@ -245,14 +378,20 @@ export const SourcePhotos: CollectionConfig = {
       type: 'textarea',
     },
     {
-      name: 'artworks',
-      type: 'join',
-      collection: 'artworks',
-      on: 'ach.sourcePhotos',
+      name: 'linkedArtworks',
+      type: 'json',
+      virtual: true,
       admin: {
+        readOnly: true,
         description:
-          'Artworks whose ACH source-photo list includes this photograph. Edit membership on the artwork.',
+          'Paintings linked through ach.sourcePhotoLinks, with role. Payload join cannot carry the array-row role.',
       },
+    },
+    {
+      name: 'statusReason',
+      type: 'text',
+      virtual: true,
+      admin: { readOnly: true },
     },
   ],
 }

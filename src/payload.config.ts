@@ -46,6 +46,8 @@ import { Redirects } from './collections/Redirects'
 import { SourcePhotoOriginals } from './collections/SourcePhotoOriginals'
 import { SourcePhotos } from './collections/SourcePhotos'
 import { Neighbourhoods } from './collections/Neighbourhoods'
+import { Subjects } from './collections/Subjects'
+import { PhotoCollections } from './collections/PhotoCollections'
 import { WebhookEvents } from './collections/WebhookEvents'
 import { Campaigns } from './collections/Campaigns'
 import { Themes } from './collections/Themes'
@@ -163,6 +165,8 @@ export default buildConfig({
     SourcePhotoOriginals,
     SourcePhotos,
     Neighbourhoods,
+    Subjects,
+    PhotoCollections,
     WebhookEvents,
   ],
   globals: [PrintSetConfig, ArtOfficialSettings, NeighborhoodCommissions],

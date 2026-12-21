@@ -923,3 +923,35 @@
 .studio-plain-list {
   padding-left: 1.2rem;
 }
+
+.studio-photo-status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  background: #e2e8f0;
+  font-weight: 700;
+}
+
+.studio-photo-crop {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  touch-action: none;
+}
+
+.studio-photo-crop img {
+  display: block;
+  max-width: 100%;
+}
+
+.studio-photo-crop__rect {
+  position: absolute;
+  border: 2px solid #b45309;
+  background: rgb(180 83 9 / 15%);
+  pointer-events: none;
+}
+
+.studio-photo-v2 {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
