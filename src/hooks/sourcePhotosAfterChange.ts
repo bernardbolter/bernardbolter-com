@@ -5,6 +5,10 @@ import sharp from 'sharp'
 
 import { fitsFromDimensions, originalRelationChanged, relationId } from '@/lib/sourcePhotos/fits'
 import { getSourcePhotosRoot, resolveAbsolutePathUnderRoot } from '@/lib/sourcePhotos/paths'
+import {
+  generateSourcePhotoWebDerivatives,
+  sourcePhotoWebImageUrl,
+} from '@/lib/sourcePhotos/webDerivatives'
 
 const WEB_LONG_SIDE = 2000
 const WEB_JPEG_QUALITY = 82
@@ -95,6 +99,15 @@ export const sourcePhotosAfterChange: CollectionAfterChangeHook = async ({
       req,
     })
     patch.webImage = media.id
+
+    const webUrl = sourcePhotoWebImageUrl(media)
+    if (webUrl) {
+      try {
+        await generateSourcePhotoWebDerivatives(Number(doc.id), webUrl, { force: true })
+      } catch (error) {
+        console.error('[source-photo-derivatives] failed', { id: doc.id, error })
+      }
+    }
   }
 
   if (Object.keys(patch).length === 0) return doc

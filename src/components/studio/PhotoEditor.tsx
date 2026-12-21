@@ -10,9 +10,11 @@ import {
   SOURCE_PHOTO_USE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
+import { PhotoCardPanel, type PhotoCardCurrentValues } from '@/components/studio/PhotoCardPanel'
 import { StreetViewMatch } from '@/components/studio/StreetViewMatch'
 import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
 import { suggestCaptureTechnology } from '@/lib/sourcePhotos/captureSuggestion'
+import type { SourcePhotoCardFields } from '@/lib/sourcePhotos/photoCard'
 
 type LinkedPainting = { id: number; title: string }
 
@@ -59,7 +61,7 @@ type PhotoEditorProps = {
       pitch?: number | null
       fov?: number | null
     } | null
-    neighbourhood?: { id: number; name?: string | null } | number | null
+    neighbourhood?: { id: number; name?: string | null; slug?: string | null } | number | null
     artworks?: { docs?: Array<{ id: number; title?: string | null } | number> } | null
   }
   downloadPath: string | null
@@ -88,6 +90,8 @@ type EditorForm = {
   notes: string
   storyNotes: string
   imageCaptureType: string
+  neighbourhood: string
+  bearing: number | null
   bearingLocked: boolean
   object: MapPoint | null
   viewpoint: MapPoint | null
@@ -95,6 +99,12 @@ type EditorForm = {
   pitch: number
   fov: number
   panoId: string
+}
+
+function neighbourhoodId(value: PhotoEditorProps['photo']['neighbourhood']): string {
+  if (typeof value === 'number') return String(value)
+  if (value && typeof value === 'object') return String(value.id)
+  return ''
 }
 
 function point(lat?: number | null, lng?: number | null): MapPoint | null {
@@ -122,6 +132,8 @@ function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
     notes: photo.notes ?? '',
     storyNotes: photo.storyNotesText ?? '',
     imageCaptureType: photo.imageCaptureTypeId != null ? String(photo.imageCaptureTypeId) : '',
+    neighbourhood: neighbourhoodId(photo.neighbourhood),
+    bearing: typeof photo.bearing === 'number' ? photo.bearing : null,
     bearingLocked: Boolean(photo.bearingLocked),
     object: point(photo.objectLat, photo.objectLng),
     viewpoint: point(photo.viewpointLat, photo.viewpointLng),
@@ -146,6 +158,8 @@ export function PhotoEditor({
   const [message, setMessage] = useState<string | null>(null)
   const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo))
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo)))
+  const [objectEstimate, setObjectEstimate] = useState(false)
+  const [viewpointEstimate, setViewpointEstimate] = useState(false)
 
   const dirty = JSON.stringify(form) !== savedSnapshot
 
@@ -166,6 +180,75 @@ export function PhotoEditor({
     ? captureTechnologies.find((item) => item.slug === suggestion.slug) ?? null
     : null
   const showSuggestion = Boolean(suggestion && !form.imageCaptureType)
+
+  const cardCurrent: PhotoCardCurrentValues = {
+    approximateDate: form.approximateDate,
+    approximateDateYear: year,
+    imageCaptureType:
+      captureTechnologies.find((item) => String(item.id) === form.imageCaptureType)?.slug ?? '',
+    city: form.city,
+    neighbourhood:
+      neighbourhoods.find((item) => String(item.id) === form.neighbourhood)?.slug ?? form.neighbourhood,
+    use: form.use,
+    status: form.status,
+    institution: form.institution,
+    creator: form.creator,
+    licence: form.licence,
+    licenceUrl: form.licenceUrl,
+    objectPin: form.object,
+    viewpointPin: form.viewpoint,
+    bearing: form.bearing,
+    bearingLocked: form.bearingLocked,
+    streetView: {
+      heading: form.heading,
+      pitch: form.pitch,
+      fov: form.fov,
+      panoId: form.panoId,
+    },
+    storyNotes: form.storyNotes,
+    notes: form.notes,
+    title: form.title,
+    altText: form.altText,
+  }
+
+  function applyCardFields(fields: SourcePhotoCardFields) {
+    setForm((current) => {
+      const next = { ...current }
+      if (fields.title !== undefined) next.title = fields.title
+      if (fields.altText !== undefined) next.altText = fields.altText
+      if (fields.creator !== undefined) next.creator = fields.creator
+      if (fields.approximateDate !== undefined) next.approximateDate = fields.approximateDate
+      if (fields.institution !== undefined) next.institution = fields.institution
+      if (fields.licence !== undefined) next.licence = fields.licence
+      if (fields.licenceUrl !== undefined) next.licenceUrl = fields.licenceUrl
+      if (fields.city !== undefined) next.city = fields.city
+      if (fields.use !== undefined) next.use = fields.use
+      if (fields.status !== undefined) next.status = fields.status
+      if (fields.notes !== undefined) next.notes = fields.notes
+      if (fields.storyNotes !== undefined) next.storyNotes = fields.storyNotes
+      if (fields.imageCaptureType) {
+        const match = captureTechnologies.find((item) => item.slug === fields.imageCaptureType)
+        if (match) next.imageCaptureType = String(match.id)
+      }
+      if (fields.neighbourhood) {
+        const match = neighbourhoods.find((item) => item.slug === fields.neighbourhood)
+        if (match) next.neighbourhood = String(match.id)
+      }
+      if (fields.objectPin) next.object = fields.objectPin
+      if (fields.viewpointPin) next.viewpoint = fields.viewpointPin
+      if (fields.bearing !== undefined) next.bearing = fields.bearing
+      if (fields.bearingLocked !== undefined) next.bearingLocked = fields.bearingLocked
+      if (fields.streetView) {
+        if (fields.streetView.heading !== undefined) next.heading = fields.streetView.heading
+        if (fields.streetView.pitch !== undefined) next.pitch = fields.streetView.pitch
+        if (fields.streetView.fov !== undefined) next.fov = fields.streetView.fov
+        if (fields.streetView.panoId !== undefined) next.panoId = fields.streetView.panoId
+      }
+      return next
+    })
+    if (fields.objectPin) setObjectEstimate(true)
+    if (fields.viewpointPin) setViewpointEstimate(true)
+  }
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -219,6 +302,8 @@ export function PhotoEditor({
           notes: form.notes,
           storyNotes: form.storyNotes,
           imageCaptureType: form.imageCaptureType ? Number(form.imageCaptureType) : null,
+          neighbourhood: form.neighbourhood ? Number(form.neighbourhood) : null,
+          bearing: form.bearingLocked ? form.bearing : undefined,
           bearingLocked: form.bearingLocked,
           objectLat: form.object?.lat ?? null,
           objectLng: form.object?.lng ?? null,
@@ -235,6 +320,8 @@ export function PhotoEditor({
       const json = (await response.json()) as { error?: string }
       if (!response.ok) throw new Error(json.error || 'Save failed.')
       setSavedSnapshot(JSON.stringify(form))
+      setObjectEstimate(false)
+      setViewpointEstimate(false)
       setMessage('Saved')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Save failed.')
@@ -260,6 +347,13 @@ export function PhotoEditor({
           {saving ? 'Saving…' : 'Save'}
         </button>
       </div>
+
+      <PhotoCardPanel
+        current={cardCurrent}
+        resolveCaptureSlug={(slug) => captureTechnologies.some((item) => item.slug === slug)}
+        resolveNeighbourhoodSlug={(slug) => neighbourhoods.some((item) => item.slug === slug)}
+        onApply={applyCardFields}
+      />
 
       <div className="studio-photo-hero">
         {photo.webImageUrl ? (
@@ -452,6 +546,20 @@ export function PhotoEditor({
               ))}
             </select>
           </label>
+          <label>
+            Neighbourhood
+            <select
+              value={form.neighbourhood}
+              onChange={(event) => setForm({ ...form, neighbourhood: event.target.value })}
+            >
+              <option value="">—</option>
+              {neighbourhoods.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="studio-photo-pins">
           <button
@@ -490,21 +598,42 @@ export function PhotoEditor({
           </li>
         </ul>
         <p>Assigned neighbourhood: {neighbourhoodName ?? 'none yet'}</p>
+        {objectEstimate || viewpointEstimate ? (
+          <div className="studio-photo-pins">
+            <p className="studio-muted">Dashed pins are card estimates. Drag or confirm them.</p>
+            {objectEstimate ? (
+              <button type="button" onClick={() => setObjectEstimate(false)}>
+                Confirm object pin
+              </button>
+            ) : null}
+            {viewpointEstimate ? (
+              <button type="button" onClick={() => setViewpointEstimate(false)}>
+                Confirm viewpoint pin
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <StudioPhotoMap
           city={form.city}
           objectPoint={form.object}
           viewpoint={form.viewpoint}
+          objectEstimate={objectEstimate}
+          viewpointEstimate={viewpointEstimate}
           selectedPin={selectedPin}
           bearingLocked={form.bearingLocked}
           neighbourhoods={neighbourhoods}
-          onObjectChange={(next) => setForm({ ...form, object: next })}
-          onViewpointChange={(next) =>
+          onObjectChange={(next) => {
+            setObjectEstimate(false)
+            setForm({ ...form, object: next })
+          }}
+          onViewpointChange={(next) => {
+            setViewpointEstimate(false)
             setForm({
               ...form,
               viewpoint: next,
               heading: form.heading || photo.bearing || 0,
             })
-          }
+          }}
         />
       </section>
 

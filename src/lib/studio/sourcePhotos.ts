@@ -126,6 +126,7 @@ export type PhotoWriteInput = {
   objectLng?: number | null
   viewpointLat?: number | null
   viewpointLng?: number | null
+  bearing?: number | null
   bearingLocked?: boolean
   streetView?: {
     panoId?: string | null
@@ -163,6 +164,7 @@ function photoDataFromInput(input: PhotoWriteInput) {
   assign('objectLng', input.objectLng)
   assign('viewpointLat', input.viewpointLat)
   assign('viewpointLng', input.viewpointLng)
+  assign('bearing', input.bearing)
   assign('bearingLocked', input.bearingLocked)
   assign('original', input.original)
   if (input.storyNotes !== undefined) data.storyNotes = plainToStoryNotes(input.storyNotes)

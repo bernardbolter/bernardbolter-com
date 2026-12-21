@@ -69,7 +69,7 @@ export const SourcePhotos: CollectionConfig = {
       admin: {
         readOnly: true,
         description:
-          'JPEG web copy on R2, generated from the original (long side 2000 px, quality 82, sRGB). Regenerated when the original changes.',
+          'JPEG web copy on R2, generated from the original (long side 2000 px, quality 82, sRGB). Regenerated when the original changes. 400/800/1200 derivatives are written beside it.',
       },
     },
     {

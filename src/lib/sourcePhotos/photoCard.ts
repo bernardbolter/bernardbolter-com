@@ -1,0 +1,300 @@
+import {
+  SOURCE_PHOTO_CITY_VALUES,
+  SOURCE_PHOTO_LICENCE_VALUES,
+  SOURCE_PHOTO_STATUS_VALUES,
+  SOURCE_PHOTO_USE_VALUES,
+} from '@/fields/sourcePhotoShared'
+
+export const SOURCE_PHOTO_CARD_ID = 'source-photo/v1'
+
+export const SOURCE_PHOTO_CARD_FIELD_KEYS = [
+  'approximateDate',
+  'approximateDateYear',
+  'imageCaptureType',
+  'city',
+  'neighbourhood',
+  'use',
+  'status',
+  'institution',
+  'creator',
+  'licence',
+  'licenceUrl',
+  'objectPin',
+  'viewpointPin',
+  'bearing',
+  'bearingLocked',
+  'streetView',
+  'storyNotes',
+  'notes',
+  'title',
+  'altText',
+] as const
+
+export type SourcePhotoCardFieldKey = (typeof SOURCE_PHOTO_CARD_FIELD_KEYS)[number]
+
+export type SourcePhotoCardPin = { lat: number; lng: number }
+
+export type SourcePhotoCardStreetView = {
+  heading?: number
+  pitch?: number
+  fov?: number
+  panoId?: string
+}
+
+export type SourcePhotoCardFields = {
+  approximateDate?: string
+  approximateDateYear?: number
+  imageCaptureType?: string
+  city?: string
+  neighbourhood?: string
+  use?: string
+  status?: string
+  institution?: string
+  creator?: string
+  licence?: string
+  licenceUrl?: string
+  objectPin?: SourcePhotoCardPin
+  viewpointPin?: SourcePhotoCardPin
+  bearing?: number
+  bearingLocked?: boolean
+  streetView?: SourcePhotoCardStreetView
+  storyNotes?: string
+  notes?: string
+  title?: string
+  altText?: string
+}
+
+export type SourcePhotoCardIssue = {
+  key: string
+  message: string
+}
+
+export type ParsedSourcePhotoCard = {
+  ok: boolean
+  card: string | null
+  label: string | null
+  confidence: string | null
+  fields: SourcePhotoCardFields
+  issues: SourcePhotoCardIssue[]
+}
+
+const FIELD_KEY_SET = new Set<string>(SOURCE_PHOTO_CARD_FIELD_KEYS)
+const META_KEYS = new Set(['card', 'label', 'confidence'])
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function asTrimmedString(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed ? trimmed : null
+}
+
+function asFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
+}
+
+function parsePin(value: unknown): SourcePhotoCardPin | null {
+  if (!isRecord(value)) return null
+  const lat = asFiniteNumber(value.lat)
+  const lng = asFiniteNumber(value.lng)
+  if (lat == null || lng == null) return null
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null
+  return { lat, lng }
+}
+
+function parseStreetView(value: unknown): SourcePhotoCardStreetView | { error: string } {
+  if (!isRecord(value)) return { error: 'streetView must be an object' }
+  const extra = Object.keys(value).filter((key) => !['heading', 'pitch', 'fov', 'panoId'].includes(key))
+  if (extra.length > 0) return { error: `streetView has unknown keys: ${extra.join(', ')}` }
+
+  const streetView: SourcePhotoCardStreetView = {}
+  if (value.heading !== undefined) {
+    const heading = asFiniteNumber(value.heading)
+    if (heading == null || heading < 0 || heading > 360) return { error: 'streetView.heading must be 0–360' }
+    streetView.heading = heading
+  }
+  if (value.pitch !== undefined) {
+    const pitch = asFiniteNumber(value.pitch)
+    if (pitch == null || pitch < -90 || pitch > 90) return { error: 'streetView.pitch must be −90–90' }
+    streetView.pitch = pitch
+  }
+  if (value.fov !== undefined) {
+    const fov = asFiniteNumber(value.fov)
+    if (fov == null || fov < 1 || fov > 180) return { error: 'streetView.fov must be 1–180' }
+    streetView.fov = fov
+  }
+  if (value.panoId !== undefined) {
+    if (typeof value.panoId !== 'string') return { error: 'streetView.panoId must be a string' }
+    streetView.panoId = value.panoId.trim()
+  }
+  return streetView
+}
+
+function parseField(
+  key: SourcePhotoCardFieldKey,
+  value: unknown,
+): { value: SourcePhotoCardFields[SourcePhotoCardFieldKey] } | { error: string } {
+  switch (key) {
+    case 'approximateDate':
+    case 'institution':
+    case 'creator':
+    case 'licenceUrl':
+    case 'storyNotes':
+    case 'notes':
+    case 'title':
+    case 'altText': {
+      if (typeof value !== 'string') return { error: `${key} must be a string` }
+      return { value: value }
+    }
+    case 'approximateDateYear': {
+      const year = asFiniteNumber(value)
+      if (year == null || !Number.isInteger(year) || year < 1 || year > 9999) {
+        return { error: 'approximateDateYear must be a whole year' }
+      }
+      return { value: year }
+    }
+    case 'imageCaptureType':
+    case 'neighbourhood': {
+      const slug = asTrimmedString(value)
+      if (!slug) return { error: `${key} must be a slug` }
+      return { value: slug }
+    }
+    case 'city': {
+      const city = asTrimmedString(value)
+      if (!city || !SOURCE_PHOTO_CITY_VALUES.includes(city as (typeof SOURCE_PHOTO_CITY_VALUES)[number])) {
+        return { error: `city must be one of ${SOURCE_PHOTO_CITY_VALUES.join(', ')}` }
+      }
+      return { value: city }
+    }
+    case 'use': {
+      const use = asTrimmedString(value)
+      if (!use || !SOURCE_PHOTO_USE_VALUES.includes(use as (typeof SOURCE_PHOTO_USE_VALUES)[number])) {
+        return { error: `use must be one of ${SOURCE_PHOTO_USE_VALUES.join(', ')}` }
+      }
+      return { value: use }
+    }
+    case 'status': {
+      const status = asTrimmedString(value)
+      if (!status || !SOURCE_PHOTO_STATUS_VALUES.includes(status as (typeof SOURCE_PHOTO_STATUS_VALUES)[number])) {
+        return { error: `status must be one of ${SOURCE_PHOTO_STATUS_VALUES.join(', ')}` }
+      }
+      return { value: status }
+    }
+    case 'licence': {
+      const licence = asTrimmedString(value)
+      if (
+        !licence ||
+        !SOURCE_PHOTO_LICENCE_VALUES.includes(licence as (typeof SOURCE_PHOTO_LICENCE_VALUES)[number])
+      ) {
+        return { error: `licence must be one of ${SOURCE_PHOTO_LICENCE_VALUES.join(', ')}` }
+      }
+      return { value: licence }
+    }
+    case 'objectPin':
+    case 'viewpointPin': {
+      const pin = parsePin(value)
+      if (!pin) return { error: `${key} must be { lat, lng } with valid coordinates` }
+      return { value: pin }
+    }
+    case 'bearing': {
+      const bearing = asFiniteNumber(value)
+      if (bearing == null || bearing < 0 || bearing > 360) return { error: 'bearing must be 0–360' }
+      return { value: bearing }
+    }
+    case 'bearingLocked': {
+      if (typeof value !== 'boolean') return { error: 'bearingLocked must be true or false' }
+      return { value }
+    }
+    case 'streetView': {
+      const streetView = parseStreetView(value)
+      if ('error' in streetView) return streetView
+      return { value: streetView }
+    }
+    default:
+      return { error: `Unsupported key ${key}` }
+  }
+}
+
+export function parseSourcePhotoCard(input: unknown): ParsedSourcePhotoCard {
+  const empty: ParsedSourcePhotoCard = {
+    ok: false,
+    card: null,
+    label: null,
+    confidence: null,
+    fields: {},
+    issues: [],
+  }
+
+  let raw: unknown = input
+  if (typeof input === 'string') {
+    try {
+      raw = JSON.parse(input) as unknown
+    } catch {
+      return { ...empty, issues: [{ key: 'card', message: 'Paste valid JSON.' }] }
+    }
+  }
+
+  if (!isRecord(raw)) {
+    return { ...empty, issues: [{ key: 'card', message: 'The card must be a JSON object.' }] }
+  }
+
+  const card = asTrimmedString(raw.card)
+  const issues: SourcePhotoCardIssue[] = []
+  if (card !== SOURCE_PHOTO_CARD_ID) {
+    issues.push({ key: 'card', message: `card must be "${SOURCE_PHOTO_CARD_ID}".` })
+  }
+
+  const label = raw.label === undefined ? null : typeof raw.label === 'string' ? raw.label : null
+  if (raw.label !== undefined && typeof raw.label !== 'string') {
+    issues.push({ key: 'label', message: 'label must be a string. It is shown and not stored.' })
+  }
+  const confidence =
+    raw.confidence === undefined
+      ? null
+      : typeof raw.confidence === 'string' || typeof raw.confidence === 'number'
+        ? String(raw.confidence)
+        : null
+  if (raw.confidence !== undefined && confidence == null) {
+    issues.push({
+      key: 'confidence',
+      message: 'confidence must be a string or number. It is shown and not stored.',
+    })
+  }
+
+  const fields: SourcePhotoCardFields = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (META_KEYS.has(key)) continue
+    if (!FIELD_KEY_SET.has(key)) {
+      issues.push({ key, message: `Unknown key "${key}".` })
+      continue
+    }
+    const parsed = parseField(key as SourcePhotoCardFieldKey, value)
+    if ('error' in parsed) {
+      issues.push({ key, message: parsed.error })
+      continue
+    }
+    ;(fields as Record<string, unknown>)[key] = parsed.value
+  }
+
+  return {
+    ok: card === SOURCE_PHOTO_CARD_ID,
+    card,
+    label,
+    confidence,
+    fields,
+    issues,
+  }
+}
+
+export function formatSourcePhotoCardValue(value: unknown): string {
+  if (value == null || value === '') return '—'
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}

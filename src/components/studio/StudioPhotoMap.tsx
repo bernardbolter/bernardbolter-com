@@ -25,6 +25,7 @@ export type MapPoint = { lat: number; lng: number }
 export type NeighbourhoodBoundary = {
   id: number
   name: string
+  slug?: string
   boundary: unknown
 }
 
@@ -32,6 +33,8 @@ type StudioPhotoMapProps = {
   city?: string | null
   objectPoint: MapPoint | null
   viewpoint: MapPoint | null
+  objectEstimate?: boolean
+  viewpointEstimate?: boolean
   selectedPin: 'object' | 'viewpoint'
   bearingLocked: boolean
   neighbourhoods: NeighbourhoodBoundary[]
@@ -114,6 +117,8 @@ export function StudioPhotoMap({
   city,
   objectPoint,
   viewpoint,
+  objectEstimate = false,
+  viewpointEstimate = false,
   selectedPin,
   bearingLocked,
   neighbourhoods,
@@ -123,24 +128,22 @@ export function StudioPhotoMap({
   const [mounted, setMounted] = useState(false)
   const [objectIcon, setObjectIcon] = useState<DivIcon | null>(null)
   const [viewpointIcon, setViewpointIcon] = useState<DivIcon | null>(null)
+  const [objectEstimateIcon, setObjectEstimateIcon] = useState<DivIcon | null>(null)
+  const [viewpointEstimateIcon, setViewpointEstimateIcon] = useState<DivIcon | null>(null)
 
   useEffect(() => {
     setMounted(true)
     void import('leaflet').then((leaflet) => {
-      setObjectIcon(
+      const pin = (className: string) =>
         leaflet.default.divIcon({
-          className: 'studio-map-pin studio-map-pin--object',
+          className,
           iconSize: [18, 18],
           iconAnchor: [9, 9],
-        }),
-      )
-      setViewpointIcon(
-        leaflet.default.divIcon({
-          className: 'studio-map-pin studio-map-pin--viewpoint',
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-        }),
-      )
+        })
+      setObjectIcon(pin('studio-map-pin studio-map-pin--object'))
+      setViewpointIcon(pin('studio-map-pin studio-map-pin--viewpoint'))
+      setObjectEstimateIcon(pin('studio-map-pin studio-map-pin--object studio-map-pin--estimate'))
+      setViewpointEstimateIcon(pin('studio-map-pin studio-map-pin--viewpoint studio-map-pin--estimate'))
     })
   }, [])
 
@@ -154,7 +157,9 @@ export function StudioPhotoMap({
   const center: [number, number] = pins ? [pins.lat, pins.lng] : [fallback.lat, fallback.lng]
   const zoom = pins ? PIN_MAP_ZOOM : CITY_MAP_ZOOM
 
-  if (!mounted || !objectIcon || !viewpointIcon) return <p className="studio-muted">Loading map…</p>
+  if (!mounted || !objectIcon || !viewpointIcon || !objectEstimateIcon || !viewpointEstimateIcon) {
+    return <p className="studio-muted">Loading map…</p>
+  }
 
   return (
     <div className="studio-location-map">
@@ -195,7 +200,7 @@ export function StudioPhotoMap({
           {objectPoint ? (
             <Marker
               position={[objectPoint.lat, objectPoint.lng]}
-              icon={objectIcon}
+              icon={objectEstimate ? objectEstimateIcon : objectIcon}
               draggable
               eventHandlers={{
                 dragend: (event) => {
@@ -211,7 +216,7 @@ export function StudioPhotoMap({
           {viewpoint ? (
             <Marker
               position={[viewpoint.lat, viewpoint.lng]}
-              icon={viewpointIcon}
+              icon={viewpointEstimate ? viewpointEstimateIcon : viewpointIcon}
               draggable
               eventHandlers={{
                 dragend: (event) => {

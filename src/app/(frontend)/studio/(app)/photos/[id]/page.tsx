@@ -54,6 +54,7 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
         neighbourhoods={neighbourhoods.docs.map((item) => ({
           id: item.id,
           name: typeof item.name === 'string' ? item.name : `Neighbourhood ${item.id}`,
+          slug: typeof item.slug === 'string' ? item.slug : undefined,
           boundary: item.boundary,
         }))}
         captureTechnologies={captureTechnologies.docs.map((item) => ({

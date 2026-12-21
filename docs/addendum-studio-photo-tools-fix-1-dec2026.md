@@ -47,6 +47,26 @@ Capture technology is a select plus a Confirm button when a year-band suggestion
 
 Reference tab `/studio/photos` is labelled **Source photos**. The list page heading matches. Input → Photos is unchanged.
 
+### Apply photo card
+
+The photo page has a collapsible **Apply photo card** panel. It accepts JSON with `"card": "source-photo/v1"`. Parser: `src/lib/sourcePhotos/photoCard.ts`. Panel: `src/components/studio/PhotoCardPanel.tsx`.
+
+Accepted keys match the prompt. `label` and `confidence` are shown and not stored. Unknown keys and bad values are listed; those keys are not applied. The panel shows current → new per valid field with a checkbox. **Apply ticked fields** writes into the form only. Save is still required.
+
+Card pins appear as dashed estimate markers until dragged or confirmed.
+
+`approximateDateYear` is accepted and shown. The stored year is still derived from `approximateDate` on save.
+
+### Web image sizes
+
+When the 2000 px web JPEG is written, `sourcePhotosAfterChange` calls `resizeArtworkDerivatives`, which writes `{basename}-400w.jpg`, `-800w.jpg`, and `-1200w.jpg` on R2. The shared pipeline sizes by width, same as primary artwork images.
+
+Backfill, not run in this sitting:
+
+```bash
+npx tsx src/scripts/backfill-source-photo-derivatives.ts
+```
+
 ## Checks
 
 | Check | Result |
@@ -54,6 +74,7 @@ Reference tab `/studio/photos` is labelled **Source photos**. The list page head
 | `tsc --noEmit` | pass |
 | `tests/unit/commonsImport.spec.ts` | 24 passed |
 | `tests/unit/sourcePhotos.spec.ts` | 11 passed |
+| `tests/unit/photoCard.spec.ts` | 3 passed |
 | Live `GET /api/source-photos?limit=1` | 200, `totalDocs` 0 |
 | Local `/studio/photos` | 307 to `/studio/login`. Editor UI was not opened. |
 
@@ -67,5 +88,6 @@ None from the fix-pass prompt.
 
 ## Not done
 
-- Not deployed. Not pushed.
+- Not deployed. Not pushed. Waiting for go before backup, merge, and live deploy.
+- Source-photo derivative backfill was not run.
 - `docs/corpus/art-official-source-of-truth.md` already had uncommitted WIP on this checkout, so this pass did not edit that file.

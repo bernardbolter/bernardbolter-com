@@ -812,6 +812,64 @@
   box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
 }
 
+.studio-map-pin--estimate {
+  background: transparent !important;
+  border-style: dashed;
+  border-width: 3px;
+}
+
+.studio-map-pin--estimate.studio-map-pin--object {
+  border-color: #c2410c;
+}
+
+.studio-map-pin--estimate.studio-map-pin--viewpoint {
+  border-color: #1d4ed8;
+}
+
+.studio-photo-card-panel {
+  border: 1px solid #d9e1ea;
+  background: #fff;
+  padding: 0.75rem 1rem;
+}
+
+.studio-photo-card-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.studio-photo-card-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+  font-weight: 600;
+}
+
+.studio-photo-card-panel textarea {
+  min-height: 8rem;
+  font: inherit;
+  font-weight: 400;
+  padding: 0.45rem 0.55rem;
+}
+
+.studio-photo-card-panel__issues {
+  color: #9a3412;
+}
+
+.studio-photo-card-panel__diff {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.studio-photo-card-panel__diff th,
+.studio-photo-card-panel__diff td {
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  padding: 0.4rem 0.35rem;
+  vertical-align: top;
+}
+
 .studio-photo-map__canvas,
 .studio-location-map__canvas {
   height: 22rem;
