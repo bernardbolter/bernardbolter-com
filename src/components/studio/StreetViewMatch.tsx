@@ -74,6 +74,10 @@ export function StreetViewMatch({
     return () => window.clearTimeout(timer)
   }, [heading, pitch, fov, panoId])
 
+  const headingValue = Number(heading)
+  const pitchValue = Number(pitch)
+  const fovValue = Number(fov)
+
   const iframeSrc = useMemo(() => {
     if (!embedKey || !viewpoint) return null
     return embedUrl({ key: embedKey, viewpoint, ...debounced })
@@ -102,7 +106,7 @@ export function StreetViewMatch({
         </p>
       )}
       <label>
-        Heading {heading.toFixed(0)}°
+        Heading {Number.isFinite(headingValue) ? headingValue.toFixed(0) : '0'}°
         <input
           type="range"
           min={0}
@@ -112,7 +116,7 @@ export function StreetViewMatch({
         />
       </label>
       <label>
-        Pitch {pitch.toFixed(0)}°
+        Pitch {Number.isFinite(pitchValue) ? pitchValue.toFixed(0) : '0'}°
         <input
           type="range"
           min={-90}
@@ -122,7 +126,7 @@ export function StreetViewMatch({
         />
       </label>
       <label>
-        Field of view {fov.toFixed(0)}°
+        Field of view {Number.isFinite(fovValue) ? fovValue.toFixed(0) : '0'}°
         <input
           type="range"
           min={10}

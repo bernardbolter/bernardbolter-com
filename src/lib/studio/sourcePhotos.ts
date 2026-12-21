@@ -216,14 +216,14 @@ export type PhotoWriteInput = {
   bearingLocked?: boolean
   streetView?: {
     panoId?: string | null
-    heading?: number | null
-    pitch?: number | null
-    fov?: number | null
+    heading?: number | string | null
+    pitch?: number | string | null
+    fov?: number | string | null
   }
   original?: number
 }
 
-function photoDataFromInput(input: PhotoWriteInput) {
+export function photoDataFromInput(input: PhotoWriteInput) {
   const data: Record<string, unknown> = {}
   const assign = (key: string, value: unknown) => {
     if (value !== undefined) data[key] = value

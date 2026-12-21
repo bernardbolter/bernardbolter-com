@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 
 import { cityFormValue, cityWriteId, parseCityWrite } from '@/lib/sourcePhotos/cityWrite'
 import { depictsAlreadyLinked, wikidataSearchMessage } from '@/lib/sourcePhotos/depictsUi'
-import { streetViewFormFromPhoto, streetViewFromWrite } from '@/lib/sourcePhotos/streetViewWrite'
+import {
+  streetViewFormFromPhoto,
+  streetViewFromWrite,
+  streetViewSaveReload,
+} from '@/lib/sourcePhotos/streetViewWrite'
+import { photoDataFromInput, serializePhoto } from '@/lib/studio/sourcePhotos'
+import type { SourcePhoto } from '@/payload-types'
 import {
   formatNearbyDistance,
   nearbyCacheKey,
@@ -50,6 +56,47 @@ describe('street view write', () => {
       streetViewFormFromPhoto({
         bearing: 165,
         streetView: { panoId: 'JiJzrSJXSmtXU3kJ_Ft6nw', heading: 148, pitch: -9, fov: 75 },
+      }),
+    ).toEqual({
+      heading: 148,
+      pitch: -9,
+      fov: 75,
+      panoId: 'JiJzrSJXSmtXU3kJ_Ft6nw',
+    })
+  })
+
+  it('saves pano id, heading, pitch, and fov and reloads them onto the form', () => {
+    const written = photoDataFromInput({
+      streetView: {
+        panoId: 'JiJzrSJXSmtXU3kJ_Ft6nw',
+        heading: '148',
+        pitch: '-9',
+        fov: '75',
+      },
+    })
+    expect(written.streetView).toEqual({
+      panoId: 'JiJzrSJXSmtXU3kJ_Ft6nw',
+      heading: 148,
+      pitch: -9,
+      fov: 75,
+    })
+    const reloaded = serializePhoto({
+      id: 3,
+      streetView: written.streetView,
+      bearing: 165,
+    } as SourcePhoto)
+    expect(streetViewFormFromPhoto(reloaded)).toEqual({
+      heading: 148,
+      pitch: -9,
+      fov: 75,
+      panoId: 'JiJzrSJXSmtXU3kJ_Ft6nw',
+    })
+    expect(
+      streetViewSaveReload({
+        panoId: 'JiJzrSJXSmtXU3kJ_Ft6nw',
+        heading: 148,
+        pitch: -9,
+        fov: 75,
       }),
     ).toEqual({
       heading: 148,

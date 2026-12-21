@@ -210,6 +210,7 @@ export function PhotoEditor({
   useReason,
 }: PhotoEditorProps) {
   const v2Ref = useRef<PhotoRecordV2Handle | null>(null)
+  const formRef = useRef<EditorForm | null>(null)
   const cropImageRef = useRef<HTMLImageElement | null>(null)
   const cropDrag = useRef<{ x: number; y: number } | null>(null)
   const viewerDrag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
@@ -233,7 +234,16 @@ export function PhotoEditor({
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo, cities))
+  formRef.current = form
   const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo, cities)))
+
+  function patchForm(patch: Partial<EditorForm> | ((current: EditorForm) => EditorForm)) {
+    setForm((current) => {
+      const next = typeof patch === 'function' ? patch(current) : { ...current, ...patch }
+      formRef.current = next
+      return next
+    })
+  }
   const [objectEstimate, setObjectEstimate] = useState(false)
   const [viewpointEstimate, setViewpointEstimate] = useState(false)
 
@@ -314,7 +324,7 @@ export function PhotoEditor({
   }
 
   function applyCardFields(fields: SourcePhotoCardFields) {
-    setForm((current) => {
+    patchForm((current) => {
       const next = { ...current }
       if (fields.title !== undefined) next.title = fields.title
       if (fields.altText !== undefined) next.altText = fields.altText
@@ -347,10 +357,11 @@ export function PhotoEditor({
       if (fields.bearing !== undefined) next.bearing = fields.bearing
       if (fields.bearingLocked !== undefined) next.bearingLocked = fields.bearingLocked
       if (fields.streetView) {
-        if (fields.streetView.heading !== undefined) next.heading = fields.streetView.heading
-        if (fields.streetView.pitch !== undefined) next.pitch = fields.streetView.pitch
-        if (fields.streetView.fov !== undefined) next.fov = fields.streetView.fov
-        if (fields.streetView.panoId !== undefined) next.panoId = fields.streetView.panoId
+        const street = streetViewFromWrite(fields.streetView)
+        if (street?.heading != null) next.heading = street.heading
+        if (street?.pitch != null) next.pitch = street.pitch
+        if (street?.fov != null) next.fov = street.fov
+        if (fields.streetView.panoId !== undefined) next.panoId = street?.panoId ?? ''
       }
       if (fields.sourceType !== undefined) next.sourceType = fields.sourceType
       if (fields.depicts !== undefined) next.depicts = fields.depicts
@@ -411,51 +422,52 @@ export function PhotoEditor({
   async function save() {
     setSaving(true)
     setMessage(null)
+    const current = formRef.current ?? form
     try {
       const response = await fetch(`/api/studio/photos/${photo.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(v2Ref.current?.getWrite() ?? {}),
-          title: form.title,
-          altText: form.altText,
-          creator: form.creator,
-          approximateDate: form.approximateDate,
-          sourceUrl: form.sourceUrl,
-          institution: form.institution,
-          licence: form.licence || undefined,
-          licenceUrl: form.licenceUrl,
-          city: cityWriteId(form.city, cities),
-          use: form.use || undefined,
-          published: form.published,
-          fitsA4: form.fitsA4,
-          fitsA3: form.fitsA3,
-          sharpEnough: form.sharpEnough,
-          notes: form.notes,
-          storyNotes: form.storyNotes,
-          imageCaptureType: form.imageCaptureType ? Number(form.imageCaptureType) : null,
-          neighbourhood: neighbourhoodOverride && form.neighbourhood ? Number(form.neighbourhood) : null,
+          title: current.title,
+          altText: current.altText,
+          creator: current.creator,
+          approximateDate: current.approximateDate,
+          sourceUrl: current.sourceUrl,
+          institution: current.institution,
+          licence: current.licence || undefined,
+          licenceUrl: current.licenceUrl,
+          city: cityWriteId(current.city, cities),
+          use: current.use || undefined,
+          published: current.published,
+          fitsA4: current.fitsA4,
+          fitsA3: current.fitsA3,
+          sharpEnough: current.sharpEnough,
+          notes: current.notes,
+          storyNotes: current.storyNotes,
+          imageCaptureType: current.imageCaptureType ? Number(current.imageCaptureType) : null,
+          neighbourhood: neighbourhoodOverride && current.neighbourhood ? Number(current.neighbourhood) : null,
           neighbourhoodOverride,
-          bearing: form.bearingLocked ? form.bearing : undefined,
-          bearingLocked: form.bearingLocked,
-          objectLat: form.object?.lat ?? null,
-          objectLng: form.object?.lng ?? null,
-          viewpointLat: form.viewpoint?.lat ?? null,
-          viewpointLng: form.viewpoint?.lng ?? null,
+          bearing: current.bearingLocked ? current.bearing : undefined,
+          bearingLocked: current.bearingLocked,
+          objectLat: current.object?.lat ?? null,
+          objectLng: current.object?.lng ?? null,
+          viewpointLat: current.viewpoint?.lat ?? null,
+          viewpointLng: current.viewpoint?.lng ?? null,
           streetView: streetViewFromWrite({
-            panoId: form.panoId || null,
-            heading: form.heading,
-            pitch: form.pitch,
-            fov: form.fov,
+            panoId: current.panoId || null,
+            heading: current.heading,
+            pitch: current.pitch,
+            fov: current.fov,
           }),
-          sourceType: form.sourceType || undefined,
-          clientPermission: form.clientPermission,
-          clientPermissionNote: form.clientPermissionNote,
-          skyRoom: form.skyRoom || undefined,
-          dateFrom: form.dateFrom ? Number(form.dateFrom) : undefined,
-          dateTo: form.dateTo ? Number(form.dateTo) : undefined,
-          datePrecision: form.datePrecision || undefined,
-          conditionNotes: form.conditionNotes || undefined,
+          sourceType: current.sourceType || undefined,
+          clientPermission: current.clientPermission,
+          clientPermissionNote: current.clientPermissionNote,
+          skyRoom: current.skyRoom || undefined,
+          dateFrom: current.dateFrom ? Number(current.dateFrom) : undefined,
+          dateTo: current.dateTo ? Number(current.dateTo) : undefined,
+          datePrecision: current.datePrecision || undefined,
+          conditionNotes: current.conditionNotes || undefined,
           crops,
         }),
       })
@@ -476,17 +488,17 @@ export function PhotoEditor({
       }
       if (!response.ok) throw new Error(json.error || 'Save failed.')
       const savedNeighbourhood = json.photo?.neighbourhood
-      let nextForm = form
+      let nextForm = current
       if (savedNeighbourhood && typeof savedNeighbourhood === 'object') {
         setAssignedName(savedNeighbourhood.name ?? `Neighbourhood ${savedNeighbourhood.id}`)
-        nextForm = { ...form, neighbourhood: String(savedNeighbourhood.id) }
+        nextForm = { ...nextForm, neighbourhood: String(savedNeighbourhood.id) }
       } else if (typeof savedNeighbourhood === 'number') {
         const match = neighbourhoods.find((item) => item.id === savedNeighbourhood)
         setAssignedName(match?.name ?? `Neighbourhood ${savedNeighbourhood}`)
-        nextForm = { ...form, neighbourhood: String(savedNeighbourhood) }
+        nextForm = { ...nextForm, neighbourhood: String(savedNeighbourhood) }
       } else {
         setAssignedName(null)
-        nextForm = { ...form, neighbourhood: '' }
+        nextForm = { ...nextForm, neighbourhood: '' }
       }
       if (typeof json.photo?.bearing === 'number') {
         nextForm = { ...nextForm, bearing: json.photo.bearing }
@@ -494,16 +506,20 @@ export function PhotoEditor({
       if (json.photo?.city !== undefined) {
         nextForm = { ...nextForm, city: cityFormValue(json.photo.city, cities) }
       }
-      if (json.photo?.streetView) {
-        const savedStreet = streetViewFormFromPhoto({
-          bearing: nextForm.bearing,
-          streetView: json.photo.streetView,
-        })
-        nextForm = { ...nextForm, ...savedStreet }
-      }
+      const savedStreet = streetViewFormFromPhoto({
+        bearing: nextForm.bearing,
+        streetView: json.photo?.streetView ?? {
+          panoId: current.panoId,
+          heading: current.heading,
+          pitch: current.pitch,
+          fov: current.fov,
+        },
+      })
+      nextForm = { ...nextForm, ...savedStreet }
       if (json.photo?.neighbourhoodOverride != null) {
         setNeighbourhoodOverride(Boolean(json.photo.neighbourhoodOverride))
       }
+      formRef.current = nextForm
       setForm(nextForm)
       setSavedSnapshot(JSON.stringify(nextForm))
       setObjectEstimate(false)
@@ -683,7 +699,7 @@ export function PhotoEditor({
             <input
               type="checkbox"
               checked={form.fitsA4}
-              onChange={(event) => setForm({ ...form, fitsA4: event.target.checked })}
+              onChange={(event) => patchForm({ fitsA4: event.target.checked })}
             />
             Fits A4
           </label>
@@ -691,7 +707,7 @@ export function PhotoEditor({
             <input
               type="checkbox"
               checked={form.fitsA3}
-              onChange={(event) => setForm({ ...form, fitsA3: event.target.checked })}
+              onChange={(event) => patchForm({ fitsA3: event.target.checked })}
             />
             Fits A3
           </label>
@@ -699,7 +715,7 @@ export function PhotoEditor({
             <input
               type="checkbox"
               checked={form.sharpEnough}
-              onChange={(event) => setForm({ ...form, sharpEnough: event.target.checked })}
+              onChange={(event) => patchForm({ sharpEnough: event.target.checked })}
             />
             Sharp enough
           </label>
@@ -707,7 +723,7 @@ export function PhotoEditor({
             <input
               type="checkbox"
               checked={form.published}
-              onChange={(event) => setForm({ ...form, published: event.target.checked })}
+              onChange={(event) => patchForm({ published: event.target.checked })}
             />
             Published
           </label>
@@ -725,28 +741,28 @@ export function PhotoEditor({
         <div className="studio-photo-form">
           <label>
             Title
-            <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} />
+            <input value={form.title} onChange={(event) => patchForm({ title: event.target.value })} />
           </label>
           <label>
             Alt text
-            <input value={form.altText} onChange={(event) => setForm({ ...form, altText: event.target.value })} />
+            <input value={form.altText} onChange={(event) => patchForm({ altText: event.target.value })} />
           </label>
           <label>
             Creator
-            <input value={form.creator} onChange={(event) => setForm({ ...form, creator: event.target.value })} />
+            <input value={form.creator} onChange={(event) => patchForm({ creator: event.target.value })} />
           </label>
           <label>
             Approximate date
             <input
               value={form.approximateDate}
-              onChange={(event) => setForm({ ...form, approximateDate: event.target.value })}
+              onChange={(event) => patchForm({ approximateDate: event.target.value })}
             />
           </label>
           <label>
             Capture technology
             <select
               value={form.imageCaptureType}
-              onChange={(event) => setForm({ ...form, imageCaptureType: event.target.value })}
+              onChange={(event) => patchForm({ imageCaptureType: event.target.value })}
             >
               <option value="">—</option>
               {captureTechnologies.map((item) => (
@@ -766,7 +782,7 @@ export function PhotoEditor({
                 disabled={!suggestedTech}
                 onClick={() => {
                   if (!suggestedTech) return
-                  setForm({ ...form, imageCaptureType: String(suggestedTech.id) })
+                  patchForm({ imageCaptureType: String(suggestedTech.id) })
                 }}
               >
                 Confirm {suggestion.name}
@@ -781,18 +797,18 @@ export function PhotoEditor({
         <div className="studio-photo-form">
           <label>
             Source URL
-            <input value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} />
+            <input value={form.sourceUrl} onChange={(event) => patchForm({ sourceUrl: event.target.value })} />
           </label>
           <label>
             Institution
             <input
               value={form.institution}
-              onChange={(event) => setForm({ ...form, institution: event.target.value })}
+              onChange={(event) => patchForm({ institution: event.target.value })}
             />
           </label>
           <label>
             Licence
-            <select value={form.licence} onChange={(event) => setForm({ ...form, licence: event.target.value })}>
+            <select value={form.licence} onChange={(event) => patchForm({ licence: event.target.value })}>
               <option value="">—</option>
               {SOURCE_PHOTO_LICENCE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -805,12 +821,12 @@ export function PhotoEditor({
             Licence URL
             <input
               value={form.licenceUrl}
-              onChange={(event) => setForm({ ...form, licenceUrl: event.target.value })}
+              onChange={(event) => patchForm({ licenceUrl: event.target.value })}
             />
           </label>
           <label>
             Use
-            <select value={form.use} onChange={(event) => setForm({ ...form, use: event.target.value })}>
+            <select value={form.use} onChange={(event) => patchForm({ use: event.target.value })}>
               <option value="">—</option>
               {SOURCE_PHOTO_USE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -823,7 +839,7 @@ export function PhotoEditor({
             Source type
             <select
               value={form.sourceType}
-              onChange={(event) => setForm({ ...form, sourceType: event.target.value })}
+              onChange={(event) => patchForm({ sourceType: event.target.value })}
             >
               <option value="">—</option>
               {SOURCE_PHOTO_SOURCE_TYPE_OPTIONS.map((option) => (
@@ -839,7 +855,7 @@ export function PhotoEditor({
                 <input
                   type="checkbox"
                   checked={form.clientPermission}
-                  onChange={(event) => setForm({ ...form, clientPermission: event.target.checked })}
+                  onChange={(event) => patchForm({ clientPermission: event.target.checked })}
                 />
                 Client permission
               </label>
@@ -847,7 +863,7 @@ export function PhotoEditor({
                 Client permission note
                 <textarea
                   value={form.clientPermissionNote}
-                  onChange={(event) => setForm({ ...form, clientPermissionNote: event.target.value })}
+                  onChange={(event) => patchForm({ clientPermissionNote: event.target.value })}
                 />
               </label>
             </>
@@ -864,7 +880,7 @@ export function PhotoEditor({
               value={form.city}
               onChange={(event) => {
                 const nextCity = event.target.value
-                setForm({ ...form, city: nextCity, neighbourhood: '' })
+                patchForm({ city: nextCity, neighbourhood: '' })
                 setNeighbourhoodOverride(false)
               }}
             >
@@ -887,7 +903,7 @@ export function PhotoEditor({
                 Neighbourhood override
                 <select
                   value={form.neighbourhood}
-                  onChange={(event) => setForm({ ...form, neighbourhood: event.target.value })}
+                  onChange={(event) => patchForm({ neighbourhood: event.target.value })}
                 >
                   <option value="">—</option>
                   {districts.map((district) => (
@@ -914,7 +930,7 @@ export function PhotoEditor({
                 type="button"
                 onClick={() => {
                   setNeighbourhoodOverride(false)
-                  setForm({ ...form, neighbourhood: autoNeighbourhood ? String(autoNeighbourhood.id) : '' })
+                  patchForm({ neighbourhood: autoNeighbourhood ? String(autoNeighbourhood.id) : '' })
                 }}
               >
                 Clear override
@@ -947,7 +963,7 @@ export function PhotoEditor({
             <input
               type="checkbox"
               checked={form.bearingLocked}
-              onChange={(event) => setForm({ ...form, bearingLocked: event.target.checked })}
+              onChange={(event) => patchForm({ bearingLocked: event.target.checked })}
             />
             Lock bearing
           </label>
@@ -990,15 +1006,15 @@ export function PhotoEditor({
           neighbourhoods={cityPlaces}
           onObjectChange={(next) => {
             setObjectEstimate(false)
-            setForm({ ...form, object: next })
+            patchForm({ object: next })
           }}
           onViewpointChange={(next) => {
             setViewpointEstimate(false)
-            setForm({
-              ...form,
+            patchForm((current) => ({
+              ...current,
               viewpoint: next,
-              heading: form.heading || photo.bearing || 0,
-            })
+              heading: current.heading || photo.bearing || 0,
+            }))
           }}
         />
       </section>
@@ -1021,10 +1037,10 @@ export function PhotoEditor({
             pitch={form.pitch}
             fov={form.fov}
             panoId={form.panoId}
-            onHeading={(heading) => setForm({ ...form, heading })}
-            onPitch={(pitch) => setForm({ ...form, pitch })}
-            onFov={(fov) => setForm({ ...form, fov })}
-            onPanoId={(panoId) => setForm({ ...form, panoId })}
+            onHeading={(heading) => patchForm({ heading })}
+            onPitch={(pitch) => patchForm({ pitch })}
+            onFov={(fov) => patchForm({ fov })}
+            onPanoId={(panoId) => patchForm({ panoId })}
           />
         </div>
       </section>
@@ -1034,13 +1050,13 @@ export function PhotoEditor({
         <div className="studio-photo-form">
           <label>
             Notes
-            <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+            <textarea value={form.notes} onChange={(event) => patchForm({ notes: event.target.value })} />
           </label>
           <label>
             Story notes
             <textarea
               value={form.storyNotes}
-              onChange={(event) => setForm({ ...form, storyNotes: event.target.value })}
+              onChange={(event) => patchForm({ storyNotes: event.target.value })}
             />
           </label>
         </div>
