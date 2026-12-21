@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   SOURCE_PHOTO_CITY_OPTIONS,
@@ -9,10 +9,18 @@ import {
   SOURCE_PHOTO_STATUS_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
+import { parseApproximateDateYear } from '@/hooks/artworkAch'
 import { StreetViewMatch } from '@/components/studio/StreetViewMatch'
 import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
+import { suggestCaptureTechnology } from '@/lib/sourcePhotos/captureSuggestion'
 
 type LinkedPainting = { id: number; title: string }
+
+type CaptureTechnologyOption = {
+  id: number
+  slug?: string | null
+  name: string
+}
 
 type PhotoEditorProps = {
   photo: {
@@ -44,6 +52,7 @@ type PhotoEditorProps = {
     viewpointLng?: number | null
     bearing?: number | null
     bearingLocked?: boolean | null
+    imageCaptureTypeId?: number | null
     streetView?: {
       panoId?: string | null
       heading?: number | null
@@ -56,7 +65,36 @@ type PhotoEditorProps = {
   downloadPath: string | null
   embedKey: string | null
   neighbourhoods: NeighbourhoodBoundary[]
+  captureTechnologies: CaptureTechnologyOption[]
   useReason?: string | null
+}
+
+type EditorForm = {
+  title: string
+  altText: string
+  creator: string
+  approximateDate: string
+  sourceUrl: string
+  institution: string
+  licence: string
+  licenceUrl: string
+  city: string
+  use: string
+  status: string
+  published: boolean
+  fitsA4: boolean
+  fitsA3: boolean
+  sharpEnough: boolean
+  notes: string
+  storyNotes: string
+  imageCaptureType: string
+  bearingLocked: boolean
+  object: MapPoint | null
+  viewpoint: MapPoint | null
+  heading: number
+  pitch: number
+  fov: number
+  panoId: string
 }
 
 function point(lat?: number | null, lng?: number | null): MapPoint | null {
@@ -64,18 +102,8 @@ function point(lat?: number | null, lng?: number | null): MapPoint | null {
   return null
 }
 
-export function PhotoEditor({
-  photo,
-  downloadPath,
-  embedKey,
-  neighbourhoods,
-  useReason,
-}: PhotoEditorProps) {
-  const [zoom, setZoom] = useState(1)
-  const [selectedPin, setSelectedPin] = useState<'object' | 'viewpoint'>('object')
-  const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
-  const [form, setForm] = useState({
+function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
+  return {
     title: photo.title ?? '',
     altText: photo.altText ?? '',
     creator: photo.creator ?? '',
@@ -93,6 +121,7 @@ export function PhotoEditor({
     sharpEnough: Boolean(photo.sharpEnough),
     notes: photo.notes ?? '',
     storyNotes: photo.storyNotesText ?? '',
+    imageCaptureType: photo.imageCaptureTypeId != null ? String(photo.imageCaptureTypeId) : '',
     bearingLocked: Boolean(photo.bearingLocked),
     object: point(photo.objectLat, photo.objectLng),
     viewpoint: point(photo.viewpointLat, photo.viewpointLng),
@@ -100,7 +129,25 @@ export function PhotoEditor({
     pitch: photo.streetView?.pitch ?? 0,
     fov: photo.streetView?.fov ?? 90,
     panoId: photo.streetView?.panoId ?? '',
-  })
+  }
+}
+
+export function PhotoEditor({
+  photo,
+  downloadPath,
+  embedKey,
+  neighbourhoods,
+  captureTechnologies,
+  useReason,
+}: PhotoEditorProps) {
+  const [zoom, setZoom] = useState(1)
+  const [selectedPin, setSelectedPin] = useState<'object' | 'viewpoint'>('object')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo))
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo)))
+
+  const dirty = JSON.stringify(form) !== savedSnapshot
 
   const neighbourhoodName = useMemo(() => {
     if (photo.neighbourhood && typeof photo.neighbourhood === 'object') {
@@ -112,6 +159,39 @@ export function PhotoEditor({
   const linked: LinkedPainting[] = (photo.artworks?.docs ?? [])
     .map((item) => (typeof item === 'object' ? { id: item.id, title: item.title || `Painting ${item.id}` } : null))
     .filter((item): item is LinkedPainting => item != null)
+
+  const year = parseApproximateDateYear(form.approximateDate)
+  const suggestion = suggestCaptureTechnology(year)
+  const suggestedTech = suggestion
+    ? captureTechnologies.find((item) => item.slug === suggestion.slug) ?? null
+    : null
+  const showSuggestion = Boolean(suggestion && !form.imageCaptureType)
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!dirty) return
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [dirty])
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!dirty) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const anchor = target.closest('a')
+      if (!anchor || anchor.target === '_blank') return
+      if (!window.confirm('You have unsaved changes. Leave this page?')) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [dirty])
 
   async function save() {
     setSaving(true)
@@ -138,6 +218,7 @@ export function PhotoEditor({
           sharpEnough: form.sharpEnough,
           notes: form.notes,
           storyNotes: form.storyNotes,
+          imageCaptureType: form.imageCaptureType ? Number(form.imageCaptureType) : null,
           bearingLocked: form.bearingLocked,
           objectLat: form.object?.lat ?? null,
           objectLng: form.object?.lng ?? null,
@@ -153,7 +234,8 @@ export function PhotoEditor({
       })
       const json = (await response.json()) as { error?: string }
       if (!response.ok) throw new Error(json.error || 'Save failed.')
-      setMessage('Saved.')
+      setSavedSnapshot(JSON.stringify(form))
+      setMessage('Saved')
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Save failed.')
     } finally {
@@ -161,68 +243,91 @@ export function PhotoEditor({
     }
   }
 
+  const sourceImage = photo.webImageUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={photo.webImageUrl} alt={form.altText || form.title} />
+  ) : (
+    <p className="studio-muted">Web image is still being generated.</p>
+  )
+
   return (
     <div className="studio-photo-editor">
-      <div className="studio-photo-editor__left">
-        <div className="studio-photo-zoom">
-          {photo.webImageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
+      <div className="studio-photo-savebar">
+        <p className="studio-photo-savebar__status" aria-live="polite">
+          {dirty ? 'Unsaved changes' : message === 'Saved' ? 'Saved' : message}
+        </p>
+        <button type="button" onClick={() => void save()} disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+
+      <div className="studio-photo-hero">
+        {photo.webImageUrl ? (
+          <div className="studio-photo-zoom">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photo.webImageUrl}
               alt={form.altText || form.title}
               style={{ transform: `scale(${zoom})` }}
               onClick={() => setZoom((value) => (value >= 3 ? 1 : value + 0.5))}
             />
-          ) : (
-            <p className="studio-muted">Web image is still being generated.</p>
-          )}
-        </div>
+          </div>
+        ) : (
+          sourceImage
+        )}
+      </div>
+
+      <section className="studio-photo-section">
+        <h3>Photo</h3>
         <p>
           {photo.pixelWidth && photo.pixelHeight
             ? `${photo.pixelWidth} × ${photo.pixelHeight} px`
             : 'Pixel size unknown'}
         </p>
-        <label>
-          <input
-            type="checkbox"
-            checked={form.fitsA4}
-            onChange={(event) => setForm({ ...form, fitsA4: event.target.checked })}
-          />
-          Fits A4
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={form.fitsA3}
-            onChange={(event) => setForm({ ...form, fitsA3: event.target.checked })}
-          />
-          Fits A3
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={form.sharpEnough}
-            onChange={(event) => setForm({ ...form, sharpEnough: event.target.checked })}
-          />
-          Sharp enough
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={form.published}
-            onChange={(event) => setForm({ ...form, published: event.target.checked })}
-          />
-          Published
-        </label>
+        <div className="studio-photo-checks">
+          <label>
+            <input
+              type="checkbox"
+              checked={form.fitsA4}
+              onChange={(event) => setForm({ ...form, fitsA4: event.target.checked })}
+            />
+            Fits A4
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={form.fitsA3}
+              onChange={(event) => setForm({ ...form, fitsA3: event.target.checked })}
+            />
+            Fits A3
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={form.sharpEnough}
+              onChange={(event) => setForm({ ...form, sharpEnough: event.target.checked })}
+            />
+            Sharp enough
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={form.published}
+              onChange={(event) => setForm({ ...form, published: event.target.checked })}
+            />
+            Published
+          </label>
+        </div>
         {downloadPath ? (
           <p>
             <a href={downloadPath}>Download original</a>
           </p>
         ) : null}
         {useReason ? <p className="studio-photo-note">{useReason}</p> : null}
-      </div>
+      </section>
 
-      <div className="studio-photo-editor__right">
+      <section className="studio-photo-section">
+        <h3>Details</h3>
         <div className="studio-photo-form">
           <label>
             Title
@@ -243,6 +348,43 @@ export function PhotoEditor({
               onChange={(event) => setForm({ ...form, approximateDate: event.target.value })}
             />
           </label>
+          <label>
+            Capture technology
+            <select
+              value={form.imageCaptureType}
+              onChange={(event) => setForm({ ...form, imageCaptureType: event.target.value })}
+            >
+              <option value="">—</option>
+              {captureTechnologies.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {showSuggestion && suggestion ? (
+            <div className="studio-photo-suggestion">
+              <p>
+                Suggested from {form.approximateDate || year}: {suggestion.name}. Confirm before it is saved.
+              </p>
+              <button
+                type="button"
+                disabled={!suggestedTech}
+                onClick={() => {
+                  if (!suggestedTech) return
+                  setForm({ ...form, imageCaptureType: String(suggestedTech.id) })
+                }}
+              >
+                Confirm {suggestion.name}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="studio-photo-section">
+        <h3>Source & licence</h3>
+        <div className="studio-photo-form">
           <label>
             Source URL
             <input value={form.sourceUrl} onChange={(event) => setForm({ ...form, sourceUrl: event.target.value })} />
@@ -273,17 +415,6 @@ export function PhotoEditor({
             />
           </label>
           <label>
-            City
-            <select value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })}>
-              <option value="">—</option>
-              {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
             Use
             <select value={form.use} onChange={(event) => setForm({ ...form, use: event.target.value })}>
               <option value="">—</option>
@@ -304,31 +435,42 @@ export function PhotoEditor({
               ))}
             </select>
           </label>
+        </div>
+      </section>
+
+      <section className="studio-photo-section">
+        <h3>Location</h3>
+        <div className="studio-photo-form">
           <label>
-            Notes
-            <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
-          </label>
-          <label>
-            Story notes
-            <textarea
-              value={form.storyNotes}
-              onChange={(event) => setForm({ ...form, storyNotes: event.target.value })}
-            />
+            City
+            <select value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })}>
+              <option value="">—</option>
+              {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
-
         <div className="studio-photo-pins">
-          <button type="button" onClick={() => setSelectedPin('object')} className={selectedPin === 'object' ? 'active' : undefined}>
-            Object pin
+          <button
+            type="button"
+            onClick={() => setSelectedPin('object')}
+            className={selectedPin === 'object' ? 'active studio-photo-pins__object' : 'studio-photo-pins__object'}
+          >
+            Place object pin
           </button>
           <button
             type="button"
             onClick={() => setSelectedPin('viewpoint')}
-            className={selectedPin === 'viewpoint' ? 'active' : undefined}
+            className={
+              selectedPin === 'viewpoint' ? 'active studio-photo-pins__viewpoint' : 'studio-photo-pins__viewpoint'
+            }
           >
-            Viewpoint pin
+            Place viewpoint pin
           </button>
-          <label>
+          <label className="studio-photo-checks__item">
             <input
               type="checkbox"
               checked={form.bearingLocked}
@@ -336,10 +478,20 @@ export function PhotoEditor({
             />
             Lock bearing
           </label>
-          <p>Assigned neighbourhood: {neighbourhoodName ?? 'none yet'}</p>
         </div>
-
+        <ul className="studio-photo-legend">
+          <li>
+            <span className="studio-photo-legend__swatch studio-photo-legend__swatch--object" />
+            Object
+          </li>
+          <li>
+            <span className="studio-photo-legend__swatch studio-photo-legend__swatch--viewpoint" />
+            Viewpoint
+          </li>
+        </ul>
+        <p>Assigned neighbourhood: {neighbourhoodName ?? 'none yet'}</p>
         <StudioPhotoMap
+          city={form.city}
           objectPoint={form.object}
           viewpoint={form.viewpoint}
           selectedPin={selectedPin}
@@ -354,49 +506,65 @@ export function PhotoEditor({
             })
           }
         />
+      </section>
 
-        <section className="studio-photo-match">
-          <h3>Match today</h3>
-          <div className="studio-photo-match__pair">
+      <section className="studio-photo-section studio-photo-match">
+        <h3>Match today</h3>
+        <div className="studio-photo-match__pair">
+          <div className="studio-photo-match__source">
             {photo.webImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photo.webImageUrl} alt="" />
-            ) : null}
-            <StreetViewMatch
-              embedKey={embedKey}
-              viewpoint={form.viewpoint}
-              heading={form.heading}
-              pitch={form.pitch}
-              fov={form.fov}
-              panoId={form.panoId}
-              onHeading={(heading) => setForm({ ...form, heading })}
-              onPitch={(pitch) => setForm({ ...form, pitch })}
-              onFov={(fov) => setForm({ ...form, fov })}
-              onPanoId={(panoId) => setForm({ ...form, panoId })}
-            />
+            ) : (
+              <p className="studio-muted">Web image is still being generated.</p>
+            )}
           </div>
-        </section>
+          <StreetViewMatch
+            embedKey={embedKey}
+            viewpoint={form.viewpoint}
+            heading={form.heading}
+            pitch={form.pitch}
+            fov={form.fov}
+            panoId={form.panoId}
+            onHeading={(heading) => setForm({ ...form, heading })}
+            onPitch={(pitch) => setForm({ ...form, pitch })}
+            onFov={(fov) => setForm({ ...form, fov })}
+            onPanoId={(panoId) => setForm({ ...form, panoId })}
+          />
+        </div>
+      </section>
 
-        <section>
-          <h3>Linked paintings</h3>
-          {linked.length === 0 ? (
-            <p className="studio-muted">No paintings link to this photograph yet.</p>
-          ) : (
-            <ul>
-              {linked.map((painting) => (
-                <li key={painting.id}>
-                  <Link href={`/studio/paintings/${painting.id}`}>{painting.title}</Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      <section className="studio-photo-section">
+        <h3>Story & notes</h3>
+        <div className="studio-photo-form">
+          <label>
+            Notes
+            <textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+          </label>
+          <label>
+            Story notes
+            <textarea
+              value={form.storyNotes}
+              onChange={(event) => setForm({ ...form, storyNotes: event.target.value })}
+            />
+          </label>
+        </div>
+      </section>
 
-        <button type="button" onClick={() => void save()} disabled={saving}>
-          Save
-        </button>
-        {message ? <p>{message}</p> : null}
-      </div>
+      <section className="studio-photo-section">
+        <h3>Linked paintings</h3>
+        {linked.length === 0 ? (
+          <p className="studio-muted">No paintings link to this photograph yet.</p>
+        ) : (
+          <ul>
+            {linked.map((painting) => (
+              <li key={painting.id}>
+                <Link href={`/studio/paintings/${painting.id}`}>{painting.title}</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

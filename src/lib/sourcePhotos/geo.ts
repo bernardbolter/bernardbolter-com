@@ -25,6 +25,29 @@ export function bearingDegrees(
   return (θ + 360) % 360
 }
 
+const COMPASS_WORDS = [
+  'north',
+  'northeast',
+  'east',
+  'southeast',
+  'south',
+  'southwest',
+  'west',
+  'northwest',
+] as const
+
+/** Eight-point compass word for a bearing in degrees. 190° is south. */
+export function compassWord(bearing: number): (typeof COMPASS_WORDS)[number] {
+  const normalized = ((bearing % 360) + 360) % 360
+  const index = Math.round(normalized / 45) % 8
+  return COMPASS_WORDS[index]
+}
+
+export function formatBearing(bearing: number): string {
+  const rounded = Math.round(((bearing % 360) + 360) % 360) % 360
+  return `${rounded}° · ${compassWord(bearing)}`
+}
+
 export function isFiniteCoord(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }

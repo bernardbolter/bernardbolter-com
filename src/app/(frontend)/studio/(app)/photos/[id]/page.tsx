@@ -3,7 +3,12 @@ import { notFound } from 'next/navigation'
 import { PhotoEditor } from '@/components/studio/PhotoEditor'
 import { getStudioPayload } from '@/lib/studio/getStudioPayload'
 import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
-import { getStudioSourcePhoto, originalDownloadPath, serializePhoto } from '@/lib/studio/sourcePhotos'
+import {
+  getStudioSourcePhoto,
+  listStudioCaptureTechnologies,
+  originalDownloadPath,
+  serializePhoto,
+} from '@/lib/studio/sourcePhotos'
 
 type PageProps = {
   params: Promise<{ id: string }>
@@ -23,9 +28,10 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
     notFound()
   }
 
-  const [downloadPath, neighbourhoods, query] = await Promise.all([
+  const [downloadPath, neighbourhoods, captureTechnologies, query] = await Promise.all([
     originalDownloadPath(payload, photo.original),
     listStudioNeighbourhoods(payload, user),
+    listStudioCaptureTechnologies(payload, user),
     searchParams,
   ])
 
@@ -49,6 +55,11 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
           id: item.id,
           name: typeof item.name === 'string' ? item.name : `Neighbourhood ${item.id}`,
           boundary: item.boundary,
+        }))}
+        captureTechnologies={captureTechnologies.docs.map((item) => ({
+          id: item.id,
+          slug: item.slug,
+          name: typeof item.name === 'string' ? item.name : `Technology ${item.id}`,
         }))}
       />
     </section>

@@ -121,6 +121,7 @@ export type PhotoWriteInput = {
   sharpEnough?: boolean
   notes?: string
   storyNotes?: string
+  imageCaptureType?: number | null
   objectLat?: number | null
   objectLng?: number | null
   viewpointLat?: number | null
@@ -157,6 +158,7 @@ function photoDataFromInput(input: PhotoWriteInput) {
   assign('fitsA3', input.fitsA3)
   assign('sharpEnough', input.sharpEnough)
   assign('notes', input.notes)
+  assign('imageCaptureType', input.imageCaptureType)
   assign('objectLat', input.objectLat)
   assign('objectLng', input.objectLng)
   assign('viewpointLat', input.viewpointLat)
@@ -239,8 +241,10 @@ export async function importCommonsPhoto(payload: Payload, user: User, input: st
     creator: info.mapped.creator ?? undefined,
     approximateDate: info.mapped.approximateDate ?? undefined,
     sourceUrl: info.filePageUrl,
+    institution: info.mapped.institution ?? undefined,
     licence: info.mapped.licence,
     licenceUrl: info.mapped.licenceUrl ?? undefined,
+    city: info.mapped.city ?? undefined,
     use: info.mapped.use ?? undefined,
     notes: info.mapped.notes ?? undefined,
     published: false,
@@ -248,10 +252,29 @@ export async function importCommonsPhoto(payload: Payload, user: User, input: st
   return { photo, useReason: info.mapped.useReason, mapped: info.mapped }
 }
 
+export async function listStudioCaptureTechnologies(payload: Payload, user: User) {
+  return payload.find({
+    collection: 'image-capture-technologies',
+    sort: 'name',
+    limit: 100,
+    depth: 0,
+    locale: 'en',
+    overrideAccess: false,
+    user,
+  })
+}
+
 export function serializePhoto(photo: SourcePhoto) {
+  const capture = photo.imageCaptureType
   return {
     ...photo,
     storyNotesText: lexicalToPlain(photo.storyNotes),
     webImageUrl: webImageUrl(photo),
+    imageCaptureTypeId:
+      typeof capture === 'object' && capture && 'id' in capture
+        ? capture.id
+        : typeof capture === 'number'
+          ? capture
+          : null,
   }
 }

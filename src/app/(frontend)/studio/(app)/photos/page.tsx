@@ -40,7 +40,7 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
     <section>
       <header className="studio-page-header">
         <div>
-          <h2>Photos</h2>
+          <h2>Source photos</h2>
           <p className="studio-muted">Central source-photo archive.</p>
         </div>
         <div className="studio-page-header__actions">

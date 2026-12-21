@@ -2,11 +2,12 @@
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
-import type { Icon, LeafletMouseEvent } from 'leaflet'
+import type { DivIcon, LeafletMouseEvent } from 'leaflet'
 
 import 'leaflet/dist/leaflet.css'
 
-import { bearingDegrees } from '@/lib/sourcePhotos/geo'
+import { cityMapCenter, CITY_MAP_ZOOM, PIN_MAP_ZOOM } from '@/lib/sourcePhotos/cityCenters'
+import { bearingDegrees, formatBearing } from '@/lib/sourcePhotos/geo'
 
 const MapContainer = dynamic(() => import('react-leaflet').then((mod) => mod.MapContainer), {
   ssr: false,
@@ -19,8 +20,6 @@ const Polyline = dynamic(() => import('react-leaflet').then((mod) => mod.Polylin
 const Polygon = dynamic(() => import('react-leaflet').then((mod) => mod.Polygon), { ssr: false })
 const GeoJSON = dynamic(() => import('react-leaflet').then((mod) => mod.GeoJSON), { ssr: false })
 
-const BERLIN: [number, number] = [52.52, 13.405]
-
 export type MapPoint = { lat: number; lng: number }
 
 export type NeighbourhoodBoundary = {
@@ -30,6 +29,7 @@ export type NeighbourhoodBoundary = {
 }
 
 type StudioPhotoMapProps = {
+  city?: string | null
   objectPoint: MapPoint | null
   viewpoint: MapPoint | null
   selectedPin: 'object' | 'viewpoint'
@@ -57,6 +57,27 @@ function MapClickHandler({
   return null
 }
 
+function MapViewSync({
+  lat,
+  lng,
+  zoom,
+  enabled,
+}: {
+  lat: number
+  lng: number
+  zoom: number
+  enabled: boolean
+}) {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useMap } = require('react-leaflet') as typeof import('react-leaflet')
+  const map = useMap()
+  useEffect(() => {
+    if (!enabled) return
+    map.setView([lat, lng], zoom)
+  }, [enabled, lat, lng, zoom, map])
+  return null
+}
+
 function destinationPoint(lat: number, lng: number, bearing: number, metres: number): [number, number] {
   const radius = 6371000
   const δ = metres / radius
@@ -79,7 +100,18 @@ function viewCone(viewpoint: MapPoint, bearing: number): [number, number][] {
   return [[viewpoint.lat, viewpoint.lng], left, right]
 }
 
+function pinCenter(objectPoint: MapPoint | null, viewpoint: MapPoint | null): MapPoint | null {
+  if (objectPoint && viewpoint) {
+    return {
+      lat: (objectPoint.lat + viewpoint.lat) / 2,
+      lng: (objectPoint.lng + viewpoint.lng) / 2,
+    }
+  }
+  return viewpoint ?? objectPoint
+}
+
 export function StudioPhotoMap({
+  city,
   objectPoint,
   viewpoint,
   selectedPin,
@@ -89,17 +121,24 @@ export function StudioPhotoMap({
   onViewpointChange,
 }: StudioPhotoMapProps) {
   const [mounted, setMounted] = useState(false)
-  const [icon, setIcon] = useState<Icon | null>(null)
+  const [objectIcon, setObjectIcon] = useState<DivIcon | null>(null)
+  const [viewpointIcon, setViewpointIcon] = useState<DivIcon | null>(null)
 
   useEffect(() => {
     setMounted(true)
     void import('leaflet').then((leaflet) => {
-      setIcon(
-        leaflet.default.icon({
-          iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-          shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-          iconSize: [25, 41],
-          iconAnchor: [12, 41],
+      setObjectIcon(
+        leaflet.default.divIcon({
+          className: 'studio-map-pin studio-map-pin--object',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        }),
+      )
+      setViewpointIcon(
+        leaflet.default.divIcon({
+          className: 'studio-map-pin studio-map-pin--viewpoint',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
         }),
       )
     })
@@ -110,22 +149,22 @@ export function StudioPhotoMap({
     return bearingDegrees(viewpoint.lat, viewpoint.lng, objectPoint.lat, objectPoint.lng)
   }, [objectPoint, viewpoint])
 
-  if (!mounted || !icon) return <p className="studio-muted">Loading map…</p>
+  const pins = pinCenter(objectPoint, viewpoint)
+  const fallback = cityMapCenter(city)
+  const center: [number, number] = pins ? [pins.lat, pins.lng] : [fallback.lat, fallback.lng]
+  const zoom = pins ? PIN_MAP_ZOOM : CITY_MAP_ZOOM
 
-  const center: [number, number] = viewpoint
-    ? [viewpoint.lat, viewpoint.lng]
-    : objectPoint
-      ? [objectPoint.lat, objectPoint.lng]
-      : BERLIN
+  if (!mounted || !objectIcon || !viewpointIcon) return <p className="studio-muted">Loading map…</p>
 
   return (
     <div className="studio-location-map">
       <div className="studio-location-map__canvas studio-photo-map__canvas">
-        <MapContainer center={center} zoom={objectPoint || viewpoint ? 15 : 12} style={{ height: '100%', width: '100%' }}>
+        <MapContainer center={center} zoom={zoom} style={{ height: '100%', width: '100%' }}>
           <TileLayer
             attribution="&copy; OpenStreetMap"
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+          <MapViewSync lat={center[0]} lng={center[1]} zoom={zoom} enabled={!pins} />
           <MapClickHandler
             onPick={(next) => {
               if (selectedPin === 'object') onObjectChange(next)
@@ -156,7 +195,7 @@ export function StudioPhotoMap({
           {objectPoint ? (
             <Marker
               position={[objectPoint.lat, objectPoint.lng]}
-              icon={icon}
+              icon={objectIcon}
               draggable
               eventHandlers={{
                 dragend: (event) => {
@@ -172,7 +211,7 @@ export function StudioPhotoMap({
           {viewpoint ? (
             <Marker
               position={[viewpoint.lat, viewpoint.lng]}
-              icon={icon}
+              icon={viewpointIcon}
               draggable
               eventHandlers={{
                 dragend: (event) => {
@@ -189,7 +228,7 @@ export function StudioPhotoMap({
       </div>
       <p className="studio-location-map__coords">
         {bearing != null
-          ? `Bearing ${bearing.toFixed(1)}°${bearingLocked ? ' (locked)' : ''}`
+          ? `${formatBearing(bearing)}${bearingLocked ? ' (locked)' : ''}`
           : 'Place the object and viewpoint pins'}
       </p>
     </div>
