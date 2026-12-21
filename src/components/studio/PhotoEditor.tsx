@@ -1,18 +1,25 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  SOURCE_PHOTO_CITY_OPTIONS,
+  SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
   SOURCE_PHOTO_LICENCE_OPTIONS,
+  SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
 import { PhotoCardPanel, type PhotoCardCurrentValues } from '@/components/studio/PhotoCardPanel'
+import {
+  PhotoRecordV2Panel,
+  type PhotoRecordV2Handle,
+} from '@/components/studio/PhotoRecordV2Panel'
 import { StreetViewMatch } from '@/components/studio/StreetViewMatch'
 import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
+import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
 import { suggestCaptureTechnology } from '@/lib/sourcePhotos/captureSuggestion'
+import { findSmallestContainingBoundaryId } from '@/lib/sourcePhotos/geo'
 import type { SourcePhotoCardFields } from '@/lib/sourcePhotos/photoCard'
 
 type LinkedPainting = { id: number; title: string }
@@ -21,6 +28,14 @@ type CaptureTechnologyOption = {
   id: number
   slug?: string | null
   name: string
+}
+
+type CropRow = {
+  aspect: '1:1' | '1:2' | '2:1' | 'other'
+  x: number
+  y: number
+  w: number
+  h: number
 }
 
 type PhotoEditorProps = {
@@ -35,7 +50,22 @@ type PhotoEditorProps = {
     institution?: string | null
     licence?: string | null
     licenceUrl?: string | null
-    city?: string | null
+    city?: string | number | { id: number; slug?: string | null; name?: string | null } | null
+    neighbourhoodOverride?: boolean | null
+    sourceType?: string | null
+    clientPermission?: boolean | null
+    clientPermissionNote?: string | null
+    copies?: unknown
+    dateFrom?: number | null
+    dateTo?: number | null
+    datePrecision?: string | null
+    depicts?: unknown
+    skyRoom?: string | null
+    conditionNotes?: string | null
+    crops?: CropRow[] | null
+    hold?: { state?: string | null; inquiryRef?: string | null; until?: string | null } | null
+    usedIn?: unknown
+    duplicates?: Array<{ id: number; title: string; distance: number }>
     use?: string | null
     status?: string | null
     published?: boolean | null
@@ -47,6 +77,7 @@ type PhotoEditorProps = {
     pixelWidth?: number | null
     pixelHeight?: number | null
     webImageUrl?: string | null
+    webImageDisplayUrl?: string | null
     objectLat?: number | null
     objectLng?: number | null
     viewpointLat?: number | null
@@ -68,6 +99,7 @@ type PhotoEditorProps = {
   downloadPath: string | null
   embedKey: string | null
   neighbourhoods: NeighbourhoodBoundary[]
+  cities: Array<{ id: number; name: string; slug: string }>
   captureTechnologies: CaptureTechnologyOption[]
   useReason?: string | null
 }
@@ -101,6 +133,8 @@ type EditorForm = {
   fov: number
   panoId: string
   sourceType: string
+  clientPermission: boolean
+  clientPermissionNote: string
   depicts: string[]
   skyRoom: string
   dateFrom: string
@@ -130,7 +164,7 @@ function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
     institution: photo.institution ?? '',
     licence: photo.licence ?? '',
     licenceUrl: photo.licenceUrl ?? '',
-    city: photo.city ?? '',
+    city: String(cityRelationId(photo.city) ?? ''),
     use: photo.use ?? '',
     status: photo.status ?? 'available',
     published: Boolean(photo.published),
@@ -149,7 +183,9 @@ function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
     pitch: photo.streetView?.pitch ?? 0,
     fov: photo.streetView?.fov ?? 90,
     panoId: photo.streetView?.panoId ?? '',
-    sourceType: '',
+    sourceType: photo.sourceType ?? '',
+    clientPermission: Boolean(photo.clientPermission),
+    clientPermissionNote: photo.clientPermissionNote ?? '',
     depicts: [],
     skyRoom: '',
     dateFrom: '',
@@ -164,10 +200,30 @@ export function PhotoEditor({
   downloadPath,
   embedKey,
   neighbourhoods,
+  cities,
   captureTechnologies,
   useReason,
 }: PhotoEditorProps) {
-  const [zoom, setZoom] = useState(1)
+  const v2Ref = useRef<PhotoRecordV2Handle | null>(null)
+  const cropImageRef = useRef<HTMLImageElement | null>(null)
+  const cropDrag = useRef<{ x: number; y: number } | null>(null)
+  const viewerDrag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const [viewerOpen, setViewerOpen] = useState(false)
+  const [viewerZoom, setViewerZoom] = useState(1)
+  const [viewerPan, setViewerPan] = useState({ x: 0, y: 0 })
+  const [drawCrop, setDrawCrop] = useState(false)
+  const [cropAspect, setCropAspect] = useState<CropRow['aspect']>('1:1')
+  const [crops, setCrops] = useState<CropRow[]>(photo.crops ?? [])
+  const [cropDraft, setCropDraft] = useState<CropRow | null>(null)
+  const [neighbourhoodOverride, setNeighbourhoodOverride] = useState(Boolean(photo.neighbourhoodOverride))
+  const [assignedName, setAssignedName] = useState<string | null>(
+    photo.neighbourhood && typeof photo.neighbourhood === 'object'
+      ? photo.neighbourhood.name ?? `Neighbourhood ${photo.neighbourhood.id}`
+      : typeof photo.neighbourhood === 'number'
+        ? neighbourhoods.find((item) => item.id === photo.neighbourhood)?.name ??
+          `Neighbourhood ${photo.neighbourhood}`
+        : null,
+  )
   const [selectedPin, setSelectedPin] = useState<'object' | 'viewpoint'>('object')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -177,20 +233,36 @@ export function PhotoEditor({
   const [viewpointEstimate, setViewpointEstimate] = useState(false)
 
   const dirty = JSON.stringify(form) !== savedSnapshot
+  const displayImage = photo.webImageDisplayUrl || photo.webImageUrl
 
-  const neighbourhoodName = useMemo(() => {
-    if (photo.neighbourhood && typeof photo.neighbourhood === 'object') {
-      return photo.neighbourhood.name ?? `Neighbourhood ${photo.neighbourhood.id}`
-    }
-    return null
-  }, [photo.neighbourhood])
+  const selectedCity = cities.find((item) => String(item.id) === form.city)
+  const cityPlaces = neighbourhoods.filter(
+    (item) => item.level !== 'city' && (!form.city || String(item.cityId ?? '') === form.city),
+  )
+  const autoNeighbourhood = useMemo(() => {
+    if (!form.object) return null
+    const matchId = findSmallestContainingBoundaryId(
+      form.object.lat,
+      form.object.lng,
+      cityPlaces.map((item) => ({
+        id: item.id,
+        boundary: item.boundary,
+        city: item.cityId ?? null,
+        level: item.level ?? 'neighbourhood',
+      })),
+      form.city ? Number(form.city) : null,
+    )
+    return cityPlaces.find((item) => item.id === matchId) ?? null
+  }, [cityPlaces, form.city, form.object])
 
-  const linked: Array<LinkedPainting & { role?: string | null }> = (photo.linkedArtworks ?? [])
-    .map((item) => ({
-      id: item.id,
-      title: item.title || `Painting ${item.id}`,
-      role: item.role,
-    }))
+  const districts = cityPlaces.filter((item) => item.level === 'district')
+  const neighbourhoodOptions = cityPlaces.filter((item) => item.level !== 'district')
+
+  const linked: Array<LinkedPainting & { role?: string | null }> = (photo.linkedArtworks ?? []).map((item) => ({
+    id: item.id,
+    title: item.title || `Painting ${item.id}`,
+    role: item.role,
+  }))
 
   const year = parseApproximateDateYear(form.approximateDate)
   const suggestion = suggestCaptureTechnology(year)
@@ -204,7 +276,7 @@ export function PhotoEditor({
     approximateDateYear: year,
     imageCaptureType:
       captureTechnologies.find((item) => String(item.id) === form.imageCaptureType)?.slug ?? '',
-    city: form.city,
+    city: selectedCity?.slug ?? form.city,
     neighbourhood:
       neighbourhoods.find((item) => String(item.id) === form.neighbourhood)?.slug ?? form.neighbourhood,
     use: form.use,
@@ -246,7 +318,10 @@ export function PhotoEditor({
       if (fields.institution !== undefined) next.institution = fields.institution
       if (fields.licence !== undefined) next.licence = fields.licence
       if (fields.licenceUrl !== undefined) next.licenceUrl = fields.licenceUrl
-      if (fields.city !== undefined) next.city = fields.city
+      if (fields.city !== undefined) {
+        const match = cities.find((item) => item.slug === fields.city)
+        if (match) next.city = String(match.id)
+      }
       if (fields.use !== undefined) next.use = fields.use
       if (fields.status !== undefined) next.status = fields.status
       if (fields.notes !== undefined) next.notes = fields.notes
@@ -257,7 +332,10 @@ export function PhotoEditor({
       }
       if (fields.neighbourhood) {
         const match = neighbourhoods.find((item) => item.slug === fields.neighbourhood)
-        if (match) next.neighbourhood = String(match.id)
+        if (match) {
+          next.neighbourhood = String(match.id)
+          setNeighbourhoodOverride(true)
+        }
       }
       if (fields.objectPin) next.object = fields.objectPin
       if (fields.viewpointPin) next.viewpoint = fields.viewpointPin
@@ -308,6 +386,23 @@ export function PhotoEditor({
     return () => document.removeEventListener('click', onClick, true)
   }, [dirty])
 
+  function cropPointerFrac(event: React.PointerEvent<HTMLDivElement>) {
+    const image = cropImageRef.current
+    if (!image) return null
+    const rect = image.getBoundingClientRect()
+    return {
+      x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
+      y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
+    }
+  }
+
+  function cropAspectRatio() {
+    if (cropAspect === '1:1') return 1
+    if (cropAspect === '1:2') return 0.5
+    if (cropAspect === '2:1') return 2
+    return null
+  }
+
   async function save() {
     setSaving(true)
     setMessage(null)
@@ -316,6 +411,7 @@ export function PhotoEditor({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...(v2Ref.current?.getWrite() ?? {}),
           title: form.title,
           altText: form.altText,
           creator: form.creator,
@@ -324,7 +420,7 @@ export function PhotoEditor({
           institution: form.institution,
           licence: form.licence || undefined,
           licenceUrl: form.licenceUrl,
-          city: form.city || undefined,
+          city: form.city ? Number(form.city) : null,
           use: form.use || undefined,
           published: form.published,
           fitsA4: form.fitsA4,
@@ -333,7 +429,8 @@ export function PhotoEditor({
           notes: form.notes,
           storyNotes: form.storyNotes,
           imageCaptureType: form.imageCaptureType ? Number(form.imageCaptureType) : null,
-          neighbourhood: form.neighbourhood ? Number(form.neighbourhood) : null,
+          neighbourhood: neighbourhoodOverride && form.neighbourhood ? Number(form.neighbourhood) : null,
+          neighbourhoodOverride,
           bearing: form.bearingLocked ? form.bearing : undefined,
           bearingLocked: form.bearingLocked,
           objectLat: form.object?.lat ?? null,
@@ -347,16 +444,46 @@ export function PhotoEditor({
             fov: form.fov,
           },
           sourceType: form.sourceType || undefined,
+          clientPermission: form.clientPermission,
+          clientPermissionNote: form.clientPermissionNote,
           skyRoom: form.skyRoom || undefined,
           dateFrom: form.dateFrom ? Number(form.dateFrom) : undefined,
           dateTo: form.dateTo ? Number(form.dateTo) : undefined,
           datePrecision: form.datePrecision || undefined,
           conditionNotes: form.conditionNotes || undefined,
+          crops,
         }),
       })
-      const json = (await response.json()) as { error?: string }
+      const json = (await response.json()) as {
+        error?: string
+        photo?: {
+          neighbourhood?: { name?: string | null; id: number } | number | null
+          neighbourhoodOverride?: boolean | null
+          bearing?: number | null
+        }
+      }
       if (!response.ok) throw new Error(json.error || 'Save failed.')
-      setSavedSnapshot(JSON.stringify(form))
+      const savedNeighbourhood = json.photo?.neighbourhood
+      let nextForm = form
+      if (savedNeighbourhood && typeof savedNeighbourhood === 'object') {
+        setAssignedName(savedNeighbourhood.name ?? `Neighbourhood ${savedNeighbourhood.id}`)
+        nextForm = { ...form, neighbourhood: String(savedNeighbourhood.id) }
+      } else if (typeof savedNeighbourhood === 'number') {
+        const match = neighbourhoods.find((item) => item.id === savedNeighbourhood)
+        setAssignedName(match?.name ?? `Neighbourhood ${savedNeighbourhood}`)
+        nextForm = { ...form, neighbourhood: String(savedNeighbourhood) }
+      } else {
+        setAssignedName(null)
+        nextForm = { ...form, neighbourhood: '' }
+      }
+      if (typeof json.photo?.bearing === 'number') {
+        nextForm = { ...nextForm, bearing: json.photo.bearing }
+      }
+      if (json.photo?.neighbourhoodOverride != null) {
+        setNeighbourhoodOverride(Boolean(json.photo.neighbourhoodOverride))
+      }
+      setForm(nextForm)
+      setSavedSnapshot(JSON.stringify(nextForm))
       setObjectEstimate(false)
       setViewpointEstimate(false)
       setMessage('Saved')
@@ -367,9 +494,9 @@ export function PhotoEditor({
     }
   }
 
-  const sourceImage = photo.webImageUrl ? (
+  const sourceImage = displayImage ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={photo.webImageUrl} alt={form.altText || form.title} />
+    <img src={displayImage} alt={form.altText || form.title} />
   ) : (
     <p className="studio-muted">Web image is still being generated.</p>
   )
@@ -385,6 +512,8 @@ export function PhotoEditor({
         </button>
       </div>
 
+      <p className="studio-photo-status-badge">{photo.statusReason || form.status}</p>
+
       <PhotoCardPanel
         current={cardCurrent}
         resolveCaptureSlug={(slug) => captureTechnologies.some((item) => item.slug === slug)}
@@ -393,20 +522,132 @@ export function PhotoEditor({
       />
 
       <div className="studio-photo-hero">
-        {photo.webImageUrl ? (
-          <div className="studio-photo-zoom">
+        {displayImage ? (
+          <div
+            className="studio-photo-crop"
+            onPointerDown={(event) => {
+              if (!drawCrop) return
+              const pointFrac = cropPointerFrac(event)
+              if (!pointFrac) return
+              cropDrag.current = pointFrac
+              setCropDraft({ aspect: cropAspect, x: pointFrac.x, y: pointFrac.y, w: 0, h: 0 })
+            }}
+            onPointerMove={(event) => {
+              if (!drawCrop || !cropDrag.current) return
+              const pointFrac = cropPointerFrac(event)
+              if (!pointFrac) return
+              let w = pointFrac.x - cropDrag.current.x
+              let h = pointFrac.y - cropDrag.current.y
+              const ratio = cropAspectRatio()
+              if (ratio) {
+                const image = cropImageRef.current
+                const pixelRatio = image ? image.naturalWidth / image.naturalHeight : 1
+                h = w / ratio / pixelRatio
+              }
+              const x = w < 0 ? cropDrag.current.x + w : cropDrag.current.x
+              const y = h < 0 ? cropDrag.current.y + h : cropDrag.current.y
+              setCropDraft({
+                aspect: cropAspect,
+                x: Math.max(0, x),
+                y: Math.max(0, y),
+                w: Math.min(1, Math.abs(w)),
+                h: Math.min(1, Math.abs(h)),
+              })
+            }}
+            onPointerUp={() => {
+              if (cropDraft && cropDraft.w > 0.01 && cropDraft.h > 0.01) {
+                setCrops((current) => [...current, cropDraft])
+              }
+              cropDrag.current = null
+              setCropDraft(null)
+            }}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={photo.webImageUrl}
+              ref={cropImageRef}
+              src={displayImage}
               alt={form.altText || form.title}
-              style={{ transform: `scale(${zoom})` }}
-              onClick={() => setZoom((value) => (value >= 3 ? 1 : value + 0.5))}
+              onClick={() => {
+                if (!drawCrop) {
+                  setViewerOpen(true)
+                  setViewerZoom(1)
+                  setViewerPan({ x: 0, y: 0 })
+                }
+              }}
             />
+            {[...crops, ...(cropDraft ? [cropDraft] : [])].map((crop, index) => (
+              <span
+                key={index}
+                className="studio-photo-crop__rect"
+                style={{
+                  left: `${crop.x * 100}%`,
+                  top: `${crop.y * 100}%`,
+                  width: `${crop.w * 100}%`,
+                  height: `${crop.h * 100}%`,
+                }}
+              />
+            ))}
           </div>
         ) : (
           sourceImage
         )}
+        <div className="studio-photo-checks">
+          <label>
+            <input type="checkbox" checked={drawCrop} onChange={(event) => setDrawCrop(event.target.checked)} />
+            Draw crop
+          </label>
+          <label>
+            Crop aspect
+            <select
+              value={cropAspect}
+              onChange={(event) => setCropAspect(event.target.value as CropRow['aspect'])}
+            >
+              {SOURCE_PHOTO_CROP_ASPECT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
+
+      {viewerOpen && displayImage ? (
+        <div
+          className="studio-photo-viewer"
+          onClick={() => setViewerOpen(false)}
+          onWheel={(event) => {
+            event.preventDefault()
+            setViewerZoom((value) => Math.min(8, Math.max(1, value + (event.deltaY < 0 ? 0.25 : -0.25))))
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={photo.webImageUrl || displayImage}
+            alt={form.altText || form.title}
+            style={{ transform: `translate(${viewerPan.x}px, ${viewerPan.y}px) scale(${viewerZoom})` }}
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => {
+              viewerDrag.current = {
+                x: event.clientX,
+                y: event.clientY,
+                panX: viewerPan.x,
+                panY: viewerPan.y,
+              }
+            }}
+            onPointerMove={(event) => {
+              if (!viewerDrag.current) return
+              setViewerPan({
+                x: viewerDrag.current.panX + (event.clientX - viewerDrag.current.x),
+                y: viewerDrag.current.panY + (event.clientY - viewerDrag.current.y),
+              })
+            }}
+            onPointerUp={() => {
+              viewerDrag.current = null
+            }}
+          />
+        </div>
+      ) : null}
 
       <section className="studio-photo-section">
         <h3>Photo</h3>
@@ -514,7 +755,7 @@ export function PhotoEditor({
       </section>
 
       <section className="studio-photo-section">
-        <h3>Source & licence</h3>
+        <h3>Source & rights</h3>
         <div className="studio-photo-form">
           <label>
             Source URL
@@ -556,7 +797,39 @@ export function PhotoEditor({
               ))}
             </select>
           </label>
-          <p className="studio-photo-status-badge">{photo.statusReason || form.status}</p>
+          <label>
+            Source type
+            <select
+              value={form.sourceType}
+              onChange={(event) => setForm({ ...form, sourceType: event.target.value })}
+            >
+              <option value="">—</option>
+              {SOURCE_PHOTO_SOURCE_TYPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {form.sourceType === 'client' ? (
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={form.clientPermission}
+                  onChange={(event) => setForm({ ...form, clientPermission: event.target.checked })}
+                />
+                Client permission
+              </label>
+              <label>
+                Client permission note
+                <textarea
+                  value={form.clientPermissionNote}
+                  onChange={(event) => setForm({ ...form, clientPermissionNote: event.target.value })}
+                />
+              </label>
+            </>
+          ) : null}
         </div>
       </section>
 
@@ -565,29 +838,71 @@ export function PhotoEditor({
         <div className="studio-photo-form">
           <label>
             City
-            <select value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })}>
-              <option value="">—</option>
-              {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Neighbourhood
             <select
-              value={form.neighbourhood}
-              onChange={(event) => setForm({ ...form, neighbourhood: event.target.value })}
+              value={form.city}
+              onChange={(event) => {
+                const nextCity = event.target.value
+                setForm({ ...form, city: nextCity, neighbourhood: '' })
+                setNeighbourhoodOverride(false)
+              }}
             >
               <option value="">—</option>
-              {neighbourhoods.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
+              {cities.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
                 </option>
               ))}
             </select>
           </label>
+          <p>
+            {autoNeighbourhood
+              ? `auto: ${autoNeighbourhood.name} (from object pin)`
+              : 'auto: none (from object pin)'}
+          </p>
+          {neighbourhoodOverride ? (
+            <>
+              <label>
+                Neighbourhood override
+                <select
+                  value={form.neighbourhood}
+                  onChange={(event) => setForm({ ...form, neighbourhood: event.target.value })}
+                >
+                  <option value="">—</option>
+                  {districts.map((district) => (
+                    <optgroup key={district.id} label={district.name}>
+                      {neighbourhoodOptions
+                        .filter((item) => item.parentId === district.id)
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                  {neighbourhoodOptions
+                    .filter((item) => !item.parentId || !districts.some((district) => district.id === item.parentId))
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setNeighbourhoodOverride(false)
+                  setForm({ ...form, neighbourhood: autoNeighbourhood ? String(autoNeighbourhood.id) : '' })
+                }}
+              >
+                Clear override
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setNeighbourhoodOverride(true)}>
+              Override neighbourhood
+            </button>
+          )}
         </div>
         <div className="studio-photo-pins">
           <button
@@ -625,7 +940,7 @@ export function PhotoEditor({
             Viewpoint
           </li>
         </ul>
-        <p>Assigned neighbourhood: {neighbourhoodName ?? 'none yet'}</p>
+        <p>Assigned neighbourhood: {assignedName ?? autoNeighbourhood?.name ?? 'none yet'}</p>
         {objectEstimate || viewpointEstimate ? (
           <div className="studio-photo-pins">
             <p className="studio-muted">Dashed pins are card estimates. Drag or confirm them.</p>
@@ -642,14 +957,15 @@ export function PhotoEditor({
           </div>
         ) : null}
         <StudioPhotoMap
-          city={form.city}
+          city={selectedCity?.slug ?? null}
           objectPoint={form.object}
           viewpoint={form.viewpoint}
           objectEstimate={objectEstimate}
           viewpointEstimate={viewpointEstimate}
           selectedPin={selectedPin}
           bearingLocked={form.bearingLocked}
-          neighbourhoods={neighbourhoods}
+          storedBearing={form.bearing}
+          neighbourhoods={cityPlaces}
           onObjectChange={(next) => {
             setObjectEstimate(false)
             setForm({ ...form, object: next })
@@ -669,9 +985,9 @@ export function PhotoEditor({
         <h3>Match today</h3>
         <div className="studio-photo-match__pair">
           <div className="studio-photo-match__source">
-            {photo.webImageUrl ? (
+            {displayImage ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={photo.webImageUrl} alt="" />
+              <img src={displayImage} alt="" />
             ) : (
               <p className="studio-muted">Web image is still being generated.</p>
             )}
@@ -725,6 +1041,26 @@ export function PhotoEditor({
           </ul>
         )}
       </section>
+
+      <PhotoRecordV2Panel
+        ref={v2Ref}
+        photoId={photo.id}
+        webImageUrl={displayImage}
+        crops={crops}
+        onCropsChange={setCrops}
+        copies={photo.copies as never}
+        dateFrom={photo.dateFrom}
+        dateTo={photo.dateTo}
+        datePrecision={photo.datePrecision}
+        depicts={photo.depicts as never}
+        skyRoom={photo.skyRoom}
+        conditionNotes={photo.conditionNotes}
+        hold={photo.hold}
+        usedIn={photo.usedIn as never}
+        status={photo.status}
+        statusReason={photo.statusReason}
+        duplicates={photo.duplicates}
+      />
     </div>
   )
 }

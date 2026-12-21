@@ -2,8 +2,9 @@ import type { Payload } from 'payload'
 
 import type { Neighbourhood, User } from '@/payload-types'
 
-import { SOURCE_PHOTO_CITY_VALUES, NEIGHBOURHOOD_LEVEL_VALUES } from '@/fields/sourcePhotoShared'
-import { neighbourIdsForRecord, parseGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
+import { NEIGHBOURHOOD_LEVEL_VALUES } from '@/fields/sourcePhotoShared'
+import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
+import { neighbourIdsForCity, parseGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 import { slugifyStudioTitle } from '@/lib/studio/slugify'
 
 export type BulkFeaturePreview = {
@@ -47,6 +48,24 @@ export function previewNeighbourhoodBulk(args: {
   })
 }
 
+async function resolveCityId(payload: Payload, city: string | number): Promise<number> {
+  if (typeof city === 'number' && Number.isFinite(city)) return city
+  const asNumber = Number(city)
+  if (Number.isFinite(asNumber) && String(asNumber) === String(city)) return asNumber
+  const found = await payload.find({
+    collection: 'neighbourhoods',
+    where: {
+      and: [{ slug: { equals: String(city) } }, { level: { equals: 'city' } }],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const id = found.docs[0]?.id
+  if (id == null) throw new Error('Unknown city.')
+  return id
+}
+
 export async function applyNeighbourhoodBulk(
   payload: Payload,
   user: User,
@@ -54,19 +73,18 @@ export async function applyNeighbourhoodBulk(
     geojson: unknown
     nameProperty: string
     level: string
-    city: string
+    city: string | number
     parent?: number | null
   },
 ) {
-  if (!SOURCE_PHOTO_CITY_VALUES.includes(args.city as (typeof SOURCE_PHOTO_CITY_VALUES)[number])) {
-    throw new Error('Unknown city.')
-  }
+  const cityId = await resolveCityId(payload, args.city)
   if (!NEIGHBOURHOOD_LEVEL_VALUES.includes(args.level as (typeof NEIGHBOURHOOD_LEVEL_VALUES)[number])) {
     throw new Error('Unknown level.')
   }
   const existing = await payload.find({
     collection: 'neighbourhoods',
-    limit: 1000,
+    where: { city: { equals: cityId } },
+    limit: 2000,
     pagination: false,
     depth: 0,
     overrideAccess: true,
@@ -85,10 +103,12 @@ export async function applyNeighbourhoodBulk(
     const data = {
       name: item.name,
       slug: item.slug,
-      city: args.city as 'berlin',
+      city: cityId,
       level: args.level as 'neighbourhood',
       parent: args.parent ?? null,
       boundary: feature.geometry as Neighbourhood['boundary'],
+      published: false,
+      releaseState: 'researching' as const,
     }
     if (item.existingId != null) {
       await payload.update({
@@ -103,7 +123,7 @@ export async function applyNeighbourhoodBulk(
     } else {
       await payload.create({
         collection: 'neighbourhoods',
-        data: { ...data, published: false },
+        data,
         locale: 'en',
         overrideAccess: false,
         user,
@@ -114,40 +134,89 @@ export async function applyNeighbourhoodBulk(
   return { created, updated, preview }
 }
 
-export async function recomputeNeighboursForCity(payload: Payload, user: User, city: string) {
+export async function recomputeNeighboursForCity(
+  payload: Payload,
+  user: User,
+  city: string | number,
+) {
+  const cityId = await resolveCityId(payload, city)
   const found = await payload.find({
     collection: 'neighbourhoods',
-    where: { city: { equals: city } },
-    limit: 1000,
+    where: {
+      and: [{ city: { equals: cityId } }, { hidden: { not_equals: true } }],
+    },
+    limit: 2000,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const hidden = await payload.find({
+    collection: 'neighbourhoods',
+    where: {
+      and: [{ city: { equals: cityId } }, { hidden: { equals: true } }],
+    },
+    limit: 2000,
     pagination: false,
     depth: 0,
     overrideAccess: true,
   })
   const pool = found.docs.map((doc) => ({
     id: doc.id,
-    city: doc.city,
+    city: cityRelationId(doc.city) ?? cityId,
     level: doc.level,
     boundary: doc.boundary,
   }))
   const started = Date.now()
+  const computed = neighbourIdsForCity(pool, cityId)
+  const db = payload.db as {
+    pool?: {
+      query: (text: string, values?: unknown[]) => Promise<unknown>
+    }
+  }
+  const sql = db.pool
   let updated = 0
   for (const doc of found.docs) {
-    const neighbours = neighbourIdsForRecord(
-      { id: doc.id, city: doc.city, level: doc.level, boundary: doc.boundary },
-      pool,
-    )
-    await payload.update({
-      collection: 'neighbourhoods',
-      id: doc.id,
-      data: { neighbours },
-      overrideAccess: false,
-      user,
-    })
+    const neighbours = computed.get(doc.id) ?? []
+    if (sql) {
+      await sql.query(`DELETE FROM neighbourhoods_rels WHERE parent_id = $1 AND path = 'neighbours'`, [
+        doc.id,
+      ])
+      for (let i = 0; i < neighbours.length; i++) {
+        await sql.query(
+          `INSERT INTO neighbourhoods_rels ("order", parent_id, path, neighbourhoods_id)
+           VALUES ($1, $2, 'neighbours', $3)`,
+          [i + 1, doc.id, neighbours[i]],
+        )
+      }
+    } else {
+      await payload.update({
+        collection: 'neighbourhoods',
+        id: doc.id,
+        data: { neighbours },
+        overrideAccess: false,
+        user,
+        context: { skipNeighbourhoodHooks: true },
+      })
+    }
     updated += 1
-    console.log(
-      `[neighbours] ${city} ${updated}/${found.docs.length} id=${doc.id} slug=${doc.slug} count=${neighbours.length} elapsed=${Date.now() - started}ms`,
-    )
   }
-  console.log(`[neighbours] ${city} done ${updated} records in ${Date.now() - started}ms`)
-  return { updated }
+  for (const doc of hidden.docs) {
+    if (sql) {
+      await sql.query(`DELETE FROM neighbourhoods_rels WHERE parent_id = $1 AND path = 'neighbours'`, [
+        doc.id,
+      ])
+    } else {
+      await payload.update({
+        collection: 'neighbourhoods',
+        id: doc.id,
+        data: { neighbours: [] },
+        overrideAccess: false,
+        user,
+        context: { skipNeighbourhoodHooks: true },
+      })
+    }
+  }
+  const elapsedMs = Date.now() - started
+  console.log(`[neighbours] city=${cityId} done ${updated} records in ${elapsedMs}ms`)
+  return { updated, elapsedMs }
 }

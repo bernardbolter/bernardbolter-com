@@ -51,7 +51,7 @@ describe('parseSourcePhotoCard', () => {
   it('lists unknown keys and bad values without putting those keys in fields', () => {
     const parsed = parseSourcePhotoCard({
       card: 'source-photo/v1',
-      city: 'paris',
+      city: '',
       objectPin: { lat: 200, lng: 13 },
       mystery: true,
       use: 'paintable',

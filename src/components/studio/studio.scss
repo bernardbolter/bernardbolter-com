@@ -700,17 +700,37 @@
   cursor: pointer;
 }
 
-.studio-photo-hero,
-.studio-photo-zoom {
-  overflow: auto;
-  max-height: 36rem;
+.studio-photo-hero {
+  overflow: hidden;
   border: 1px solid #d9e1ea;
   background: #fff;
 }
 
-.studio-photo-zoom img {
-  transform-origin: top left;
+.studio-photo-hero img,
+.studio-photo-crop img {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  display: block;
   cursor: zoom-in;
+}
+
+.studio-photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgb(15 23 42 / 88%);
+  overflow: hidden;
+}
+
+.studio-photo-viewer img {
+  max-width: 92vw;
+  max-height: 92vh;
+  cursor: grab;
+  transform-origin: center center;
 }
 
 .studio-photo-section {
@@ -940,7 +960,8 @@
 
 .studio-photo-crop img {
   display: block;
-  max-width: 100%;
+  width: 100%;
+  height: auto;
 }
 
 .studio-photo-crop__rect {

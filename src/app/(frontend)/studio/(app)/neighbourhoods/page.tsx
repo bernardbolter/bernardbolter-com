@@ -1,13 +1,19 @@
-import Link from 'next/link'
-
-import { NeighbourhoodBulkImport } from '@/components/studio/NeighbourhoodBulkImport'
-import { NeighbourhoodEditor } from '@/components/studio/NeighbourhoodEditor'
+import { NeighbourhoodCityBrowser } from '@/components/studio/NeighbourhoodCityBrowser'
 import { getStudioPayload } from '@/lib/studio/getStudioPayload'
-import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
+import {
+  cityCoverage,
+  listStudioCities,
+  serializeCityOption,
+} from '@/lib/studio/neighbourhoods'
 
 export default async function StudioNeighbourhoodsPage() {
   const { payload, user } = await getStudioPayload()
-  const { docs } = await listStudioNeighbourhoods(payload, user)
+  const cities = await listStudioCities(payload, user)
+  const cityOptions = cities.docs.map((doc) => serializeCityOption(doc))
+  const rowsByCity: Record<string, Awaited<ReturnType<typeof cityCoverage>>> = {}
+  for (const city of cityOptions) {
+    rowsByCity[String(city.id)] = await cityCoverage(payload, city.id)
+  }
 
   return (
     <section>
@@ -17,23 +23,15 @@ export default async function StudioNeighbourhoodsPage() {
           <p className="studio-muted">Boundaries used to place source photographs.</p>
         </div>
       </header>
-      {docs.length === 0 ? (
-        <p className="studio-muted">No neighbourhoods yet.</p>
+      {cityOptions.length === 0 ? (
+        <p className="studio-muted">No city records yet. Run the neighbourhoods v2 schema script after go.</p>
       ) : (
-        <ul className="studio-plain-list">
-          {docs.map((item) => (
-            <li key={item.id}>
-              <Link href={`/studio/neighbourhoods/${item.id}`}>
-                {typeof item.name === 'string' ? item.name : item.slug} · {item.city}
-                {item.published ? '' : ' · unpublished'}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <NeighbourhoodCityBrowser
+          cities={cityOptions}
+          initialCityId={cityOptions[0]?.id ?? null}
+          rowsByCity={rowsByCity}
+        />
       )}
-      <NeighbourhoodBulkImport />
-      <h3>Add a neighbourhood</h3>
-      <NeighbourhoodEditor />
     </section>
   )
 }

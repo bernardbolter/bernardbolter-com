@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import {
-  SOURCE_PHOTO_CITY_OPTIONS,
   SOURCE_PHOTO_LICENCE_OPTIONS,
   SOURCE_PHOTO_STATUS_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
@@ -49,7 +48,11 @@ async function uploadOriginal(file: File): Promise<number> {
   return complete.originalId
 }
 
-export function PhotoCreateForm() {
+export function PhotoCreateForm({
+  cities = [],
+}: {
+  cities?: Array<{ id: number; name: string }>
+}) {
   const router = useRouter()
   const [commonsInput, setCommonsInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -124,7 +127,7 @@ export function PhotoCreateForm() {
           sourceUrl: form.sourceUrl,
           licence: form.licence || undefined,
           licenceUrl: form.licenceUrl,
-          city: form.city || undefined,
+          city: form.city ? Number(form.city) : undefined,
           use: form.use || undefined,
           status: form.status,
           notes: form.notes,
@@ -229,9 +232,9 @@ export function PhotoCreateForm() {
             City
             <select value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })}>
               <option value="">—</option>
-              {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {cities.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
                 </option>
               ))}
             </select>

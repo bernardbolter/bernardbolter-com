@@ -2,7 +2,6 @@ import type { CollectionConfig, Where } from 'payload'
 
 import { isAdmin, isArtistOrAdmin } from '@/access/isArtistOrAdmin'
 import {
-  SOURCE_PHOTO_CITY_OPTIONS,
   SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
   SOURCE_PHOTO_DATE_PRECISION_OPTIONS,
   SOURCE_PHOTO_HOLD_STATE_OPTIONS,
@@ -249,9 +248,12 @@ export const SourcePhotos: CollectionConfig = {
     },
     {
       name: 'city',
-      type: 'select',
-      options: [...SOURCE_PHOTO_CITY_OPTIONS],
+      type: 'relationship',
+      relationTo: 'neighbourhoods',
       index: true,
+      filterOptions: {
+        level: { equals: 'city' },
+      },
     },
     {
       name: 'neighbourhood',
@@ -259,7 +261,15 @@ export const SourcePhotos: CollectionConfig = {
       relationTo: 'neighbourhoods',
       admin: {
         description:
-          'Filled from the object point against neighbourhood boundaries unless set by hand.',
+          'Filled from the object point against neighbourhood boundaries unless overridden.',
+      },
+    },
+    {
+      name: 'neighbourhoodOverride',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'When set, the neighbourhood was chosen by hand. Clear it to return to auto.',
       },
     },
     {

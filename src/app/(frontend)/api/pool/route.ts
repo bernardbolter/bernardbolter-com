@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 import { formatPhotoYearText } from '@/lib/sourcePhotos/dates'
+import { cityRelationId, cityRelationSlug } from '@/lib/sourcePhotos/cityRelation'
 import { relationId } from '@/lib/sourcePhotos/fits'
 import { groupPoolPhotos, type PoolPhoto } from '@/lib/sourcePhotos/pool'
 import { sourcePhotoWebImageUrl } from '@/lib/sourcePhotos/webDerivatives'
@@ -56,19 +57,39 @@ export async function GET(request: Request) {
   }
 
   const payload = await getPayload({ config })
+  let cityId: number | null = city && /^\d+$/.test(city) ? Number(city) : null
+  if (city && cityId == null) {
+    const cityDoc = await payload.find({
+      collection: 'neighbourhoods',
+      where: {
+        and: [{ slug: { equals: city } }, { level: { equals: 'city' } }],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    cityId = cityDoc.docs[0]?.id ?? null
+  }
   const neighbourhoods = await payload.find({
     collection: 'neighbourhoods',
-    where: city ? { city: { equals: city } } : {},
-    limit: 500,
+    where: cityId
+      ? { and: [{ city: { equals: cityId } }, { hidden: { not_equals: true } }] }
+      : { hidden: { not_equals: true } },
+    limit: 2000,
     pagination: false,
-    depth: 0,
+    depth: 1,
     locale: 'en',
     overrideAccess: true,
   })
 
   let originNeighbourhood =
     neighbourhoodSlug != null
-      ? neighbourhoods.docs.find((doc) => doc.slug === neighbourhoodSlug)
+      ? neighbourhoods.docs.find(
+          (doc) =>
+            doc.slug === neighbourhoodSlug &&
+            doc.level !== 'city' &&
+            (cityId == null || cityRelationId(doc.city) === cityId || doc.id === cityId),
+        )
       : undefined
 
   if (!originNeighbourhood && near) {
@@ -79,10 +100,10 @@ export async function GET(request: Request) {
       neighbourhoods.docs.map((doc) => ({
         id: doc.id,
         boundary: doc.boundary,
-        city: doc.city,
+        city: cityRelationId(doc.city),
         level: doc.level,
       })),
-      city,
+      cityId,
     )
     originNeighbourhood = neighbourhoods.docs.find((doc) => doc.id === matchId)
   }
@@ -95,7 +116,7 @@ export async function GET(request: Request) {
         { use: { equals: 'paintable' } },
         { status: { in: ['available', 'open-for-repainting'] } },
         { sourceType: { not_equals: 'client' } },
-        ...(city ? [{ city: { equals: city } }] : []),
+        ...(cityId ? [{ city: { equals: cityId } }] : []),
       ],
     },
     limit: 500,
@@ -130,7 +151,7 @@ export async function GET(request: Request) {
         id: neighbourhood.id,
         slug: neighbourhood.slug,
         name: typeof neighbourhood.name === 'string' ? neighbourhood.name : neighbourhood.slug,
-        city: neighbourhood.city,
+        city: cityRelationSlug(neighbourhood.city) ?? String(cityRelationId(neighbourhood.city) ?? ''),
         centroidLat: neighbourhood.centroidLat ?? null,
         centroidLng: neighbourhood.centroidLng ?? null,
         neighbourIds,
@@ -138,7 +159,7 @@ export async function GET(request: Request) {
     }),
     originNeighbourhoodId: originNeighbourhood?.id ?? null,
     originPoint: near,
-    city: city ?? originNeighbourhood?.city ?? null,
+    city: city ?? cityRelationSlug(originNeighbourhood?.city) ?? null,
     limit,
   })
 

@@ -1,7 +1,11 @@
 import type { CollectionConfig } from 'payload'
 
 import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
-import { NEIGHBOURHOOD_LEVEL_OPTIONS, SOURCE_PHOTO_CITY_OPTIONS } from '@/fields/sourcePhotoShared'
+import {
+  NEIGHBOURHOOD_LEVEL_OPTIONS,
+  NEIGHBOURHOOD_PRIMARY_LEVEL_OPTIONS,
+  NEIGHBOURHOOD_RELEASE_STATE_OPTIONS,
+} from '@/fields/sourcePhotoShared'
 import {
   neighbourhoodsBeforeChange,
   neighbourhoodsValidateBoundary,
@@ -13,8 +17,8 @@ export const Neighbourhoods: CollectionConfig = {
   labels: { singular: 'Neighbourhood', plural: 'Neighbourhoods' },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'slug', 'city', 'level', 'published'],
-    description: 'Neighbourhood boundaries used to place source photographs.',
+    defaultColumns: ['name', 'slug', 'city', 'level', 'releaseState', 'published'],
+    description: 'City, district, and neighbourhood records used to place source photographs.',
   },
   access: {
     read: ({ req: { user } }) => {
@@ -37,6 +41,22 @@ export const Neighbourhoods: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      name: 'hidden',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        description: 'Water-only or otherwise excluded from Studio lists, the pool, and neighbour lists.',
+      },
+    },
+    {
+      name: 'releaseState',
+      type: 'select',
+      defaultValue: 'researching',
+      options: [...NEIGHBOURHOOD_RELEASE_STATE_OPTIONS],
+      admin: { position: 'sidebar' },
+    },
+    {
       name: 'name',
       type: 'text',
       required: true,
@@ -46,18 +66,22 @@ export const Neighbourhoods: CollectionConfig = {
       name: 'slug',
       type: 'text',
       required: true,
-      unique: true,
       index: true,
       admin: {
-        description: 'Auto-generated from name on create. Locked thereafter.',
+        description: 'Unique per city. Auto-generated from name on create. Locked thereafter.',
       },
     },
     {
       name: 'city',
-      type: 'select',
-      required: true,
-      options: [...SOURCE_PHOTO_CITY_OPTIONS],
+      type: 'relationship',
+      relationTo: 'neighbourhoods',
       index: true,
+      filterOptions: {
+        level: { equals: 'city' },
+      },
+      admin: {
+        description: 'City record. Empty on a city record itself until the schema script sets it.',
+      },
     },
     {
       name: 'level',
@@ -65,6 +89,30 @@ export const Neighbourhoods: CollectionConfig = {
       defaultValue: 'neighbourhood',
       options: [...NEIGHBOURHOOD_LEVEL_OPTIONS],
       index: true,
+    },
+    {
+      name: 'primaryLevel',
+      type: 'select',
+      options: [...NEIGHBOURHOOD_PRIMARY_LEVEL_OPTIONS],
+      admin: {
+        condition: (data) => data?.level === 'city',
+        description: 'The level used as the working neighbourhood for this city.',
+      },
+    },
+    {
+      name: 'centreLat',
+      type: 'number',
+      admin: { condition: (data) => data?.level === 'city' },
+    },
+    {
+      name: 'centreLng',
+      type: 'number',
+      admin: { condition: (data) => data?.level === 'city' },
+    },
+    {
+      name: 'defaultZoom',
+      type: 'number',
+      admin: { condition: (data) => data?.level === 'city' },
     },
     {
       name: 'parent',
@@ -98,6 +146,41 @@ export const Neighbourhoods: CollectionConfig = {
         description: 'GeoJSON Polygon or MultiPolygon. Coordinates are [lng, lat].',
       },
       validate: (value: unknown) => validateGeoJsonBoundary(value),
+    },
+    {
+      name: 'aliases',
+      type: 'array',
+      labels: { singular: 'Alias', plural: 'Aliases' },
+      fields: [{ name: 'alias', type: 'text', required: true }],
+    },
+    {
+      name: 'externalId',
+      type: 'text',
+      index: true,
+      admin: { description: 'Source code used for re-imports, e.g. ALKIS id, SF name, CBS wijkcode.' },
+    },
+    {
+      name: 'sourceName',
+      type: 'text',
+    },
+    {
+      name: 'sourceUrl',
+      type: 'text',
+    },
+    {
+      name: 'licence',
+      type: 'text',
+    },
+    {
+      name: 'attribution',
+      type: 'text',
+      admin: {
+        description: 'Shown wherever this city’s boundaries are shown.',
+      },
+    },
+    {
+      name: 'importedAt',
+      type: 'date',
     },
     {
       name: 'intro',

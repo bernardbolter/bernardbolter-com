@@ -1,7 +1,9 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 
 import { parseApproximateDateYear } from '@/hooks/artworkAch'
+import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
 import { buildSourcePhotoCredit } from '@/lib/sourcePhotos/credit'
+import { resolveAssignedNeighbourhood } from '@/lib/sourcePhotos/neighbourhoodAssign'
 import { parsePhotoDatePrecision } from '@/lib/sourcePhotos/dates'
 import {
   originalRelationChanged,
@@ -20,16 +22,20 @@ function asNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
-function neighbourhoodWasSetByHand(args: {
-  incoming: unknown
-  previous: unknown
+function neighbourhoodOverrideOn(args: {
+  incomingFlag: unknown
+  previousFlag: unknown
+  incomingNeighbourhood: unknown
+  previousNeighbourhood: unknown
   operation: string
 }): boolean {
-  const incomingId = relationId(args.incoming)
-  const previousId = relationId(args.previous)
+  if (args.incomingFlag === false) return false
+  if (args.incomingFlag === true) return true
+  if (args.previousFlag === true) return true
+  const incomingId = relationId(args.incomingNeighbourhood)
+  const previousId = relationId(args.previousNeighbourhood)
   if (args.operation === 'create') return incomingId != null
-  if (incomingId == null) return false
-  return incomingId !== previousId
+  return incomingId != null && incomingId !== previousId
 }
 
 function dateFieldsEmpty(data: Record<string, unknown>, originalDoc: Record<string, unknown> | undefined) {
@@ -132,43 +138,48 @@ export const sourcePhotosBeforeChange: CollectionBeforeChangeHook = async ({
 
   const neighbourhoodIncoming =
     data.neighbourhood !== undefined ? data.neighbourhood : originalDoc?.neighbourhood
-  const setByHand = neighbourhoodWasSetByHand({
-    incoming: data.neighbourhood !== undefined ? data.neighbourhood : neighbourhoodIncoming,
-    previous: originalDoc?.neighbourhood,
+  const override = neighbourhoodOverrideOn({
+    incomingFlag: data.neighbourhoodOverride,
+    previousFlag: originalDoc?.neighbourhoodOverride,
+    incomingNeighbourhood: data.neighbourhood !== undefined ? data.neighbourhood : neighbourhoodIncoming,
+    previousNeighbourhood: originalDoc?.neighbourhood,
     operation,
   })
+  data.neighbourhoodOverride = override
 
-  if (
-    !setByHand &&
-    relationId(neighbourhoodIncoming) == null &&
-    isFiniteCoord(objectLat) &&
-    isFiniteCoord(objectLng) &&
-    req?.payload
-  ) {
-    const city = (typeof data.city === 'string' ? data.city : originalDoc?.city) as
-      | string
-      | undefined
+  let autoId: number | null = null
+  const cityId = cityRelationId(data.city !== undefined ? data.city : originalDoc?.city)
+  if (isFiniteCoord(objectLat) && isFiniteCoord(objectLng) && req?.payload) {
     const found = await req.payload.find({
       collection: 'neighbourhoods',
       depth: 0,
-      limit: 500,
+      limit: 2000,
       pagination: false,
       overrideAccess: true,
       req,
     })
-    const matchId = findSmallestContainingBoundaryId(
+    autoId = findSmallestContainingBoundaryId(
       objectLat,
       objectLng,
-      found.docs.map((doc) => ({
-        id: doc.id as number,
-        boundary: doc.boundary,
-        city: typeof doc.city === 'string' ? doc.city : null,
-        level: typeof doc.level === 'string' ? doc.level : 'neighbourhood',
-      })),
-      city,
+      found.docs
+        .filter((doc) => doc.hidden !== true)
+        .map((doc) => ({
+          id: doc.id as number,
+          boundary: doc.boundary,
+          city: cityRelationId(doc.city) ?? (doc.level === 'city' ? doc.id : null),
+          level: typeof doc.level === 'string' ? doc.level : 'neighbourhood',
+        })),
+      cityId,
     )
-    if (matchId != null) data.neighbourhood = matchId
   }
+
+  const assigned = resolveAssignedNeighbourhood({
+    override,
+    overrideId: relationId(neighbourhoodIncoming),
+    autoId,
+  })
+  data.neighbourhood = assigned.neighbourhoodId
+
 
   if (!context?.skipSourcePhotoStatus) {
     const hold = (data.hold !== undefined ? data.hold : originalDoc?.hold) as

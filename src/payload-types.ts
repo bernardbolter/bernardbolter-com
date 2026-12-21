@@ -4740,11 +4740,15 @@ export interface SourcePhoto {
    * Assembled from creator, title, date, institution, licence.
    */
   credit?: string | null;
-  city?: ('berlin' | 'san-francisco' | 'hamburg' | 'rotterdam' | 'new-york' | 'munich' | 'vienna' | 'other') | null;
+  city?: (number | null) | Neighbourhood;
   /**
-   * Filled from the object point against neighbourhood boundaries unless set by hand.
+   * Filled from the object point against neighbourhood boundaries unless overridden.
    */
   neighbourhood?: (number | null) | Neighbourhood;
+  /**
+   * When set, the neighbourhood was chosen by hand. Clear it to return to auto.
+   */
+  neighbourhoodOverride?: boolean | null;
   objectLat?: number | null;
   objectLng?: number | null;
   viewpointLat?: number | null;
@@ -4902,7 +4906,7 @@ export interface ImageCaptureTechnology {
   createdAt: string;
 }
 /**
- * Neighbourhood boundaries used to place source photographs.
+ * City, district, and neighbourhood records used to place source photographs.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "neighbourhoods".
@@ -4910,13 +4914,28 @@ export interface ImageCaptureTechnology {
 export interface Neighbourhood {
   id: number;
   published?: boolean | null;
+  /**
+   * Water-only or otherwise excluded from Studio lists, the pool, and neighbour lists.
+   */
+  hidden?: boolean | null;
+  releaseState?: ('researching' | 'ready' | 'released') | null;
   name: string;
   /**
-   * Auto-generated from name on create. Locked thereafter.
+   * Unique per city. Auto-generated from name on create. Locked thereafter.
    */
   slug: string;
-  city: 'berlin' | 'san-francisco' | 'hamburg' | 'rotterdam' | 'new-york' | 'munich' | 'vienna' | 'other';
+  /**
+   * City record. Empty on a city record itself until the schema script sets it.
+   */
+  city?: (number | null) | Neighbourhood;
   level?: ('neighbourhood' | 'district' | 'city') | null;
+  /**
+   * The level used as the working neighbourhood for this city.
+   */
+  primaryLevel?: ('district' | 'neighbourhood') | null;
+  centreLat?: number | null;
+  centreLng?: number | null;
+  defaultZoom?: number | null;
   parent?: (number | null) | Neighbourhood;
   /**
    * Computed from touching or overlapping boundaries.
@@ -4936,6 +4955,24 @@ export interface Neighbourhood {
     | number
     | boolean
     | null;
+  aliases?:
+    | {
+        alias: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Source code used for re-imports, e.g. ALKIS id, SF name, CBS wijkcode.
+   */
+  externalId?: string | null;
+  sourceName?: string | null;
+  sourceUrl?: string | null;
+  licence?: string | null;
+  /**
+   * Shown wherever this city’s boundaries are shown.
+   */
+  attribution?: string | null;
+  importedAt?: string | null;
   intro?: string | null;
   video?: (number | null) | Media;
   updatedAt: string;
@@ -7740,6 +7777,7 @@ export interface SourcePhotosSelect<T extends boolean = true> {
   credit?: T;
   city?: T;
   neighbourhood?: T;
+  neighbourhoodOverride?: T;
   objectLat?: T;
   objectLng?: T;
   viewpointLat?: T;
@@ -7796,15 +7834,33 @@ export interface SourcePhotosSelect<T extends boolean = true> {
  */
 export interface NeighbourhoodsSelect<T extends boolean = true> {
   published?: T;
+  hidden?: T;
+  releaseState?: T;
   name?: T;
   slug?: T;
   city?: T;
   level?: T;
+  primaryLevel?: T;
+  centreLat?: T;
+  centreLng?: T;
+  defaultZoom?: T;
   parent?: T;
   neighbours?: T;
   centroidLat?: T;
   centroidLng?: T;
   boundary?: T;
+  aliases?:
+    | T
+    | {
+        alias?: T;
+        id?: T;
+      };
+  externalId?: T;
+  sourceName?: T;
+  sourceUrl?: T;
+  licence?: T;
+  attribution?: T;
+  importedAt?: T;
   intro?: T;
   video?: T;
   updatedAt?: T;

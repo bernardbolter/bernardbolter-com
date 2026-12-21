@@ -1,5 +1,4 @@
 import {
-  SOURCE_PHOTO_CITY_VALUES,
   SOURCE_PHOTO_DATE_PRECISION_VALUES,
   SOURCE_PHOTO_LICENCE_VALUES,
   SOURCE_PHOTO_SKY_ROOM_VALUES,
@@ -236,9 +235,7 @@ function parseField(
     }
     case 'city': {
       const city = asTrimmedString(value)
-      if (!city || !SOURCE_PHOTO_CITY_VALUES.includes(city as (typeof SOURCE_PHOTO_CITY_VALUES)[number])) {
-        return { error: `city must be one of ${SOURCE_PHOTO_CITY_VALUES.join(', ')}` }
-      }
+      if (!city) return { error: 'city must be a city slug' }
       return { value: city }
     }
     case 'use': {

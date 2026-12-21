@@ -97,6 +97,17 @@ export const NEIGHBOURHOOD_LEVEL_OPTIONS = [
   { label: 'City', value: 'city' },
 ] as const
 
+export const NEIGHBOURHOOD_PRIMARY_LEVEL_OPTIONS = [
+  { label: 'District', value: 'district' },
+  { label: 'Neighbourhood', value: 'neighbourhood' },
+] as const
+
+export const NEIGHBOURHOOD_RELEASE_STATE_OPTIONS = [
+  { label: 'Researching', value: 'researching' },
+  { label: 'Ready', value: 'ready' },
+  { label: 'Released', value: 'released' },
+] as const
+
 export const SOURCE_PHOTO_CITY_VALUES = SOURCE_PHOTO_CITY_OPTIONS.map((o) => o.value)
 export const SOURCE_PHOTO_LICENCE_VALUES = SOURCE_PHOTO_LICENCE_OPTIONS.map((o) => o.value)
 export const SOURCE_PHOTO_USE_VALUES = SOURCE_PHOTO_USE_OPTIONS.map((o) => o.value)
@@ -110,5 +121,7 @@ export const SOURCE_PHOTO_USED_IN_KIND_VALUES = SOURCE_PHOTO_USED_IN_KIND_OPTION
 export const SOURCE_PHOTO_LINK_ROLE_VALUES = SOURCE_PHOTO_LINK_ROLE_OPTIONS.map((o) => o.value)
 export const SUBJECT_TYPE_VALUES = SUBJECT_TYPE_OPTIONS.map((o) => o.value)
 export const NEIGHBOURHOOD_LEVEL_VALUES = NEIGHBOURHOOD_LEVEL_OPTIONS.map((o) => o.value)
+export const NEIGHBOURHOOD_PRIMARY_LEVEL_VALUES = NEIGHBOURHOOD_PRIMARY_LEVEL_OPTIONS.map((o) => o.value)
+export const NEIGHBOURHOOD_RELEASE_STATE_VALUES = NEIGHBOURHOOD_RELEASE_STATE_OPTIONS.map((o) => o.value)
 
 export const PHASH_DUPLICATE_MAX_DISTANCE = 8

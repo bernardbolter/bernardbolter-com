@@ -146,8 +146,8 @@ export function pointInBoundary(lat: number, lng: number, boundary: unknown): bo
 export function findContainingBoundaryId(
   lat: number,
   lng: number,
-  candidates: Array<{ id: number; boundary: unknown; city?: string | null }>,
-  city?: string | null,
+  candidates: Array<{ id: number; boundary: unknown; city?: string | number | null }>,
+  city?: string | number | null,
 ): number | null {
   return findSmallestContainingBoundaryId(lat, lng, candidates, city)
 }
@@ -209,20 +209,36 @@ const LEVEL_RANK: Record<string, number> = {
  * Smallest containing boundary. Level neighbourhood is preferred over district over city
  * when areas tie or when a neighbourhood match exists.
  */
+function cityFilterKey(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  if (typeof value === 'string' && value.trim()) return value
+  if (value && typeof value === 'object') {
+    const id = (value as { id?: unknown }).id
+    if (typeof id === 'number' && Number.isFinite(id)) return String(id)
+    const slug = (value as { slug?: unknown }).slug
+    if (typeof slug === 'string' && slug.trim()) return slug
+  }
+  return null
+}
+
 export function findSmallestContainingBoundaryId(
   lat: number,
   lng: number,
   candidates: Array<{
     id: number
     boundary: unknown
-    city?: string | null
+    city?: string | number | null
     level?: string | null
   }>,
-  city?: string | null,
+  city?: string | number | null,
 ): number | null {
+  const cityKey = cityFilterKey(city)
   const pool =
-    city && city !== 'other'
-      ? candidates.filter((c) => !c.city || c.city === city)
+    cityKey && cityKey !== 'other'
+      ? candidates.filter((c) => {
+          const key = cityFilterKey(c.city)
+          return !key || key === cityKey
+        })
       : candidates
   const matches = pool.filter((candidate) => pointInBoundary(lat, lng, candidate.boundary))
   if (matches.length === 0) return null
@@ -299,7 +315,7 @@ export const NEIGHBOUR_SIMPLIFY_TOLERANCE_DEG = 0.0001
 
 export type NeighbourCandidate = {
   id: number
-  city?: string | null
+  city?: string | number | null
   level?: string | null
   boundary: unknown
 }
@@ -439,16 +455,20 @@ export function neighbourIdsForRecord(item: NeighbourCandidate, pool: NeighbourC
   const ids: number[] = []
   for (const other of pool) {
     if (other.id === item.id) continue
-    if (other.city !== item.city) continue
+    if (cityFilterKey(other.city) !== cityFilterKey(item.city)) continue
     if (neighbourLevel(other.level) !== level) continue
     if (neighboursTouch(item.boundary, other.boundary)) ids.push(other.id)
   }
   return ids
 }
 
-export function neighbourIdsForCity(items: NeighbourCandidate[], city: string): Map<number, number[]> {
+export function neighbourIdsForCity(
+  items: NeighbourCandidate[],
+  city: string | number,
+): Map<number, number[]> {
   const started = Date.now()
-  const pool = items.filter((item) => item.city === city)
+  const cityKey = cityFilterKey(city)
+  const pool = items.filter((item) => cityFilterKey(item.city) === cityKey)
   const result = new Map<number, number[]>()
   for (const item of pool) {
     result.set(item.id, neighbourIdsForRecord(item, pool))
@@ -456,6 +476,46 @@ export function neighbourIdsForCity(items: NeighbourCandidate[], city: string): 
   const elapsedMs = Date.now() - started
   console.log(`[neighbours] ${city}: ${pool.length} records in ${elapsedMs}ms`)
   return result
+}
+
+function sampleBoundaryPoints(boundary: unknown, steps = 28): Array<{ lat: number; lng: number }> {
+  const box = boundaryBBox(boundary)
+  if (!box) return []
+  const points: Array<{ lat: number; lng: number }> = []
+  const lngSpan = box.maxLng - box.minLng || 0.0001
+  const latSpan = box.maxLat - box.minLat || 0.0001
+  for (let i = 0; i <= steps; i++) {
+    for (let j = 0; j <= steps; j++) {
+      const lng = box.minLng + (lngSpan * i) / steps
+      const lat = box.minLat + (latSpan * j) / steps
+      if (pointInBoundary(lat, lng, boundary)) points.push({ lat, lng })
+    }
+  }
+  const centroid = boundaryCentroid(boundary)
+  if (centroid && pointInBoundary(centroid.lat, centroid.lng, boundary)) points.push(centroid)
+  return points
+}
+
+/** Parent with the largest sampled overlap. Used when child and parent sets do not nest. */
+export function largestOverlapParentId(
+  childBoundary: unknown,
+  parents: Array<{ id: number; boundary: unknown }>,
+): number | null {
+  const samples = sampleBoundaryPoints(childBoundary)
+  if (samples.length === 0) return null
+  let bestId: number | null = null
+  let bestCount = 0
+  for (const parent of parents) {
+    let count = 0
+    for (const point of samples) {
+      if (pointInBoundary(point.lat, point.lng, parent.boundary)) count += 1
+    }
+    if (count > bestCount) {
+      bestCount = count
+      bestId = parent.id
+    }
+  }
+  return bestCount > 0 ? bestId : null
 }
 
 export function haversineKm(

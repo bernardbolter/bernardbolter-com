@@ -8,6 +8,7 @@ import 'leaflet/dist/leaflet.css'
 
 import { cityMapCenter, CITY_MAP_ZOOM, PIN_MAP_ZOOM } from '@/lib/sourcePhotos/cityCenters'
 import { bearingDegrees, formatBearing } from '@/lib/sourcePhotos/geo'
+import { displayBearing } from '@/lib/sourcePhotos/neighbourhoodAssign'
 
 const MapContainer = dynamic(() => import('react-leaflet').then((mod) => mod.MapContainer), {
   ssr: false,
@@ -27,6 +28,9 @@ export type NeighbourhoodBoundary = {
   name: string
   slug?: string
   boundary: unknown
+  cityId?: number | null
+  level?: string | null
+  parentId?: number | null
 }
 
 type StudioPhotoMapProps = {
@@ -37,6 +41,7 @@ type StudioPhotoMapProps = {
   viewpointEstimate?: boolean
   selectedPin: 'object' | 'viewpoint'
   bearingLocked: boolean
+  storedBearing?: number | null
   neighbourhoods: NeighbourhoodBoundary[]
   onObjectChange: (next: MapPoint) => void
   onViewpointChange: (next: MapPoint) => void
@@ -121,6 +126,7 @@ export function StudioPhotoMap({
   viewpointEstimate = false,
   selectedPin,
   bearingLocked,
+  storedBearing = null,
   neighbourhoods,
   onObjectChange,
   onViewpointChange,
@@ -147,10 +153,15 @@ export function StudioPhotoMap({
     })
   }, [])
 
-  const bearing = useMemo(() => {
+  const computedBearing = useMemo(() => {
     if (!objectPoint || !viewpoint) return null
     return bearingDegrees(viewpoint.lat, viewpoint.lng, objectPoint.lat, objectPoint.lng)
   }, [objectPoint, viewpoint])
+  const bearing = displayBearing({
+    stored: storedBearing,
+    locked: bearingLocked,
+    computed: computedBearing,
+  })
 
   const pins = pinCenter(objectPoint, viewpoint)
   const fallback = cityMapCenter(city)

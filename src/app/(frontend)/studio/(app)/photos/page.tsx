@@ -1,14 +1,13 @@
 import Link from 'next/link'
 
 import {
-  SOURCE_PHOTO_CITY_OPTIONS,
   SOURCE_PHOTO_SKY_ROOM_OPTIONS,
   SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
   SOURCE_PHOTO_STATUS_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 import { getStudioPayload } from '@/lib/studio/getStudioPayload'
-import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
+import { listStudioCities, listStudioNeighbourhoods, serializeCityOption } from '@/lib/studio/neighbourhoods'
 import { listStudioSourcePhotos, webImageUrl } from '@/lib/studio/sourcePhotos'
 
 type PageProps = {
@@ -36,9 +35,10 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
     published: first(params.published),
     q: first(params.q),
   }
-  const [{ docs }, neighbourhoods, subjects] = await Promise.all([
+  const [{ docs }, neighbourhoods, cities, subjects] = await Promise.all([
     listStudioSourcePhotos(payload, user, filters),
     listStudioNeighbourhoods(payload, user),
+    listStudioCities(payload, user),
     payload.find({
       collection: 'subjects',
       sort: 'label',
@@ -77,11 +77,14 @@ export default async function StudioPhotosPage({ searchParams }: PageProps) {
         <input name="q" defaultValue={filters.q ?? ''} placeholder="Search title or creator" />
         <select name="city" defaultValue={filters.city ?? ''}>
           <option value="">City</option>
-          {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+          {cities.docs.map((doc) => {
+            const city = serializeCityOption(doc)
+            return (
+              <option key={city.id} value={city.slug || String(city.id)}>
+                {city.name}
+              </option>
+            )
+          })}
         </select>
         <select name="neighbourhood" defaultValue={filters.neighbourhood ?? ''}>
           <option value="">Neighbourhood</option>

@@ -8,8 +8,8 @@ export async function POST(request: Request) {
   const { ok, payload, user } = await requireStudio()
   if (!ok || !user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
   try {
-    const body = (await request.json()) as { city?: string }
-    if (!body.city) return Response.json({ error: 'city is required.' }, { status: 400 })
+    const body = (await request.json()) as { city?: string | number }
+    if (body.city == null || body.city === '') return Response.json({ error: 'city is required.' }, { status: 400 })
     const result = await recomputeNeighboursForCity(payload, user, body.city)
     return Response.json(result)
   } catch (error) {

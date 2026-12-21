@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 
 import { PhotoEditor } from '@/components/studio/PhotoEditor'
-import { PhotoRecordV2Panel } from '@/components/studio/PhotoRecordV2Panel'
+import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
+import { relationId } from '@/lib/sourcePhotos/fits'
 import { getStudioPayload } from '@/lib/studio/getStudioPayload'
-import { listStudioNeighbourhoods } from '@/lib/studio/neighbourhoods'
+import { listStudioCities, listStudioNeighbourhoods, serializeCityOption } from '@/lib/studio/neighbourhoods'
 import {
   findNearDuplicatePhotos,
   getStudioSourcePhoto,
@@ -30,9 +31,10 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
     notFound()
   }
 
-  const [downloadPath, neighbourhoods, captureTechnologies, query, duplicates] = await Promise.all([
+  const [downloadPath, neighbourhoods, cities, captureTechnologies, query, duplicates] = await Promise.all([
     originalDownloadPath(payload, photo.original),
     listStudioNeighbourhoods(payload, user),
+    listStudioCities(payload, user),
     listStudioCaptureTechnologies(payload, user),
     searchParams,
     findNearDuplicatePhotos(payload, photo),
@@ -50,41 +52,25 @@ export default async function StudioPhotoPage({ params, searchParams }: PageProp
         </div>
       </header>
       <PhotoEditor
-        photo={serialized}
+        photo={{ ...serialized, duplicates }}
         downloadPath={downloadPath}
         embedKey={embedKey}
         useReason={query.reason ?? (typeof photo.notes === 'string' && photo.notes.includes('Use is set') ? photo.notes : null)}
+        cities={cities.docs.map((doc) => serializeCityOption(doc))}
         neighbourhoods={neighbourhoods.docs.map((item) => ({
           id: item.id,
           name: typeof item.name === 'string' ? item.name : `Neighbourhood ${item.id}`,
           slug: typeof item.slug === 'string' ? item.slug : undefined,
           boundary: item.boundary,
+          cityId: cityRelationId(item.city) ?? (item.level === 'city' ? item.id : null),
+          level: item.level,
+          parentId: relationId(item.parent),
         }))}
         captureTechnologies={captureTechnologies.docs.map((item) => ({
           id: item.id,
           slug: item.slug,
           name: typeof item.name === 'string' ? item.name : `Technology ${item.id}`,
         }))}
-      />
-      <PhotoRecordV2Panel
-        photoId={photo.id}
-        webImageUrl={serialized.webImageUrl}
-        sourceType={photo.sourceType}
-        clientPermission={photo.clientPermission}
-        clientPermissionNote={photo.clientPermissionNote}
-        copies={photo.copies}
-        dateFrom={photo.dateFrom}
-        dateTo={photo.dateTo}
-        datePrecision={photo.datePrecision}
-        depicts={photo.depicts as never}
-        skyRoom={photo.skyRoom}
-        conditionNotes={photo.conditionNotes}
-        crops={photo.crops as never}
-        hold={photo.hold}
-        usedIn={photo.usedIn as never}
-        status={photo.status}
-        statusReason={typeof photo.statusReason === 'string' ? photo.statusReason : null}
-        duplicates={duplicates}
       />
     </section>
   )

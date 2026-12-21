@@ -1,5 +1,6 @@
 import type { Artwork, ImageCaptureTechnology, Neighbourhood, SourcePhoto } from '@/payload-types'
 
+import { cityRelationName } from '@/lib/sourcePhotos/cityRelation'
 import { resolveMediaUrl } from '@/lib/studio/media'
 import type { Media } from '@/payload-types'
 
@@ -16,7 +17,7 @@ function photoOption(photo: SourcePhoto) {
   return {
     id: photo.id,
     title: typeof photo.title === 'string' ? photo.title : `Photo ${photo.id}`,
-    city: photo.city ?? null,
+    city: cityRelationName(photo.city) ?? (typeof photo.city === 'string' ? photo.city : null),
     neighbourhood,
     approximateDateYear: photo.approximateDateYear ?? null,
     captureLabel: capture,

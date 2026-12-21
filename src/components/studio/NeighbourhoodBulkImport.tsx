@@ -2,16 +2,21 @@
 
 import { useState } from 'react'
 
-import {
-  NEIGHBOURHOOD_LEVEL_OPTIONS,
-  SOURCE_PHOTO_CITY_OPTIONS,
-} from '@/fields/sourcePhotoShared'
+import { NEIGHBOURHOOD_LEVEL_OPTIONS } from '@/fields/sourcePhotoShared'
 
-export function NeighbourhoodBulkImport() {
+type CityOption = { id: number; name: string }
+
+export function NeighbourhoodBulkImport({
+  cities,
+  defaultCityId,
+}: {
+  cities: CityOption[]
+  defaultCityId?: number
+}) {
   const [geojson, setGeojson] = useState('')
   const [nameProperty, setNameProperty] = useState('name')
   const [level, setLevel] = useState('neighbourhood')
-  const [city, setCity] = useState('berlin')
+  const [city, setCity] = useState(String(defaultCityId ?? cities[0]?.id ?? ''))
   const [preview, setPreview] = useState<Array<{ name: string; slug: string; action: string }>>([])
   const [message, setMessage] = useState<string | null>(null)
 
@@ -55,8 +60,12 @@ export function NeighbourhoodBulkImport() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ city }),
     })
-    const json = (await response.json()) as { error?: string; updated?: number }
-    setMessage(response.ok ? `Updated neighbours on ${json.updated ?? 0} records.` : json.error || 'Failed.')
+    const json = (await response.json()) as { error?: string; updated?: number; elapsedMs?: number }
+    setMessage(
+      response.ok
+        ? `Updated neighbours on ${json.updated ?? 0} records in ${json.elapsedMs ?? 0} ms.`
+        : json.error || 'Failed.',
+    )
   }
 
   return (
@@ -84,9 +93,9 @@ export function NeighbourhoodBulkImport() {
         <label>
           City
           <select value={city} onChange={(event) => setCity(event.target.value)}>
-            {SOURCE_PHOTO_CITY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            {cities.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
               </option>
             ))}
           </select>

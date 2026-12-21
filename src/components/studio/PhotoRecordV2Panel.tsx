@@ -1,14 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useRef, useState } from 'react'
+import { forwardRef, useImperativeHandle, useState } from 'react'
 
 import {
   SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
   SOURCE_PHOTO_DATE_PRECISION_OPTIONS,
   SOURCE_PHOTO_HOLD_STATE_OPTIONS,
   SOURCE_PHOTO_SKY_ROOM_OPTIONS,
-  SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
   SOURCE_PHOTO_USED_IN_KIND_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 
@@ -42,9 +41,8 @@ type DepictsItem = { id: number; label?: string | null; wikidataId?: string | nu
 type PhotoRecordV2PanelProps = {
   photoId: number
   webImageUrl?: string | null
-  sourceType?: string | null
-  clientPermission?: boolean | null
-  clientPermissionNote?: string | null
+  crops?: CropRow[] | null
+  onCropsChange?: (crops: CropRow[]) => void
   copies?: CopyRow[] | null
   dateFrom?: number | null
   dateTo?: number | null
@@ -52,7 +50,6 @@ type PhotoRecordV2PanelProps = {
   depicts?: Array<number | DepictsItem> | null
   skyRoom?: string | null
   conditionNotes?: string | null
-  crops?: CropRow[] | null
   hold?: { state?: string | null; inquiryRef?: string | null; until?: string | null } | null
   usedIn?: UsedInRow[] | null
   status?: string | null
@@ -67,10 +64,8 @@ function depictsFrom(value: PhotoRecordV2PanelProps['depicts']): DepictsItem[] {
     .filter((item): item is DepictsItem => Boolean(item?.id))
 }
 
-export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
-  const [sourceType, setSourceType] = useState(props.sourceType ?? '')
-  const [clientPermission, setClientPermission] = useState(Boolean(props.clientPermission))
-  const [clientPermissionNote, setClientPermissionNote] = useState(props.clientPermissionNote ?? '')
+export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2PanelProps>(
+  function PhotoRecordV2Panel(props, ref) {
   const [copies, setCopies] = useState<CopyRow[]>(props.copies ?? [])
   const [dateFrom, setDateFrom] = useState(props.dateFrom != null ? String(props.dateFrom) : '')
   const [dateTo, setDateTo] = useState(props.dateTo != null ? String(props.dateTo) : '')
@@ -78,7 +73,13 @@ export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
   const [depicts, setDepicts] = useState<DepictsItem[]>(depictsFrom(props.depicts))
   const [skyRoom, setSkyRoom] = useState(props.skyRoom ?? '')
   const [conditionNotes, setConditionNotes] = useState(props.conditionNotes ?? '')
-  const [crops, setCrops] = useState<CropRow[]>(props.crops ?? [])
+  const [internalCrops, setInternalCrops] = useState<CropRow[]>(props.crops ?? [])
+  const crops = props.crops ?? internalCrops
+  const setCrops = (next: CropRow[] | ((current: CropRow[]) => CropRow[])) => {
+    const value = typeof next === 'function' ? next(crops) : next
+    if (props.onCropsChange) props.onCropsChange(value)
+    else setInternalCrops(value)
+  }
   const [holdState, setHoldState] = useState(props.hold?.state ?? 'none')
   const [inquiryRef, setInquiryRef] = useState(props.hold?.inquiryRef ?? '')
   const [until, setUntil] = useState(props.hold?.until ? String(props.hold.until).slice(0, 10) : '')
@@ -86,17 +87,7 @@ export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<Array<{ id: string; label: string; description: string | null }>>([])
   const [aspect, setAspect] = useState<CropRow['aspect']>('1:1')
-  const [draft, setDraft] = useState<CropRow | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const imageRef = useRef<HTMLImageElement | null>(null)
-  const dragStart = useRef<{ x: number; y: number } | null>(null)
-
-  const aspectRatio = useMemo(() => {
-    if (aspect === '1:1') return 1
-    if (aspect === '1:2') return 0.5
-    if (aspect === '2:1') return 2
-    return null
-  }, [aspect])
 
   async function searchDepicts() {
     const response = await fetch(`/api/studio/subjects/search?q=${encodeURIComponent(query)}`)
@@ -124,87 +115,27 @@ export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
     )
   }
 
-  function pointerFrac(event: React.PointerEvent<HTMLDivElement>) {
-    const image = imageRef.current
-    if (!image) return null
-    const rect = image.getBoundingClientRect()
-    return {
-      x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
-      y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
-    }
-  }
-
-  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    const point = pointerFrac(event)
-    if (!point) return
-    dragStart.current = point
-    setDraft({ aspect, x: point.x, y: point.y, w: 0, h: 0 })
-  }
-
-  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (!dragStart.current) return
-    const point = pointerFrac(event)
-    if (!point) return
-    let w = point.x - dragStart.current.x
-    let h = point.y - dragStart.current.y
-    if (aspectRatio) {
-      const image = imageRef.current
-      const pixelRatio = image ? image.naturalWidth / image.naturalHeight : 1
-      h = w / aspectRatio / pixelRatio
-    }
-    const x = w < 0 ? dragStart.current.x + w : dragStart.current.x
-    const y = h < 0 ? dragStart.current.y + h : dragStart.current.y
-    setDraft({
-      aspect,
-      x: Math.max(0, x),
-      y: Math.max(0, y),
-      w: Math.min(1, Math.abs(w)),
-      h: Math.min(1, Math.abs(h)),
-    })
-  }
-
-  function onPointerUp() {
-    if (draft && draft.w > 0.01 && draft.h > 0.01) {
-      setCrops((current) => [...current, draft])
-    }
-    dragStart.current = null
-    setDraft(null)
-  }
-
-  async function save() {
-    setMessage(null)
-    const response = await fetch(`/api/studio/photos/${props.photoId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sourceType: sourceType || undefined,
-        clientPermission,
-        clientPermissionNote,
-        copies,
-        dateFrom: dateFrom ? Number(dateFrom) : null,
-        dateTo: dateTo ? Number(dateTo) : null,
-        datePrecision: datePrecision || undefined,
-        depicts: depicts.map((item) => item.id),
-        skyRoom: skyRoom || undefined,
-        conditionNotes,
-        crops,
-        hold: {
-          state: holdState,
-          inquiryRef,
-          until: until || null,
-        },
-        usedIn,
-      }),
-    })
-    const json = (await response.json()) as { error?: string }
-    setMessage(response.ok ? 'Saved record fields.' : json.error || 'Save failed.')
-  }
+  useImperativeHandle(ref, () => ({
+    getWrite: () => ({
+      copies,
+      dateFrom: dateFrom ? Number(dateFrom) : null,
+      dateTo: dateTo ? Number(dateTo) : null,
+      datePrecision: datePrecision || undefined,
+      depicts: depicts.map((item) => item.id),
+      skyRoom: skyRoom || undefined,
+      conditionNotes,
+      crops,
+      hold: {
+        state: holdState,
+        inquiryRef,
+        until: until || null,
+      },
+      usedIn,
+    }),
+  }))
 
   return (
     <div className="studio-photo-v2">
-      <p className="studio-photo-status-badge">
-        {props.statusReason || props.status || 'available'}
-      </p>
       {props.duplicates && props.duplicates.length > 0 ? (
         <div className="studio-photo-note">
           <p>Possible duplicates:</p>
@@ -217,42 +148,6 @@ export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
           </ul>
         </div>
       ) : null}
-
-      <section className="studio-photo-section">
-        <h3>Source and rights</h3>
-        <div className="studio-photo-form">
-          <label>
-            Source type
-            <select value={sourceType} onChange={(event) => setSourceType(event.target.value)}>
-              <option value="">—</option>
-              {SOURCE_PHOTO_SOURCE_TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {sourceType === 'client' ? (
-            <>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={clientPermission}
-                  onChange={(event) => setClientPermission(event.target.checked)}
-                />
-                Client permission
-              </label>
-              <label>
-                Client permission note
-                <textarea
-                  value={clientPermissionNote}
-                  onChange={(event) => setClientPermissionNote(event.target.value)}
-                />
-              </label>
-            </>
-          ) : null}
-        </div>
-      </section>
 
       <section className="studio-photo-section">
         <h3>Copies</h3>
@@ -394,29 +289,10 @@ export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
             </select>
           </label>
         </div>
-        {props.webImageUrl ? (
-          <div
-            className="studio-photo-crop"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img ref={imageRef} src={props.webImageUrl} alt="" />
-            {[...crops, ...(draft ? [draft] : [])].map((crop, index) => (
-              <span
-                key={index}
-                className="studio-photo-crop__rect"
-                style={{
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.w * 100}%`,
-                  height: `${crop.h * 100}%`,
-                }}
-              />
-            ))}
-          </div>
-        ) : null}
+        <p className="studio-muted">
+          Draw the crop on the main image above
+          {aspect ? ` (${aspect})` : ''}.
+        </p>
         <ul>
           {crops.map((crop, index) => (
             <li key={index}>
@@ -488,10 +364,11 @@ export function PhotoRecordV2Panel(props: PhotoRecordV2PanelProps) {
         </button>
       </section>
 
-      <button type="button" onClick={() => void save()}>
-        Save record fields
-      </button>
       {message ? <p>{message}</p> : null}
     </div>
   )
+})
+
+export type PhotoRecordV2Handle = {
+  getWrite: () => Record<string, unknown>
 }

@@ -1,5 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook } from 'payload'
 
+import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
+import { slugUniqueInCity } from '@/lib/sourcePhotos/neighbourhoodAssign'
 import { boundaryCentroid, validateGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 
 function slugify(input: string): string {
@@ -24,7 +26,8 @@ function nameSeed(name: unknown): string {
   return ''
 }
 
-export const neighbourhoodsValidateBoundary: CollectionBeforeValidateHook = ({ data }) => {
+export const neighbourhoodsValidateBoundary: CollectionBeforeValidateHook = ({ data, context }) => {
+  if (context?.skipNeighbourhoodHooks) return data
   if (!data) return data
   const result = validateGeoJsonBoundary(data.boundary)
   if (result !== true) {
@@ -33,12 +36,16 @@ export const neighbourhoodsValidateBoundary: CollectionBeforeValidateHook = ({ d
   return data
 }
 
-export const neighbourhoodsBeforeChange: CollectionBeforeChangeHook = ({
+export const neighbourhoodsBeforeChange: CollectionBeforeChangeHook = async ({
   data,
   operation,
   originalDoc,
+  req,
+  context,
 }) => {
   if (!data) return data
+  if (context?.skipNeighbourhoodHooks) return data
+
   if (operation === 'create') {
     if (!data.slug || !String(data.slug).trim()) {
       data.slug = slugify(nameSeed(data.name) || 'neighbourhood')
@@ -48,6 +55,40 @@ export const neighbourhoodsBeforeChange: CollectionBeforeChangeHook = ({
   } else if (originalDoc?.slug) {
     data.slug = originalDoc.slug
   }
+
+  const level = (data.level !== undefined ? data.level : originalDoc?.level) as string | undefined
+  const cityId =
+    cityRelationId(data.city !== undefined ? data.city : originalDoc?.city) ??
+    (level === 'city' && typeof originalDoc?.id === 'number' ? originalDoc.id : null)
+
+  if (level === 'city' && cityId != null) {
+    data.city = cityId
+  }
+
+  if (typeof data.slug === 'string' && cityId != null && req?.payload) {
+    const found = await req.payload.find({
+      collection: 'neighbourhoods',
+      depth: 0,
+      limit: 2000,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+    const unique = slugUniqueInCity(
+      data.slug,
+      cityId,
+      found.docs.map((doc) => ({
+        id: doc.id,
+        slug: doc.slug,
+        cityId: cityRelationId(doc.city) ?? (doc.level === 'city' ? doc.id : null),
+      })),
+      typeof originalDoc?.id === 'number' ? originalDoc.id : null,
+    )
+    if (!unique) {
+      throw new Error(`Slug "${data.slug}" is already used in this city.`)
+    }
+  }
+
   const boundary = data.boundary !== undefined ? data.boundary : originalDoc?.boundary
   const centroid = boundaryCentroid(boundary)
   if (centroid) {

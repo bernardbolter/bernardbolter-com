@@ -12,6 +12,7 @@ import { hammingDistance } from '@/lib/sourcePhotos/phash'
 import { studioSourcePhotoOriginalApiPath } from '@/lib/sourcePhotos/paths'
 import { resolveMediaUrl } from '@/lib/studio/media'
 import { lexicalToPlain, plainToStoryNotes } from '@/lib/studio/lexicalText'
+import { derivativePublicUrl, imageBasenameFromUrlOrKey } from '@/lib/media/artworkR2Images'
 
 export type PhotoListFilters = {
   city?: string
@@ -36,7 +37,10 @@ function checkboxWhere(value: string | undefined): boolean | undefined {
 
 export function photoListWhere(filters: PhotoListFilters): Where {
   const and: Where[] = []
-  if (filters.city) and.push({ city: { equals: filters.city } })
+  if (filters.city) {
+    const cityId = Number(filters.city)
+    and.push({ city: { equals: Number.isFinite(cityId) ? cityId : filters.city } })
+  }
   if (filters.neighbourhood) and.push({ neighbourhood: { equals: Number(filters.neighbourhood) } })
   if (filters.use) and.push({ use: { equals: filters.use } })
   if (filters.status) and.push({ status: { equals: filters.status } })
@@ -66,14 +70,71 @@ export function webImageUrl(photo: SourcePhoto): string | null {
   return resolveMediaUrl(media as Media)
 }
 
+export function webImageDisplayUrl(photo: SourcePhoto): string | null {
+  const url = webImageUrl(photo)
+  if (!url) return null
+  try {
+    const base = imageBasenameFromUrlOrKey(url)
+    return base ? derivativePublicUrl(base, '1200w') : url
+  } catch {
+    return url
+  }
+}
+
+async function resolveCityFilter(payload: Payload, city: string | undefined): Promise<string | undefined> {
+  if (!city) return undefined
+  if (/^\d+$/.test(city)) return city
+  const found = await payload.find({
+    collection: 'neighbourhoods',
+    where: {
+      and: [{ slug: { equals: city } }, { level: { equals: 'city' } }],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return found.docs[0] ? String(found.docs[0].id) : city
+}
+
 export async function listStudioSourcePhotos(
   payload: Payload,
   user: User,
   filters: PhotoListFilters,
 ) {
+  const city = await resolveCityFilter(payload, filters.city)
+  const where = photoListWhere({ ...filters, city })
+  if (filters.q?.trim()) {
+    const q = filters.q.trim()
+    const matched = await payload.find({
+      collection: 'neighbourhoods',
+      where: {
+        and: [
+          { hidden: { not_equals: true } },
+          { or: [{ name: { contains: q } }, { slug: { contains: q } }, { 'aliases.alias': { contains: q } }] },
+        ],
+      },
+      limit: 200,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const ids = matched.docs.map((doc) => doc.id)
+    if (ids.length > 0) {
+      const extra: Where = { neighbourhood: { in: ids } }
+      const existing = where.and
+      if (Array.isArray(existing)) {
+        const withoutQ = existing.filter((clause) => !('or' in clause && Array.isArray(clause.or) && clause.or.some((item) => 'title' in item)))
+        where.and = [
+          ...withoutQ,
+          {
+            or: [{ title: { contains: q } }, { creator: { contains: q } }, extra],
+          },
+        ]
+      }
+    }
+  }
   return payload.find({
     collection: 'source-photos',
-    where: photoListWhere(filters),
+    where,
     sort: '-updatedAt',
     limit: 200,
     depth: 1,
@@ -119,8 +180,9 @@ export type PhotoWriteInput = {
   institution?: string
   licence?: SourcePhoto['licence']
   licenceUrl?: string
-  city?: SourcePhoto['city']
+  city?: number | SourcePhoto['city']
   neighbourhood?: number | null
+  neighbourhoodOverride?: boolean
   use?: SourcePhoto['use']
   status?: SourcePhoto['status']
   sourceType?: SourcePhoto['sourceType']
@@ -173,6 +235,7 @@ function photoDataFromInput(input: PhotoWriteInput) {
   assign('licenceUrl', input.licenceUrl)
   assign('city', input.city)
   assign('neighbourhood', input.neighbourhood)
+  assign('neighbourhoodOverride', input.neighbourhoodOverride)
   assign('use', input.use)
   assign('sourceType', input.sourceType)
   assign('clientPermission', input.clientPermission)
@@ -243,6 +306,7 @@ export async function updateStudioSourcePhoto(
     locale: 'en',
     overrideAccess: true,
     user,
+    depth: 1,
   })
 }
 
@@ -265,6 +329,19 @@ export async function createOriginalFromBytes(
   })
 }
 
+async function resolveCityIdBySlug(payload: Payload, slug: string): Promise<number | undefined> {
+  const found = await payload.find({
+    collection: 'neighbourhoods',
+    where: {
+      and: [{ slug: { equals: slug } }, { level: { equals: 'city' } }],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return found.docs[0]?.id
+}
+
 export async function importCommonsPhoto(payload: Payload, user: User, input: string) {
   const info = await fetchCommonsImageInfo(input)
   const downloaded = await downloadCommonsOriginal(info.originalUrl)
@@ -279,7 +356,7 @@ export async function importCommonsPhoto(payload: Payload, user: User, input: st
     institution: info.mapped.institution ?? undefined,
     licence: info.mapped.licence,
     licenceUrl: info.mapped.licenceUrl ?? undefined,
-    city: info.mapped.city ?? undefined,
+    city: info.mapped.city ? await resolveCityIdBySlug(payload, info.mapped.city) : undefined,
     use: info.mapped.use ?? undefined,
     notes: info.mapped.notes ?? undefined,
     sourceType: 'commons',
@@ -306,6 +383,7 @@ export function serializePhoto(photo: SourcePhoto) {
     ...photo,
     storyNotesText: lexicalToPlain(photo.storyNotes),
     webImageUrl: webImageUrl(photo),
+    webImageDisplayUrl: webImageDisplayUrl(photo),
     imageCaptureTypeId:
       typeof capture === 'object' && capture && 'id' in capture
         ? capture.id
