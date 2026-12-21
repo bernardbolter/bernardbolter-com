@@ -292,20 +292,169 @@ function boundariesTouchOrOverlap(a: unknown, b: unknown): boolean {
   return false
 }
 
-export function neighbourIdsForCity(
-  items: Array<{ id: number; city?: string | null; boundary: unknown }>,
-  city: string,
-): Map<number, number[]> {
-  const pool = items.filter((item) => item.city === city)
-  const result = new Map<number, number[]>()
-  for (const item of pool) result.set(item.id, [])
-  for (let i = 0; i < pool.length; i++) {
-    for (let j = i + 1; j < pool.length; j++) {
-      if (!boundariesTouchOrOverlap(pool[i].boundary, pool[j].boundary)) continue
-      result.get(pool[i].id)?.push(pool[j].id)
-      result.get(pool[j].id)?.push(pool[i].id)
+/** ~50 m at Berlin latitude, used as bbox pad and near-touch buffer. */
+export const NEIGHBOUR_NEAR_DEG = 0.0005
+/** Douglas-Peucker tolerance for neighbour tests only. Original geometry is never stored simplified. */
+export const NEIGHBOUR_SIMPLIFY_TOLERANCE_DEG = 0.0001
+
+export type NeighbourCandidate = {
+  id: number
+  city?: string | null
+  level?: string | null
+  boundary: unknown
+}
+
+type BBox = { minLng: number; minLat: number; maxLng: number; maxLat: number }
+
+function neighbourLevel(level: string | null | undefined): 'neighbourhood' | 'district' | 'city' {
+  if (level === 'district' || level === 'city') return level
+  return 'neighbourhood'
+}
+
+function boundaryBBox(boundary: unknown): BBox | null {
+  const rings = ringsOf(boundary)
+  if (rings.length === 0) return null
+  let minLng = Number.POSITIVE_INFINITY
+  let minLat = Number.POSITIVE_INFINITY
+  let maxLng = Number.NEGATIVE_INFINITY
+  let maxLat = Number.NEGATIVE_INFINITY
+  for (const ring of rings) {
+    for (const point of ring) {
+      if (point[0] < minLng) minLng = point[0]
+      if (point[1] < minLat) minLat = point[1]
+      if (point[0] > maxLng) maxLng = point[0]
+      if (point[1] > maxLat) maxLat = point[1]
     }
   }
+  if (!Number.isFinite(minLng) || !Number.isFinite(minLat)) return null
+  return { minLng, minLat, maxLng, maxLat }
+}
+
+function boxesNear(a: BBox, b: BBox, pad: number): boolean {
+  return !(
+    a.maxLng + pad < b.minLng ||
+    b.maxLng + pad < a.minLng ||
+    a.maxLat + pad < b.minLat ||
+    b.maxLat + pad < a.minLat
+  )
+}
+
+function pointToSegmentDistance(point: Position, start: Position, end: Position): number {
+  const dx = end[0] - start[0]
+  const dy = end[1] - start[1]
+  if (dx === 0 && dy === 0) return Math.hypot(point[0] - start[0], point[1] - start[1])
+  const t = Math.max(
+    0,
+    Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy)),
+  )
+  return Math.hypot(point[0] - (start[0] + t * dx), point[1] - (start[1] + t * dy))
+}
+
+function douglasPeucker(points: Position[], tolerance: number): Position[] {
+  if (points.length <= 2) return points.slice()
+  let maxDist = 0
+  let index = 0
+  const last = points.length - 1
+  for (let i = 1; i < last; i++) {
+    const dist = pointToSegmentDistance(points[i], points[0], points[last])
+    if (dist > maxDist) {
+      maxDist = dist
+      index = i
+    }
+  }
+  if (maxDist <= tolerance) return [points[0], points[last]]
+  const left = douglasPeucker(points.slice(0, index + 1), tolerance)
+  const right = douglasPeucker(points.slice(index), tolerance)
+  return left.slice(0, -1).concat(right)
+}
+
+function simplifyRing(ring: Position[], tolerance: number): Position[] {
+  if (ring.length < 4) return ring
+  const closed =
+    ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]
+  const open = closed ? ring.slice(0, -1) : ring.slice()
+  if (open.length < 3) return ring
+  const simplified = douglasPeucker(open, tolerance)
+  if (simplified.length < 3) return ring
+  const out = simplified.concat([[simplified[0][0], simplified[0][1]]])
+  return out.length >= 4 ? out : ring
+}
+
+/** Simplified copy for neighbour tests. Never write this geometry back. */
+export function simplifyBoundaryForNeighbours(
+  boundary: unknown,
+  tolerance = NEIGHBOUR_SIMPLIFY_TOLERANCE_DEG,
+): GeoJsonBoundary | null {
+  const parsed = parseGeoJsonBoundary(boundary)
+  if (!parsed) return null
+  if (parsed.type === 'Polygon') {
+    return { type: 'Polygon', coordinates: parsed.coordinates.map((ring) => simplifyRing(ring, tolerance)) }
+  }
+  return {
+    type: 'MultiPolygon',
+    coordinates: parsed.coordinates.map((polygon) => polygon.map((ring) => simplifyRing(ring, tolerance))),
+  }
+}
+
+function minBoundaryDistance(a: unknown, b: unknown): number {
+  const ringsA = ringsOf(a)
+  const ringsB = ringsOf(b)
+  let min = Number.POSITIVE_INFINITY
+  for (const ringA of ringsA) {
+    for (const point of ringA) {
+      for (const ringB of ringsB) {
+        for (let j = 1; j < ringB.length; j++) {
+          const dist = pointToSegmentDistance(point, ringB[j - 1], ringB[j])
+          if (dist < min) min = dist
+        }
+      }
+    }
+  }
+  for (const ringB of ringsB) {
+    for (const point of ringB) {
+      for (const ringA of ringsA) {
+        for (let i = 1; i < ringA.length; i++) {
+          const dist = pointToSegmentDistance(point, ringA[i - 1], ringA[i])
+          if (dist < min) min = dist
+        }
+      }
+    }
+  }
+  return min
+}
+
+function neighboursTouch(a: unknown, b: unknown): boolean {
+  const boxA = boundaryBBox(a)
+  const boxB = boundaryBBox(b)
+  if (!boxA || !boxB || !boxesNear(boxA, boxB, NEIGHBOUR_NEAR_DEG)) return false
+  const simpleA = simplifyBoundaryForNeighbours(a) ?? a
+  const simpleB = simplifyBoundaryForNeighbours(b) ?? b
+  if (boundariesTouchOrOverlap(simpleA, simpleB)) return true
+  return minBoundaryDistance(simpleA, simpleB) <= NEIGHBOUR_NEAR_DEG
+}
+
+export function neighbourIdsForRecord(item: NeighbourCandidate, pool: NeighbourCandidate[]): number[] {
+  const level = neighbourLevel(item.level)
+  if (level === 'city') return []
+  const ids: number[] = []
+  for (const other of pool) {
+    if (other.id === item.id) continue
+    if (other.city !== item.city) continue
+    if (neighbourLevel(other.level) !== level) continue
+    if (neighboursTouch(item.boundary, other.boundary)) ids.push(other.id)
+  }
+  return ids
+}
+
+export function neighbourIdsForCity(items: NeighbourCandidate[], city: string): Map<number, number[]> {
+  const started = Date.now()
+  const pool = items.filter((item) => item.city === city)
+  const result = new Map<number, number[]>()
+  for (const item of pool) {
+    result.set(item.id, neighbourIdsForRecord(item, pool))
+  }
+  const elapsedMs = Date.now() - started
+  console.log(`[neighbours] ${city}: ${pool.length} records in ${elapsedMs}ms`)
   return result
 }
 

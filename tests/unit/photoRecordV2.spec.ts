@@ -62,6 +62,32 @@ const neighbourPoly = {
   ],
 }
 
+const distantPoly = {
+  type: 'Polygon' as const,
+  coordinates: [
+    [
+      [13.85, 52.75],
+      [13.95, 52.75],
+      [13.95, 52.85],
+      [13.85, 52.85],
+      [13.85, 52.75],
+    ],
+  ],
+}
+
+const distantPolyB = {
+  type: 'Polygon' as const,
+  coordinates: [
+    [
+      [13.05, 52.05],
+      [13.15, 52.05],
+      [13.15, 52.15],
+      [13.05, 52.15],
+      [13.05, 52.05],
+    ],
+  ],
+}
+
 describe('computeSourcePhotoStatus', () => {
   it('prefers commissioned over a painted main link', () => {
     const result = computeSourcePhotoStatus({
@@ -183,14 +209,37 @@ describe('neighbour computation', () => {
   it('marks polygons that share an edge as neighbours', () => {
     const map = neighbourIdsForCity(
       [
-        { id: 1, city: 'berlin', boundary: neighbourhood },
-        { id: 2, city: 'berlin', boundary: neighbourPoly },
-        { id: 3, city: 'berlin', boundary: city },
+        { id: 1, city: 'berlin', level: 'neighbourhood', boundary: neighbourhood },
+        { id: 2, city: 'berlin', level: 'neighbourhood', boundary: neighbourPoly },
+        { id: 3, city: 'berlin', level: 'city', boundary: city },
       ],
       'berlin',
     )
     expect(map.get(1)).toContain(2)
     expect(map.get(2)).toContain(1)
+    expect(map.get(1)).not.toContain(3)
+    expect(map.get(3)).toEqual([])
+  })
+
+  it('pairs two touching polygons and ignores two distant ones', () => {
+    const started = Date.now()
+    const map = neighbourIdsForCity(
+      [
+        { id: 1, city: 'berlin', level: 'neighbourhood', boundary: neighbourhood },
+        { id: 2, city: 'berlin', level: 'neighbourhood', boundary: neighbourPoly },
+        { id: 3, city: 'berlin', level: 'neighbourhood', boundary: distantPoly },
+        { id: 4, city: 'berlin', level: 'neighbourhood', boundary: distantPolyB },
+        { id: 5, city: 'berlin', level: 'district', boundary: district },
+      ],
+      'berlin',
+    )
+    const elapsedMs = Date.now() - started
+    console.log(`[neighbours] unit test run time ${elapsedMs}ms`)
+    expect(map.get(1)).toEqual([2])
+    expect(map.get(2)).toEqual([1])
+    expect(map.get(3)).toEqual([])
+    expect(map.get(4)).toEqual([])
+    expect(map.get(5)).toEqual([])
   })
 })
 

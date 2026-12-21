@@ -3,8 +3,7 @@ import type { Payload } from 'payload'
 import type { Neighbourhood, User } from '@/payload-types'
 
 import { SOURCE_PHOTO_CITY_VALUES, NEIGHBOURHOOD_LEVEL_VALUES } from '@/fields/sourcePhotoShared'
-import { parseGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
-import { neighbourIdsForCity } from '@/lib/sourcePhotos/geo'
+import { neighbourIdsForRecord, parseGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 import { slugifyStudioTitle } from '@/lib/studio/slugify'
 
 export type BulkFeaturePreview = {
@@ -124,20 +123,31 @@ export async function recomputeNeighboursForCity(payload: Payload, user: User, c
     depth: 0,
     overrideAccess: true,
   })
-  const map = neighbourIdsForCity(
-    found.docs.map((doc) => ({ id: doc.id, city: doc.city, boundary: doc.boundary })),
-    city,
-  )
+  const pool = found.docs.map((doc) => ({
+    id: doc.id,
+    city: doc.city,
+    level: doc.level,
+    boundary: doc.boundary,
+  }))
+  const started = Date.now()
   let updated = 0
   for (const doc of found.docs) {
+    const neighbours = neighbourIdsForRecord(
+      { id: doc.id, city: doc.city, level: doc.level, boundary: doc.boundary },
+      pool,
+    )
     await payload.update({
       collection: 'neighbourhoods',
       id: doc.id,
-      data: { neighbours: map.get(doc.id) ?? [] },
+      data: { neighbours },
       overrideAccess: false,
       user,
     })
     updated += 1
+    console.log(
+      `[neighbours] ${city} ${updated}/${found.docs.length} id=${doc.id} slug=${doc.slug} count=${neighbours.length} elapsed=${Date.now() - started}ms`,
+    )
   }
+  console.log(`[neighbours] ${city} done ${updated} records in ${Date.now() - started}ms`)
   return { updated }
 }
