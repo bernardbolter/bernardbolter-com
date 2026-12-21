@@ -1,7 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { forwardRef, useImperativeHandle, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
+
+import { depictsAlreadyLinked, wikidataSearchMessage } from '@/lib/sourcePhotos/depictsUi'
+import { formatNearbyDistance } from '@/lib/sourcePhotos/wikidata'
 
 import {
   SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
@@ -48,6 +51,8 @@ type PhotoRecordV2PanelProps = {
   dateTo?: number | null
   datePrecision?: string | null
   depicts?: Array<number | DepictsItem> | null
+  objectLat?: number | null
+  objectLng?: number | null
   skyRoom?: string | null
   conditionNotes?: string | null
   hold?: { state?: string | null; inquiryRef?: string | null; until?: string | null } | null
@@ -86,17 +91,42 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
   const [usedIn, setUsedIn] = useState<UsedInRow[]>(props.usedIn ?? [])
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<Array<{ id: string; label: string; description: string | null }>>([])
+  const [nearby, setNearby] = useState<Array<{ id: string; label: string; description: string | null; distanceM: number }>>([])
+  const [searching, setSearching] = useState(false)
+  const [nearbyLoading, setNearbyLoading] = useState(false)
+  const [searched, setSearched] = useState(false)
   const [aspect, setAspect] = useState<CropRow['aspect']>('1:1')
   const [message, setMessage] = useState<string | null>(null)
+  const [searchMessage, setSearchMessage] = useState<string | null>(null)
+  const [nearbyMessage, setNearbyMessage] = useState<string | null>(null)
+
+  function alreadyLinked(wikidataId: string) {
+    return depictsAlreadyLinked(depicts, wikidataId)
+  }
 
   async function searchDepicts() {
-    const response = await fetch(`/api/studio/subjects/search?q=${encodeURIComponent(query)}`)
-    const json = (await response.json()) as { hits?: typeof hits; error?: string }
-    if (!response.ok) {
-      setMessage(json.error || 'Search failed.')
-      return
+    const q = query.trim()
+    if (!q || searching) return
+    setSearching(true)
+    setSearchMessage(null)
+    setSearched(true)
+    try {
+      const response = await fetch(`/api/studio/subjects/search?q=${encodeURIComponent(q)}`)
+      const json = (await response.json()) as { hits?: typeof hits; error?: string }
+      if (!response.ok) {
+        setHits([])
+        setSearchMessage(wikidataSearchMessage({ ok: false, hitCount: 0 }))
+        return
+      }
+      const nextHits = json.hits ?? []
+      setHits(nextHits)
+      setSearchMessage(wikidataSearchMessage({ ok: true, hitCount: nextHits.length }))
+    } catch {
+      setHits([])
+      setSearchMessage(wikidataSearchMessage({ ok: false, hitCount: 0 }))
+    } finally {
+      setSearching(false)
     }
-    setHits(json.hits ?? [])
   }
 
   async function addDepicts(wikidataId: string) {
@@ -107,13 +137,47 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
     })
     const json = (await response.json()) as { subject?: DepictsItem; error?: string }
     if (!response.ok || !json.subject) {
-      setMessage(json.error || 'Could not link the subject.')
+      setMessage(json.error || 'Could not add the subject.')
       return
     }
     setDepicts((current) =>
       current.some((item) => item.id === json.subject?.id) ? current : [...current, json.subject as DepictsItem],
     )
   }
+
+  useEffect(() => {
+    if (typeof props.objectLat !== 'number' || typeof props.objectLng !== 'number') {
+      setNearby([])
+      setNearbyMessage(null)
+      return
+    }
+    let cancelled = false
+    setNearbyLoading(true)
+    setNearbyMessage(null)
+    void fetch(`/api/studio/subjects/nearby?lat=${props.objectLat}&lng=${props.objectLng}`)
+      .then(async (response) => {
+        const json = (await response.json()) as { hits?: typeof nearby; error?: string }
+        if (cancelled) return
+        if (!response.ok) {
+          setNearby([])
+          setNearbyMessage("Wikidata didn't answer, try again")
+          return
+        }
+        setNearby(json.hits ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setNearby([])
+          setNearbyMessage("Wikidata didn't answer, try again")
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setNearbyLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [props.objectLat, props.objectLng])
 
   useImperativeHandle(ref, () => ({
     getWrite: () => ({
@@ -229,35 +293,103 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
 
       <section className="studio-photo-section">
         <h3>Depicts</h3>
-        <ul>
-          {depicts.map((item) => (
-            <li key={item.id}>
-              <Link href={`/studio/subjects/${item.id}`}>{item.label || item.wikidataId || item.id}</Link>
-              <button type="button" onClick={() => setDepicts(depicts.filter((row) => row.id !== item.id))}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
+        {depicts.length > 0 ? (
+          <ul className="studio-depicts-chips">
+            {depicts.map((item) => (
+              <li key={item.id} className="studio-depicts-chip">
+                <Link href={`/studio/subjects/${item.id}`}>{item.label || item.wikidataId || item.id}</Link>
+                <button
+                  type="button"
+                  aria-label={`Remove ${item.label || item.wikidataId || item.id}`}
+                  onClick={() => setDepicts(depicts.filter((row) => row.id !== item.id))}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <div className="studio-photo-form">
           <label>
             Search Wikidata
-            <input value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void searchDepicts()
+                }
+              }}
+            />
           </label>
-          <button type="button" onClick={() => void searchDepicts()}>
-            Search
+          <button type="button" onClick={() => void searchDepicts()} disabled={searching}>
+            {searching ? (
+              <>
+                <span className="studio-spinner" aria-hidden="true" /> Searching…
+              </>
+            ) : (
+              'Search'
+            )}
           </button>
         </div>
-        <ul>
-          {hits.map((hit) => (
-            <li key={hit.id}>
-              {hit.label} ({hit.id}) {hit.description ? `— ${hit.description}` : ''}
-              <button type="button" onClick={() => void addDepicts(hit.id)}>
-                Link
-              </button>
-            </li>
-          ))}
-        </ul>
+        {searchMessage ? <p className="studio-muted">{searchMessage}</p> : null}
+        {searched && hits.length > 0 ? (
+          <ul className="studio-depicts-results">
+            {hits.map((hit) => (
+              <li key={hit.id}>
+                <div>
+                  <strong>{hit.label}</strong>
+                  {hit.description ? <p>{hit.description}</p> : null}
+                  <p className="studio-depicts-qid">{hit.id}</p>
+                </div>
+                {alreadyLinked(hit.id) ? (
+                  <span>Added ✓</span>
+                ) : (
+                  <button type="button" onClick={() => void addDepicts(hit.id)}>
+                    Add
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {typeof props.objectLat === 'number' && typeof props.objectLng === 'number' ? (
+          <div className="studio-depicts-nearby">
+            <h4>Nearby on Wikidata</h4>
+            {nearbyLoading ? (
+              <p className="studio-muted">
+                <span className="studio-spinner" aria-hidden="true" /> Searching…
+              </p>
+            ) : null}
+            {nearbyMessage ? <p className="studio-muted">{nearbyMessage}</p> : null}
+            {!nearbyLoading && !nearbyMessage && nearby.length === 0 ? (
+              <p className="studio-muted">Nothing found on Wikidata</p>
+            ) : null}
+            {nearby.length > 0 ? (
+              <ul className="studio-depicts-results">
+                {nearby.map((hit) => (
+                  <li key={hit.id}>
+                    <div>
+                      <strong>{hit.label}</strong>
+                      {hit.description ? <p>{hit.description}</p> : null}
+                      <p className="studio-depicts-qid">
+                        {hit.id} · {formatNearbyDistance(hit.distanceM)}
+                      </p>
+                    </div>
+                    {alreadyLinked(hit.id) ? (
+                      <span>Added ✓</span>
+                    ) : (
+                      <button type="button" onClick={() => void addDepicts(hit.id)}>
+                        Add
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <section className="studio-photo-section">

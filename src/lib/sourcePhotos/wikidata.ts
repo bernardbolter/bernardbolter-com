@@ -14,6 +14,91 @@ export type WikidataEntity = {
   lng: number | null
 }
 
+export type WikidataNearbyHit = WikidataSearchHit & {
+  distanceM: number
+}
+
+export const WIKIDATA_NEARBY_RADIUS_KM = 0.3
+export const WIKIDATA_NEARBY_LIMIT = 10
+
+const nearbyCache = new Map<string, WikidataNearbyHit[]>()
+
+export function nearbyCacheKey(lat: number, lng: number): string {
+  return `${lat.toFixed(5)},${lng.toFixed(5)}`
+}
+
+export function formatNearbyDistance(distanceM: number): string {
+  if (distanceM < 1000) return `${Math.round(distanceM)} m`
+  return `${(distanceM / 1000).toFixed(1)} km`
+}
+
+export function parseNearbySparql(json: unknown): WikidataNearbyHit[] {
+  const record = asRecord(json)
+  const results = asRecord(record?.results)
+  const rows = Array.isArray(results?.bindings) ? results.bindings : []
+  const hits: WikidataNearbyHit[] = []
+  for (const row of rows) {
+    const binding = asRecord(row)
+    if (!binding) continue
+    const item = asRecord(binding.item)
+    const itemValue = typeof item?.value === 'string' ? item.value : ''
+    const qid = itemValue.split('/').pop() ?? ''
+    if (!/^Q\d+$/.test(qid)) continue
+    const labelRecord = asRecord(binding.itemLabel)
+    const descriptionRecord = asRecord(binding.itemDescription)
+    const distRecord = asRecord(binding.dist)
+    const distKm = typeof distRecord?.value === 'string' ? Number(distRecord.value) : Number(distRecord?.value)
+    hits.push({
+      id: qid,
+      label: typeof labelRecord?.value === 'string' ? labelRecord.value : qid,
+      description: typeof descriptionRecord?.value === 'string' ? descriptionRecord.value : null,
+      distanceM: Number.isFinite(distKm) ? distKm * 1000 : 0,
+    })
+  }
+  return hits.slice(0, WIKIDATA_NEARBY_LIMIT)
+}
+
+export function nearbySparql(lat: number, lng: number): string {
+  return `SELECT ?item ?itemLabel ?itemDescription ?dist WHERE {
+  SERVICE wikibase:around {
+    ?item wdt:P625 ?location .
+    bd:serviceParam wikibase:center "Point(${lng} ${lat})"^^geo:wktLiteral .
+    bd:serviceParam wikibase:radius "${WIKIDATA_NEARBY_RADIUS_KM}" .
+    bd:serviceParam wikibase:distance ?dist .
+  }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+ORDER BY ASC(?dist)
+LIMIT ${WIKIDATA_NEARBY_LIMIT}`
+}
+
+export async function searchWikidataNearby(lat: number, lng: number): Promise<WikidataNearbyHit[]> {
+  const key = nearbyCacheKey(lat, lng)
+  const cached = nearbyCache.get(key)
+  if (cached) return cached
+
+  const url = new URL('https://query.wikidata.org/sparql')
+  url.searchParams.set('query', nearbySparql(lat, lng))
+  url.searchParams.set('format', 'json')
+
+  const response = await fetch(url, {
+    headers: {
+      'User-Agent': WIKIDATA_USER_AGENT,
+      Accept: 'application/sparql-results+json',
+    },
+  })
+  if (!response.ok) {
+    throw new Error(`Wikidata nearby search failed (${response.status}).`)
+  }
+  const hits = parseNearbySparql(await response.json())
+  nearbyCache.set(key, hits)
+  return hits
+}
+
+export function clearNearbyCache() {
+  nearbyCache.clear()
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
 }

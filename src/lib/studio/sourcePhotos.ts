@@ -6,7 +6,10 @@ import {
   downloadCommonsOriginal,
   fetchCommonsImageInfo,
 } from '@/lib/sourcePhotos/commons'
+import { parseCityWrite } from '@/lib/sourcePhotos/cityWrite'
+import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
 import { relationId } from '@/lib/sourcePhotos/fits'
+import { streetViewFromWrite } from '@/lib/sourcePhotos/streetViewWrite'
 import { PHASH_DUPLICATE_MAX_DISTANCE } from '@/fields/sourcePhotoShared'
 import { hammingDistance } from '@/lib/sourcePhotos/phash'
 import { studioSourcePhotoOriginalApiPath } from '@/lib/sourcePhotos/paths'
@@ -180,7 +183,7 @@ export type PhotoWriteInput = {
   institution?: string
   licence?: SourcePhoto['licence']
   licenceUrl?: string
-  city?: number | SourcePhoto['city']
+  city?: number | string | SourcePhoto['city']
   neighbourhood?: number | null
   neighbourhoodOverride?: boolean
   use?: SourcePhoto['use']
@@ -265,13 +268,36 @@ function photoDataFromInput(input: PhotoWriteInput) {
   assign('original', input.original)
   if (input.storyNotes !== undefined) data.storyNotes = plainToStoryNotes(input.storyNotes)
   if (input.streetView) {
-    data.streetView = {
-      panoId: input.streetView.panoId ?? null,
-      heading: input.streetView.heading ?? null,
-      pitch: input.streetView.pitch ?? null,
-      fov: input.streetView.fov ?? null,
-    }
+    data.streetView = streetViewFromWrite(input.streetView)
   }
+  if (typeof input.neighbourhood === 'string' && /^\d+$/.test(input.neighbourhood)) {
+    data.neighbourhood = Number(input.neighbourhood)
+  }
+  if (typeof input.imageCaptureType === 'string' && /^\d+$/.test(String(input.imageCaptureType))) {
+    data.imageCaptureType = Number(input.imageCaptureType)
+  }
+  return data
+}
+
+export async function resolveCityWrite(
+  payload: Payload,
+  value: unknown,
+): Promise<number | null | undefined> {
+  if (value === undefined) return undefined
+  const parsed = parseCityWrite(value)
+  if (parsed.kind === 'empty') return null
+  if (parsed.kind === 'id') return parsed.id
+  if (parsed.kind === 'slug') {
+    const id = await resolveCityIdBySlug(payload, parsed.slug)
+    if (id == null) throw new Error(`No city record with slug "${parsed.slug}".`)
+    return id
+  }
+  throw new Error('City must be a city record.')
+}
+
+async function photoDataForWrite(payload: Payload, input: PhotoWriteInput) {
+  const data = photoDataFromInput(input)
+  if (input.city !== undefined) data.city = await resolveCityWrite(payload, input.city)
   return data
 }
 
@@ -285,7 +311,7 @@ export async function createStudioSourcePhoto(
     data: {
       published: false,
       status: 'available',
-      ...photoDataFromInput(input),
+      ...(await photoDataForWrite(payload, input)),
     },
     locale: 'en',
     overrideAccess: true,
@@ -302,7 +328,7 @@ export async function updateStudioSourcePhoto(
   return payload.update({
     collection: 'source-photos',
     id,
-    data: photoDataFromInput(input),
+    data: await photoDataForWrite(payload, input),
     locale: 'en',
     overrideAccess: true,
     user,
@@ -329,7 +355,7 @@ export async function createOriginalFromBytes(
   })
 }
 
-async function resolveCityIdBySlug(payload: Payload, slug: string): Promise<number | undefined> {
+export async function resolveCityIdBySlug(payload: Payload, slug: string): Promise<number | undefined> {
   const found = await payload.find({
     collection: 'neighbourhoods',
     where: {
@@ -381,9 +407,18 @@ export function serializePhoto(photo: SourcePhoto) {
   const capture = photo.imageCaptureType
   return {
     ...photo,
+    city: cityRelationId(photo.city),
     storyNotesText: lexicalToPlain(photo.storyNotes),
     webImageUrl: webImageUrl(photo),
     webImageDisplayUrl: webImageDisplayUrl(photo),
+    streetView: photo.streetView
+      ? {
+          panoId: photo.streetView.panoId ?? null,
+          heading: photo.streetView.heading ?? null,
+          pitch: photo.streetView.pitch ?? null,
+          fov: photo.streetView.fov ?? null,
+        }
+      : photo.streetView,
     imageCaptureTypeId:
       typeof capture === 'object' && capture && 'id' in capture
         ? capture.id

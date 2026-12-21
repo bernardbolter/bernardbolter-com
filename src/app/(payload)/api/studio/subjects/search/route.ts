@@ -12,9 +12,8 @@ export async function GET(request: Request) {
   try {
     const hits = await searchWikidataEntities(q)
     return Response.json({ hits })
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Wikidata search failed.'
-    return Response.json({ error: message }, { status: 400 })
+  } catch {
+    return Response.json({ error: "Wikidata didn't answer, try again" }, { status: 502 })
   }
 }
 

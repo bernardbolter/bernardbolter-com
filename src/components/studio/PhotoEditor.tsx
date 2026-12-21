@@ -17,7 +17,8 @@ import {
 } from '@/components/studio/PhotoRecordV2Panel'
 import { StreetViewMatch } from '@/components/studio/StreetViewMatch'
 import { StudioPhotoMap, type MapPoint, type NeighbourhoodBoundary } from '@/components/studio/StudioPhotoMap'
-import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
+import { cityFormValue, cityWriteId } from '@/lib/sourcePhotos/cityWrite'
+import { streetViewFormFromPhoto, streetViewFromWrite } from '@/lib/sourcePhotos/streetViewWrite'
 import { suggestCaptureTechnology } from '@/lib/sourcePhotos/captureSuggestion'
 import { findSmallestContainingBoundaryId } from '@/lib/sourcePhotos/geo'
 import type { SourcePhotoCardFields } from '@/lib/sourcePhotos/photoCard'
@@ -154,7 +155,11 @@ function point(lat?: number | null, lng?: number | null): MapPoint | null {
   return null
 }
 
-function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
+function formFromPhoto(
+  photo: PhotoEditorProps['photo'],
+  cities: PhotoEditorProps['cities'] = [],
+): EditorForm {
+  const streetView = streetViewFormFromPhoto(photo)
   return {
     title: photo.title ?? '',
     altText: photo.altText ?? '',
@@ -164,7 +169,7 @@ function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
     institution: photo.institution ?? '',
     licence: photo.licence ?? '',
     licenceUrl: photo.licenceUrl ?? '',
-    city: String(cityRelationId(photo.city) ?? ''),
+    city: cityFormValue(photo.city, cities),
     use: photo.use ?? '',
     status: photo.status ?? 'available',
     published: Boolean(photo.published),
@@ -179,10 +184,10 @@ function formFromPhoto(photo: PhotoEditorProps['photo']): EditorForm {
     bearingLocked: Boolean(photo.bearingLocked),
     object: point(photo.objectLat, photo.objectLng),
     viewpoint: point(photo.viewpointLat, photo.viewpointLng),
-    heading: photo.streetView?.heading ?? photo.bearing ?? 0,
-    pitch: photo.streetView?.pitch ?? 0,
-    fov: photo.streetView?.fov ?? 90,
-    panoId: photo.streetView?.panoId ?? '',
+    heading: streetView.heading,
+    pitch: streetView.pitch,
+    fov: streetView.fov,
+    panoId: streetView.panoId,
     sourceType: photo.sourceType ?? '',
     clientPermission: Boolean(photo.clientPermission),
     clientPermissionNote: photo.clientPermissionNote ?? '',
@@ -227,8 +232,8 @@ export function PhotoEditor({
   const [selectedPin, setSelectedPin] = useState<'object' | 'viewpoint'>('object')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo))
-  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo)))
+  const [form, setForm] = useState<EditorForm>(() => formFromPhoto(photo, cities))
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(formFromPhoto(photo, cities)))
   const [objectEstimate, setObjectEstimate] = useState(false)
   const [viewpointEstimate, setViewpointEstimate] = useState(false)
 
@@ -420,7 +425,7 @@ export function PhotoEditor({
           institution: form.institution,
           licence: form.licence || undefined,
           licenceUrl: form.licenceUrl,
-          city: form.city ? Number(form.city) : null,
+          city: cityWriteId(form.city, cities),
           use: form.use || undefined,
           published: form.published,
           fitsA4: form.fitsA4,
@@ -437,12 +442,12 @@ export function PhotoEditor({
           objectLng: form.object?.lng ?? null,
           viewpointLat: form.viewpoint?.lat ?? null,
           viewpointLng: form.viewpoint?.lng ?? null,
-          streetView: {
+          streetView: streetViewFromWrite({
             panoId: form.panoId || null,
             heading: form.heading,
             pitch: form.pitch,
             fov: form.fov,
-          },
+          }),
           sourceType: form.sourceType || undefined,
           clientPermission: form.clientPermission,
           clientPermissionNote: form.clientPermissionNote,
@@ -457,9 +462,16 @@ export function PhotoEditor({
       const json = (await response.json()) as {
         error?: string
         photo?: {
+          city?: number | string | { id: number } | null
           neighbourhood?: { name?: string | null; id: number } | number | null
           neighbourhoodOverride?: boolean | null
           bearing?: number | null
+          streetView?: {
+            panoId?: string | null
+            heading?: number | null
+            pitch?: number | null
+            fov?: number | null
+          } | null
         }
       }
       if (!response.ok) throw new Error(json.error || 'Save failed.')
@@ -478,6 +490,16 @@ export function PhotoEditor({
       }
       if (typeof json.photo?.bearing === 'number') {
         nextForm = { ...nextForm, bearing: json.photo.bearing }
+      }
+      if (json.photo?.city !== undefined) {
+        nextForm = { ...nextForm, city: cityFormValue(json.photo.city, cities) }
+      }
+      if (json.photo?.streetView) {
+        const savedStreet = streetViewFormFromPhoto({
+          bearing: nextForm.bearing,
+          streetView: json.photo.streetView,
+        })
+        nextForm = { ...nextForm, ...savedStreet }
       }
       if (json.photo?.neighbourhoodOverride != null) {
         setNeighbourhoodOverride(Boolean(json.photo.neighbourhoodOverride))
@@ -1053,6 +1075,8 @@ export function PhotoEditor({
         dateTo={photo.dateTo}
         datePrecision={photo.datePrecision}
         depicts={photo.depicts as never}
+        objectLat={form.object?.lat ?? null}
+        objectLng={form.object?.lng ?? null}
         skyRoom={photo.skyRoom}
         conditionNotes={photo.conditionNotes}
         hold={photo.hold}
