@@ -887,11 +887,13 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Join:** Payload can resolve `on: 'ach.sourcePhotoLinks.photo'`, but a join copies `hasMany` from that single relationship and cannot return the array-row `role`. Phase 2b therefore queries artworks by `ach.sourcePhotoLinks.photo` and attaches role in `linkedArtworks`. See `docs/addendum-photo-record-v2-dec2026.md`.
 
-**Neighbours:** `@turf` is not in the repo. Touch/overlap uses `src/lib/sourcePhotos/geo.ts`.
+**Neighbours:** `@turf` is not in the repo. Touch/overlap uses `src/lib/sourcePhotos/geo.ts`. After the first Berlin recompute ran for ~30 minutes without writing, neighbour tests were limited to the same level, bbox-prefiltered at ~0.0005°, and run on simplified copies. City records get no neighbours. Original geometry is never stored simplified.
 
-**Photo 3:** Kept. Production `approximateDate` still contains the Commons QS suffix; `approximateDateYear` is 1480 because `parseApproximateDateYear` takes the minimum four-digit number, including `P1480`. Phase 2b did not rewrite those fields. After the v2 schema is live, fill only `sourceType = commons` and dates `1860`/`1860`/`circa` from the QS-stripped string.
+**Photo 3 (live 2026-12-21):** Kept. Year parsers now ignore Commons `QS:` remnants and Wikidata `P`/`Q` ids. Approved writes set `approximateDate = "c. 1860"`, `approximateDateYear = 1860`, `dateFrom = 1860`, `dateTo = 1860`, `datePrecision = circa`, `sourceType = commons`. Status hook left `status = available`. The beforeChange hook also rebuilt `credit` from the new date text. `phash` is now `5c786c3776b591f8`. Object pin is still empty, so Photo 3 has no neighbourhood.
 
-**Schema:** `src/scripts/add-photo-record-v2-schema.ts` was written and not run on production in this sitting.
+**Schema (live 2026-12-21):** `src/scripts/add-photo-record-v2-schema.ts` ran on production. See `docs/addendum-photo-record-v2-live-dec2026.md`.
+
+**Berlin boundaries (live 2026-12-21):** Imported unpublished: city `berlin`, 12 districts with `bezirk-` slugs, 97 Ortsteile with plain name slugs. Neighbours recomputed in 8410 ms. Photo reassignment updated 0 photos because Photo 3 still has no object pin. The neighbour-algorithm fix was committed as `1fff8f1` and deployed. Studio recompute for Berlin then returned 110 records in 209715 ms.
 
 ---
 
