@@ -7,7 +7,6 @@ import { depictsAlreadyLinked, wikidataSearchMessage } from '@/lib/sourcePhotos/
 import { formatNearbyDistance } from '@/lib/sourcePhotos/wikidata'
 
 import {
-  SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
   SOURCE_PHOTO_DATE_PRECISION_OPTIONS,
   SOURCE_PHOTO_HOLD_STATE_OPTIONS,
   SOURCE_PHOTO_SKY_ROOM_OPTIONS,
@@ -24,14 +23,6 @@ type CopyRow = {
   isOriginal?: boolean | null
 }
 
-type CropRow = {
-  aspect: '1:1' | '1:2' | '2:1' | 'other'
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
 type UsedInRow = {
   kind: string
   url?: string | null
@@ -43,9 +34,6 @@ type DepictsItem = { id: number; label?: string | null; wikidataId?: string | nu
 
 type PhotoRecordV2PanelProps = {
   photoId: number
-  webImageUrl?: string | null
-  crops?: CropRow[] | null
-  onCropsChange?: (crops: CropRow[]) => void
   copies?: CopyRow[] | null
   dateFrom?: number | null
   dateTo?: number | null
@@ -78,13 +66,6 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
   const [depicts, setDepicts] = useState<DepictsItem[]>(depictsFrom(props.depicts))
   const [skyRoom, setSkyRoom] = useState(props.skyRoom ?? '')
   const [conditionNotes, setConditionNotes] = useState(props.conditionNotes ?? '')
-  const [internalCrops, setInternalCrops] = useState<CropRow[]>(props.crops ?? [])
-  const crops = props.crops ?? internalCrops
-  const setCrops = (next: CropRow[] | ((current: CropRow[]) => CropRow[])) => {
-    const value = typeof next === 'function' ? next(crops) : next
-    if (props.onCropsChange) props.onCropsChange(value)
-    else setInternalCrops(value)
-  }
   const [holdState, setHoldState] = useState(props.hold?.state ?? 'none')
   const [inquiryRef, setInquiryRef] = useState(props.hold?.inquiryRef ?? '')
   const [until, setUntil] = useState(props.hold?.until ? String(props.hold.until).slice(0, 10) : '')
@@ -95,7 +76,6 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
   const [searching, setSearching] = useState(false)
   const [nearbyLoading, setNearbyLoading] = useState(false)
   const [searched, setSearched] = useState(false)
-  const [aspect, setAspect] = useState<CropRow['aspect']>('1:1')
   const [message, setMessage] = useState<string | null>(null)
   const [searchMessage, setSearchMessage] = useState<string | null>(null)
   const [nearbyMessage, setNearbyMessage] = useState<string | null>(null)
@@ -188,7 +168,6 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
       depicts: depicts.map((item) => item.id),
       skyRoom: skyRoom || undefined,
       conditionNotes,
-      crops,
       hold: {
         state: holdState,
         inquiryRef,
@@ -410,31 +389,7 @@ export const PhotoRecordV2Panel = forwardRef<PhotoRecordV2Handle, PhotoRecordV2P
             Condition notes
             <textarea value={conditionNotes} onChange={(event) => setConditionNotes(event.target.value)} />
           </label>
-          <label>
-            Crop aspect
-            <select value={aspect} onChange={(event) => setAspect(event.target.value as CropRow['aspect'])}>
-              {SOURCE_PHOTO_CROP_ASPECT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
-        <p className="studio-muted">
-          Draw the crop on the main image above
-          {aspect ? ` (${aspect})` : ''}.
-        </p>
-        <ul>
-          {crops.map((crop, index) => (
-            <li key={index}>
-              {crop.aspect} · {crop.x.toFixed(2)},{crop.y.toFixed(2)} {crop.w.toFixed(2)}×{crop.h.toFixed(2)}
-              <button type="button" onClick={() => setCrops(crops.filter((_, i) => i !== index))}>
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="studio-photo-section">

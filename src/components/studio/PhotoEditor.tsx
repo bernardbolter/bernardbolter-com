@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
   SOURCE_PHOTO_LICENCE_OPTIONS,
   SOURCE_PHOTO_SOURCE_TYPE_OPTIONS,
   SOURCE_PHOTO_USE_OPTIONS,
@@ -31,14 +30,6 @@ type CaptureTechnologyOption = {
   name: string
 }
 
-type CropRow = {
-  aspect: '1:1' | '1:2' | '2:1' | 'other'
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
 type PhotoEditorProps = {
   photo: {
     id: number
@@ -63,7 +54,6 @@ type PhotoEditorProps = {
     depicts?: unknown
     skyRoom?: string | null
     conditionNotes?: string | null
-    crops?: CropRow[] | null
     hold?: { state?: string | null; inquiryRef?: string | null; until?: string | null } | null
     usedIn?: unknown
     duplicates?: Array<{ id: number; title: string; distance: number }>
@@ -211,16 +201,10 @@ export function PhotoEditor({
 }: PhotoEditorProps) {
   const v2Ref = useRef<PhotoRecordV2Handle | null>(null)
   const formRef = useRef<EditorForm | null>(null)
-  const cropImageRef = useRef<HTMLImageElement | null>(null)
-  const cropDrag = useRef<{ x: number; y: number } | null>(null)
   const viewerDrag = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const [viewerOpen, setViewerOpen] = useState(false)
   const [viewerZoom, setViewerZoom] = useState(1)
   const [viewerPan, setViewerPan] = useState({ x: 0, y: 0 })
-  const [drawCrop, setDrawCrop] = useState(false)
-  const [cropAspect, setCropAspect] = useState<CropRow['aspect']>('1:1')
-  const [crops, setCrops] = useState<CropRow[]>(photo.crops ?? [])
-  const [cropDraft, setCropDraft] = useState<CropRow | null>(null)
   const [neighbourhoodOverride, setNeighbourhoodOverride] = useState(Boolean(photo.neighbourhoodOverride))
   const [assignedName, setAssignedName] = useState<string | null>(
     photo.neighbourhood && typeof photo.neighbourhood === 'object'
@@ -402,23 +386,6 @@ export function PhotoEditor({
     return () => document.removeEventListener('click', onClick, true)
   }, [dirty])
 
-  function cropPointerFrac(event: React.PointerEvent<HTMLDivElement>) {
-    const image = cropImageRef.current
-    if (!image) return null
-    const rect = image.getBoundingClientRect()
-    return {
-      x: Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)),
-      y: Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height)),
-    }
-  }
-
-  function cropAspectRatio() {
-    if (cropAspect === '1:1') return 1
-    if (cropAspect === '1:2') return 0.5
-    if (cropAspect === '2:1') return 2
-    return null
-  }
-
   async function save() {
     setSaving(true)
     setMessage(null)
@@ -468,7 +435,6 @@ export function PhotoEditor({
           dateTo: current.dateTo ? Number(current.dateTo) : undefined,
           datePrecision: current.datePrecision || undefined,
           conditionNotes: current.conditionNotes || undefined,
-          crops,
         }),
       })
       const json = (await response.json()) as {
@@ -561,93 +527,19 @@ export function PhotoEditor({
 
       <div className="studio-photo-hero">
         {displayImage ? (
-          <div
-            className="studio-photo-crop"
-            onPointerDown={(event) => {
-              if (!drawCrop) return
-              const pointFrac = cropPointerFrac(event)
-              if (!pointFrac) return
-              cropDrag.current = pointFrac
-              setCropDraft({ aspect: cropAspect, x: pointFrac.x, y: pointFrac.y, w: 0, h: 0 })
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={displayImage}
+            alt={form.altText || form.title}
+            onClick={() => {
+              setViewerOpen(true)
+              setViewerZoom(1)
+              setViewerPan({ x: 0, y: 0 })
             }}
-            onPointerMove={(event) => {
-              if (!drawCrop || !cropDrag.current) return
-              const pointFrac = cropPointerFrac(event)
-              if (!pointFrac) return
-              let w = pointFrac.x - cropDrag.current.x
-              let h = pointFrac.y - cropDrag.current.y
-              const ratio = cropAspectRatio()
-              if (ratio) {
-                const image = cropImageRef.current
-                const pixelRatio = image ? image.naturalWidth / image.naturalHeight : 1
-                h = w / ratio / pixelRatio
-              }
-              const x = w < 0 ? cropDrag.current.x + w : cropDrag.current.x
-              const y = h < 0 ? cropDrag.current.y + h : cropDrag.current.y
-              setCropDraft({
-                aspect: cropAspect,
-                x: Math.max(0, x),
-                y: Math.max(0, y),
-                w: Math.min(1, Math.abs(w)),
-                h: Math.min(1, Math.abs(h)),
-              })
-            }}
-            onPointerUp={() => {
-              if (cropDraft && cropDraft.w > 0.01 && cropDraft.h > 0.01) {
-                setCrops((current) => [...current, cropDraft])
-              }
-              cropDrag.current = null
-              setCropDraft(null)
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              ref={cropImageRef}
-              src={displayImage}
-              alt={form.altText || form.title}
-              onClick={() => {
-                if (!drawCrop) {
-                  setViewerOpen(true)
-                  setViewerZoom(1)
-                  setViewerPan({ x: 0, y: 0 })
-                }
-              }}
-            />
-            {[...crops, ...(cropDraft ? [cropDraft] : [])].map((crop, index) => (
-              <span
-                key={index}
-                className="studio-photo-crop__rect"
-                style={{
-                  left: `${crop.x * 100}%`,
-                  top: `${crop.y * 100}%`,
-                  width: `${crop.w * 100}%`,
-                  height: `${crop.h * 100}%`,
-                }}
-              />
-            ))}
-          </div>
+          />
         ) : (
           sourceImage
         )}
-        <div className="studio-photo-checks">
-          <label>
-            <input type="checkbox" checked={drawCrop} onChange={(event) => setDrawCrop(event.target.checked)} />
-            Draw crop
-          </label>
-          <label>
-            Crop aspect
-            <select
-              value={cropAspect}
-              onChange={(event) => setCropAspect(event.target.value as CropRow['aspect'])}
-            >
-              {SOURCE_PHOTO_CROP_ASPECT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
       </div>
 
       {viewerOpen && displayImage ? (
@@ -1083,9 +975,6 @@ export function PhotoEditor({
       <PhotoRecordV2Panel
         ref={v2Ref}
         photoId={photo.id}
-        webImageUrl={displayImage}
-        crops={crops}
-        onCropsChange={setCrops}
         copies={photo.copies as never}
         dateFrom={photo.dateFrom}
         dateTo={photo.dateTo}

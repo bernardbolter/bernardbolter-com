@@ -332,6 +332,11 @@ export const SourcePhotos: CollectionConfig = {
       name: 'crops',
       type: 'array',
       labels: { singular: 'Crop', plural: 'Crops' },
+      admin: {
+        hidden: true,
+        description:
+          'Unused. Bernard transfers the whole photo; placement lives on the painting photoRect. Drop this field in the next schema cleanup.',
+      },
       fields: [
         {
           name: 'aspect',

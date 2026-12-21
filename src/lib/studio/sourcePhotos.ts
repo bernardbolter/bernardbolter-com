@@ -198,7 +198,6 @@ export type PhotoWriteInput = {
   depicts?: number[]
   skyRoom?: SourcePhoto['skyRoom']
   conditionNotes?: string
-  crops?: SourcePhoto['crops']
   hold?: SourcePhoto['hold']
   usedIn?: SourcePhoto['usedIn']
   published?: boolean
@@ -250,7 +249,6 @@ export function photoDataFromInput(input: PhotoWriteInput) {
   assign('depicts', input.depicts)
   assign('skyRoom', input.skyRoom)
   assign('conditionNotes', input.conditionNotes)
-  assign('crops', input.crops)
   assign('hold', input.hold)
   assign('usedIn', input.usedIn)
   assign('published', input.published)

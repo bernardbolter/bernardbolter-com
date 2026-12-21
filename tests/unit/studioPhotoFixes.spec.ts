@@ -117,6 +117,17 @@ describe('depicts Wikidata UI', () => {
   })
 })
 
+describe('source photo crops', () => {
+  it('does not write the unused crops field', () => {
+    const written = photoDataFromInput({
+      title: 'Photo 3',
+      crops: [{ aspect: '1:1', x: 0, y: 0, w: 1, h: 1 }],
+    } as Parameters<typeof photoDataFromInput>[0])
+    expect(written.crops).toBeUndefined()
+    expect(written.title).toBe('Photo 3')
+  })
+})
+
 describe('nearby Wikidata', () => {
   it('parses SPARQL hits, caches by pin, and formats distance', () => {
     const hits = parseNearbySparql({

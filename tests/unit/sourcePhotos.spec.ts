@@ -101,6 +101,22 @@ describe('approximateDate parsing reuse', () => {
     expect(data.approximateDateYear).toBe(1895)
   })
 
+  it('drops crops so the unused field is not written', async () => {
+    const data: Record<string, unknown> = {
+      approximateDate: 'c. 1860',
+      crops: [{ aspect: '1:1', x: 0, y: 0, w: 1, h: 1 }],
+    }
+    await sourcePhotosBeforeChange({
+      data,
+      operation: 'update',
+      originalDoc: undefined,
+      req: { payload: null },
+      collection: {} as never,
+      context: {},
+    } as never)
+    expect(data.crops).toBeUndefined()
+  })
+
   it('assembles credit through the ACH sourceCredit helper', () => {
     expect(
       buildSourcePhotoCredit({

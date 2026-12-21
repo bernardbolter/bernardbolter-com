@@ -54,6 +54,9 @@ export const sourcePhotosBeforeChange: CollectionBeforeChangeHook = async ({
 }) => {
   if (!data) return data
 
+  // Crops stay on the table until the next schema cleanup, but nothing writes them.
+  delete data.crops
+
   data.approximateDateYear = parseApproximateDateYear(
     data.approximateDate !== undefined ? data.approximateDate : originalDoc?.approximateDate,
   )
