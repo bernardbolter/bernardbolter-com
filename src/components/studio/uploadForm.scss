@@ -16,7 +16,7 @@
   font-size: 0.9rem;
 }
 
-.studio-upload__field input,
+.studio-upload__field input:not(.studio-file-input__control),
 .studio-upload__field select,
 .studio-upload__field textarea {
   border: 1px solid #d9e1ea;

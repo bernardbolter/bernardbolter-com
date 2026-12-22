@@ -4,6 +4,7 @@ import { FormEvent, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { StudioFileInput } from '@/components/studio/StudioFileInput'
 import { resolveMediaMimeType } from '@/lib/artOfficial/mediaMime'
 
 type EpisodeBeatUploadProps = {
@@ -187,13 +188,12 @@ export function EpisodeBeatUpload({ episodeId, beatTrackCount }: EpisodeBeatUplo
         <label htmlFor={`episode-beat-only-${episodeId}`}>
           Add beat track ({beatTrackCount}/3)
         </label>
-        <input
+        <StudioFileInput
           ref={inputRef}
           id={`episode-beat-only-${episodeId}`}
-          type="file"
           accept="audio/*,.m4a,.mp3,.wav,.aiff,.aif,.caf"
           disabled={submitting || !canAdd}
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          onFile={setFile}
         />
         {file ? (
           <p className="studio-muted">

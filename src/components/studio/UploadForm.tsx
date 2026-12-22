@@ -10,6 +10,7 @@ import {
 } from '@/lib/studio/fieldNoteSchema'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { StudioFileInput } from '@/components/studio/StudioFileInput'
 
 import { LinesPicker, type LineOption } from './LinesPicker'
 import './uploadForm.scss'
@@ -253,42 +254,24 @@ export function UploadForm({
             File
           </span>
           <div className="studio-upload__file-actions" role="group" aria-labelledby="studio-upload-file-label">
-            <StudioButton
-              type="button"
-              variant="secondary"
+            <StudioFileInput
+              ref={libraryInputRef}
+              id="studio-upload-file"
+              label="Choose file"
+              accept={accept}
               disabled={submitting}
-              onClick={() => libraryInputRef.current?.click()}
-            >
-              Choose file
-            </StudioButton>
-            <StudioButton
-              type="button"
-              variant="secondary"
+              onFile={onFileChosen}
+            />
+            <StudioFileInput
+              ref={cameraInputRef}
+              id="studio-upload-camera"
+              label="Use camera"
+              accept={accept}
+              capture="environment"
               disabled={submitting}
-              onClick={() => cameraInputRef.current?.click()}
-            >
-              Use camera
-            </StudioButton>
+              onFile={onFileChosen}
+            />
           </div>
-          <input
-            ref={libraryInputRef}
-            id="studio-upload-file"
-            type="file"
-            accept={accept}
-            disabled={submitting}
-            hidden
-            onChange={(event) => onFileChosen(event.target.files?.[0] ?? null)}
-          />
-          <input
-            ref={cameraInputRef}
-            id="studio-upload-camera"
-            type="file"
-            accept={accept}
-            capture="environment"
-            disabled={submitting}
-            hidden
-            onChange={(event) => onFileChosen(event.target.files?.[0] ?? null)}
-          />
           {file ? <p className="studio-upload__file-selected">{file.name}</p> : null}
         </div>
       ) : null}

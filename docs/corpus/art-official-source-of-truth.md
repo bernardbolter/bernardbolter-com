@@ -943,6 +943,14 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 53 — Studio file Browse (2026-12-22)
+
+**Cause.** On `/studio/photos/new` the “Browse” control was the browser’s own file-input button. That input sits under `.studio-photo-create input`, which sets `font: inherit` and padding, and Tailwind’s preflight restyles `::-webkit-file-upload-button`. Safari then does not open the picker from that button. There was no separate button calling `.click()`. Field-note Choose file and Use camera did call `.click()`, but the inputs used the `hidden` attribute (`display: none`), which Safari also refuses to open. Episode, beat, and cover inputs inherited the same form-field padding and font. Archive import has no file input; it pastes JSON.
+
+**Fix.** Studio file fields use a visible button and an input that stays in the document without `display: none`. Drag-and-drop on the photo page is unchanged. The styled rules skip `.studio-file-input__control`.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

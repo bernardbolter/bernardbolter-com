@@ -294,7 +294,7 @@
   font-size: 0.875rem;
 }
 
-.studio-form__field input,
+.studio-form__field input:not(.studio-file-input__control),
 .studio-form__field select,
 .studio-form__field textarea,
 .studio-filters__field input,
@@ -631,10 +631,10 @@
   font-weight: 600;
 }
 
-.studio-photo-form input,
+.studio-photo-form input:not(.studio-file-input__control),
 .studio-photo-form select,
 .studio-photo-form textarea,
-.studio-photo-create input,
+.studio-photo-create input:not(.studio-file-input__control),
 .studio-photo-create select,
 .studio-photo-create textarea,
 .studio-streetview input {
@@ -929,6 +929,24 @@
   border: 1px dashed #94a3b8;
   padding: 1rem;
   background: #fff;
+}
+
+.studio-file-input {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.studio-shell input.studio-file-input__control {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .studio-drop--over {

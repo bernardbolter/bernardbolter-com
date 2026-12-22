@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { StudioFileInput } from '@/components/studio/StudioFileInput'
 import { rapCriticShotTypes } from '@/lib/studio/fieldNoteSchema'
 import { resolveMediaMimeType } from '@/lib/artOfficial/mediaMime'
 
@@ -472,13 +473,12 @@ export function EpisodeClipUpload({
         <>
           <div className="studio-form__field">
             <label htmlFor={`episode-clip-front-${episodeId}`}>Front (performer)</label>
-            <input
+            <StudioFileInput
               ref={frontRef}
               id={`episode-clip-front-${episodeId}`}
-              type="file"
               accept="video/*"
               disabled={submitting}
-              onChange={(e) => setFrontFile(e.target.files?.[0] ?? null)}
+              onFile={setFrontFile}
             />
             {frontFile ? (
               <p className="studio-muted">
@@ -488,13 +488,12 @@ export function EpisodeClipUpload({
           </div>
           <div className="studio-form__field">
             <label htmlFor={`episode-clip-rear-${episodeId}`}>Rear (artwork)</label>
-            <input
+            <StudioFileInput
               ref={rearRef}
               id={`episode-clip-rear-${episodeId}`}
-              type="file"
               accept="video/*"
               disabled={submitting}
-              onChange={(e) => setRearFile(e.target.files?.[0] ?? null)}
+              onFile={setRearFile}
             />
             {rearFile ? (
               <p className="studio-muted">
@@ -506,13 +505,12 @@ export function EpisodeClipUpload({
             <label htmlFor={`episode-clip-beat-${episodeId}`}>
               Beat track {canAddBeat ? `(optional — ${beatTrackCount}/3 on episode)` : '(full — 3/3)'}
             </label>
-            <input
+            <StudioFileInput
               ref={beatRef}
               id={`episode-clip-beat-${episodeId}`}
-              type="file"
               accept="audio/*,.m4a,.mp3,.wav,.aiff,.aif,.caf"
               disabled={submitting || !canAddBeat}
-              onChange={(e) => setBeatFile(e.target.files?.[0] ?? null)}
+              onFile={setBeatFile}
             />
             {beatFile ? (
               <p className="studio-muted">
@@ -529,13 +527,12 @@ export function EpisodeClipUpload({
       ) : (
         <div className="studio-form__field">
           <label htmlFor={`episode-clip-file-${episodeId}`}>Video clip</label>
-          <input
+          <StudioFileInput
             ref={fileRef}
             id={`episode-clip-file-${episodeId}`}
-            type="file"
             accept="video/*"
             disabled={submitting}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            onFile={setFile}
           />
           {file ? (
             <p className="studio-muted">

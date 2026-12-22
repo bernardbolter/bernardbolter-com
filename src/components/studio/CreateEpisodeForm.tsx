@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { StudioFileInput } from '@/components/studio/StudioFileInput'
 import {
   StudioLocationMap,
   type StudioMapLocation,
@@ -129,12 +130,11 @@ export function CreateEpisodeForm() {
       </div>
       <div className="studio-form__field">
         <label htmlFor="episode-cover">Cover photo (optional)</label>
-        <input
+        <StudioFileInput
           id="episode-cover"
-          type="file"
           accept="image/*"
           disabled={submitting}
-          onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
+          onFile={setCoverFile}
         />
         {coverFile ? <p className="studio-muted">{coverFile.name}</p> : null}
       </div>

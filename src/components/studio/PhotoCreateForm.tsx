@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 import { StudioButton } from '@/components/studio/StudioButton'
+import { StudioFileInput } from '@/components/studio/StudioFileInput'
 import { reportStudioHttpError } from '@/lib/studio/studioFetch'
 import {
   SOURCE_PHOTO_LICENCE_OPTIONS,
@@ -186,14 +187,7 @@ export function PhotoCreateForm({
           }}
         >
           <p>Drop the original here, or choose a file.</p>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (file) void onFile(file)
-            }}
-          />
+          <StudioFileInput accept="image/*" disabled={busy} onFile={(file) => { if (file) void onFile(file) }} />
           {originalId ? <p>Original stored.</p> : null}
         </div>
 
