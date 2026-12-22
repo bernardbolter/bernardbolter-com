@@ -6,6 +6,7 @@ import { StudioButton } from '@/components/studio/StudioButton'
 import {
   SOURCE_PHOTO_LINK_ROLE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
+import { linkSuggestionLabel } from '@/lib/sourcePhotos/linkRole'
 import type { StudioLinkRole } from '@/lib/studio/sourcePhotoLinkClient'
 
 export type LinkRosterRow = {
@@ -24,6 +25,7 @@ export type LinkRosterChoice = {
   year?: number | null
   thumbnail?: string | null
   detail?: string | null
+  linkRole?: StudioLinkRole
 }
 
 type LinkRosterProps = {
@@ -137,8 +139,9 @@ export function LinkRoster({
         <div className="studio-link-chips">
           {suggestions.map((item) => (
             <StudioButton key={item.id} type="button" variant="subtle" size="small" onClick={() => onSuggest(item.id)} disabled={busy}>
-              Link? {item.title}
-              {item.year != null ? ` · ${item.year}` : ''}
+              {item.linkRole
+                ? linkSuggestionLabel(item.linkRole, item.title, item.year)
+                : `Link? ${item.title}${item.year != null ? ` · ${item.year}` : ''}`}
             </StudioButton>
           ))}
         </div>
@@ -179,6 +182,7 @@ export function LinkRoster({
                 <strong>{choice.title}</strong>
                 <p className="studio-muted">
                   {choice.year ?? '—'}
+                  {choice.linkRole ? ` · ${choice.linkRole}` : ''}
                   {choice.detail ? ` · ${choice.detail}` : ''}
                 </p>
               </div>

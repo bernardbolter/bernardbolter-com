@@ -935,6 +935,14 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 52 — Link role default (2026-12-22)
+
+**Default.** Linking a photo to a painting uses Main when that painting has no main photo yet, otherwise Secondary. The photo page reads `mainPhotoId` from the painting search. The painting page uses whether its own linked photos already include a main. Link? chips say “Link as main?” or “Link as secondary?”. Changing the Role dropdown overrides that default for the next add.
+
+**In place.** Each linked painting on the photo page has a role dropdown. Changing it writes the same link again. Choosing Main when another main photo exists shows the same Replace main choice as a new link. The painting page already had that dropdown.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

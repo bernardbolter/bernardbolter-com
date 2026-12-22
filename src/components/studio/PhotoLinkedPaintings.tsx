@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 
 import { LinkRoster, type LinkRosterChoice, type LinkRosterRow } from '@/components/studio/LinkRoster'
+import { defaultSourcePhotoLinkRole } from '@/lib/sourcePhotos/linkRole'
 import { publishStudioSuccess, studioFetch } from '@/lib/studio/studioFetch'
 import { setStudioRevisitedSubject } from '@/lib/studio/revisitedSubjectClient'
 import {
@@ -49,6 +50,7 @@ export function PhotoLinkedPaintings({
   )
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<StudioLinkRole>('secondary')
+  const [roleTouched, setRoleTouched] = useState(false)
   const [choices, setChoices] = useState<PaintingHit[]>([])
   const [suggestions, setSuggestions] = useState<PaintingHit[]>([])
   const [pending, setPending] = useState<{ artworkId: number; role: StudioLinkRole } | null>(null)
@@ -175,7 +177,22 @@ export function PhotoLinkedPaintings({
     publishStudioSuccess(next ? 'Open for repainting' : 'No longer open for repainting')
   }
 
-  const visibleSuggestions = suggestions.filter((item) => !rows.some((row) => row.id === item.id))
+  function roleFor(artworkId: number): StudioLinkRole {
+    if (roleTouched) return role
+    const hit = [...choices, ...suggestions].find((item) => item.id === artworkId)
+    return defaultSourcePhotoLinkRole(hit?.mainPhotoId)
+  }
+
+  async function changeRole(artworkId: number, nextRole: StudioLinkRole) {
+    const current = rows.find((row) => row.id === artworkId)
+    if (!current || current.role === nextRole) return
+    await link(artworkId, nextRole)
+  }
+
+  const visibleSuggestions = suggestions
+    .filter((item) => !rows.some((row) => row.id === item.id))
+    .map((item) => ({ ...item, linkRole: roleFor(item.id) }))
+  const visibleChoices = choices.map((item) => ({ ...item, linkRole: roleFor(item.id) }))
 
   return (
     <section className="studio-photo-section">
@@ -188,12 +205,16 @@ export function PhotoLinkedPaintings({
         searchPlaceholder="Search paintings by title or slug"
         addLabel="Link a painting"
         role={role}
-        onRole={setRole}
-        choices={choices}
-        onAdd={(artworkId) => void link(artworkId, role)}
+        onRole={(next) => {
+          setRole(next)
+          setRoleTouched(true)
+        }}
+        choices={visibleChoices}
+        onAdd={(artworkId) => void link(artworkId, roleFor(artworkId))}
         suggestions={visibleSuggestions}
-        onSuggest={(artworkId) => void link(artworkId, role)}
+        onSuggest={(artworkId) => void link(artworkId, roleFor(artworkId))}
         onRemove={(artworkId) => void remove(artworkId)}
+        onRowRole={(artworkId, nextRole) => void changeRole(artworkId, nextRole)}
         warning={
           pending
             ? 'This painting already has a main photo. Replace it? The current main becomes secondary.'

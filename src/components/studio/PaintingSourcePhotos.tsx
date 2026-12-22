@@ -51,7 +51,9 @@ export function PaintingSourcePhotos({
 }: PaintingSourcePhotosProps) {
   const [selected, setSelected] = useState(linked.map((item) => ({ ...item, role: asRole(item.role) })))
   const [query, setQuery] = useState('')
-  const [role, setRole] = useState<StudioLinkRole>('secondary')
+  const [role, setRole] = useState<StudioLinkRole>(() =>
+    linked.some((item) => asRole(item.role) === 'main') ? 'secondary' : 'main',
+  )
   const [choices, setChoices] = useState<LinkRosterChoice[]>([])
   const [suggestions, setSuggestions] = useState<LinkRosterChoice[]>([])
   const [pending, setPending] = useState<{ photoId: number; role: StudioLinkRole } | null>(null)
@@ -244,7 +246,14 @@ export function PaintingSourcePhotos({
     role: asRole(photo.role),
     href: `/studio/photos/${photo.id}`,
   }))
-  const visibleSuggestions = suggestions.filter((item) => !selected.some((photo) => photo.id === item.id))
+  const hasMain = selected.some((item) => asRole(item.role) === 'main')
+  useEffect(() => {
+    setRole(hasMain ? 'secondary' : 'main')
+  }, [hasMain])
+  const visibleSuggestions = suggestions
+    .filter((item) => !selected.some((photo) => photo.id === item.id))
+    .map((item) => ({ ...item, linkRole: role }))
+  const visibleChoices = choices.map((item) => ({ ...item, linkRole: role }))
 
   return (
     <section className="studio-painting-sources">
@@ -271,7 +280,7 @@ export function PaintingSourcePhotos({
         addLabel="Link a source photo"
         role={role}
         onRole={setRole}
-        choices={choices}
+        choices={visibleChoices}
         onAdd={(photoId) => void link(photoId, role)}
         suggestions={visibleSuggestions}
         onSuggest={(photoId) => void link(photoId, role)}
