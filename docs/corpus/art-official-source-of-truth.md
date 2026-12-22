@@ -951,6 +951,14 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 54 — Browse still closed after fe35121 (2026-12-22)
+
+**Live check.** `fe35121` is on the server. The CDN serves `StudioFileInput`, and the click handler is synchronous: the button calls `input.click()`. The input is not disabled. The photo drop zone has no covering fieldset. The remaining fault is the input itself: it is clipped to 1×1 with `clip: rect(0, 0, 0, 0)`. Chrome 150 still opens a file chooser from that programmatic click. Safari treats a clipped file input as unavailable, so Browse still does nothing.
+
+**Fix.** The transparent file input now covers the visible button at full size. The click lands on the input. Drag-and-drop on the photo page is unchanged.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

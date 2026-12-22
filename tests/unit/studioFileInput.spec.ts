@@ -10,15 +10,17 @@ afterEach(() => {
 })
 
 describe('StudioFileInput', () => {
-  it('Browse triggers the file input', () => {
-    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
-    render(createElement(StudioFileInput, { onFile: () => {} }))
+  it('Browse is a file input the user can activate', () => {
+    const onFile = vi.fn()
+    render(createElement(StudioFileInput, { onFile }))
 
-    const input = document.querySelector('input[type="file"]')
-    expect(input).toBeTruthy()
-    expect(input?.hasAttribute('hidden')).toBe(false)
+    const input = screen.getByLabelText('Browse') as HTMLInputElement
+    expect(input.type).toBe('file')
+    expect(input.hasAttribute('hidden')).toBe(false)
+    expect(input.disabled).toBe(false)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Browse' }))
-    expect(click).toHaveBeenCalled()
+    const file = new File(['photo'], 'hallesches-tor.jpg', { type: 'image/jpeg' })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(onFile).toHaveBeenCalledWith(file)
   })
 })

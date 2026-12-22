@@ -20,9 +20,9 @@ function assignRef(ref: Ref<HTMLInputElement> | undefined, node: HTMLInputElemen
 }
 
 /**
- * A visible button opens the picker. The input stays in the document without
- * display:none — Safari will not open a file dialog for a hidden input, and
- * it also ignores the styled native Browse button inside studio forms.
+ * The file input sits on top of the visible button, fully sized and transparent.
+ * A click lands on the input itself. Safari will not open a picker for a clipped
+ * 1px input, even when a button calls input.click() in the same gesture.
  */
 export const StudioFileInput = forwardRef<HTMLInputElement, StudioFileInputProps>(function StudioFileInput(
   { label = 'Browse', accept, capture, disabled, id, onFile },
@@ -43,7 +43,7 @@ export const StudioFileInput = forwardRef<HTMLInputElement, StudioFileInputProps
 
   return (
     <div className="studio-file-input">
-      <StudioButton type="button" variant="secondary" disabled={disabled} onClick={() => localRef.current?.click()}>
+      <StudioButton type="button" variant="secondary" disabled={disabled} tabIndex={-1} aria-hidden="true">
         {label}
       </StudioButton>
       <input
@@ -54,6 +54,7 @@ export const StudioFileInput = forwardRef<HTMLInputElement, StudioFileInputProps
         accept={accept}
         capture={capture}
         disabled={disabled}
+        aria-label={label}
         onChange={onChange}
       />
     </div>
