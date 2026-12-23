@@ -2,21 +2,21 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
-import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { withDbUnavailableFallback } from '@/lib/payload/buildSafeDb'
-import type { Artist, Event } from '@/payload-types'
+import {
+  fetchPublicArtistPage,
+  findStatementAboutEventId,
+  STATEMENT_PAGE_SELECT,
+} from '@/lib/payload/publicArtistPage'
+import type { Artist, Artwork, Event } from '@/payload-types'
 
 async function fetchStatementPageArtist(): Promise<Artist | null> {
-  const payload = await getPayload({ config })
-  const result = await payload.find({
-    collection: 'artists',
+  return fetchPublicArtistPage({
+    select: STATEMENT_PAGE_SELECT,
     locale: 'en',
-    limit: 1,
-    depth: 3,
-    overrideAccess: false,
+    attachSessions: true,
+    hydrateArtworks: true,
   })
-  const raw = result.docs[0] ?? null
-  return raw ? attachPublicSessionRefs(raw) : null
 }
 
 const getCachedStatementPageArtist = unstable_cache(
@@ -33,11 +33,6 @@ export async function getStatementPageArtist(): Promise<Artist | null> {
   return withDbUnavailableFallback(getCachedStatementPageArtist, null)
 }
 
-function readEvent(entry: number | Event | null | undefined): Event | null {
-  if (!entry || typeof entry !== 'object') return null
-  return entry
-}
-
 async function fetchStatementAboutEvent(eventId: number): Promise<Event | null> {
   const payload = await getPayload({ config })
   try {
@@ -45,10 +40,49 @@ async function fetchStatementAboutEvent(eventId: number): Promise<Event | null> 
       collection: 'events',
       id: eventId,
       locale: 'en',
-      depth: 2,
+      depth: 0,
       overrideAccess: false,
+      select: {
+        title: true,
+        startDate: true,
+        yearStart: true,
+        venueName: true,
+        venueCity: true,
+        venueCountry: true,
+        venueWikidataUri: true,
+        sameAs: true,
+        descriptionShort: true,
+        artworks: true,
+      },
     })
-    return event ?? null
+    if (!event) return null
+
+    const artworkIds = (event.artworks ?? [])
+      .map((entry) => (typeof entry === 'number' ? entry : entry?.id))
+      .filter((id): id is number => typeof id === 'number')
+    if (!artworkIds.length) return event as Event
+
+    const artworks = await payload.find({
+      collection: 'artworks',
+      where: { id: { in: artworkIds } },
+      limit: artworkIds.length,
+      depth: 0,
+      overrideAccess: false,
+      select: {
+        slug: true,
+        title: true,
+        medium: true,
+        measurementType: true,
+        videoFile: true,
+        videoUrl: true,
+        videos: true,
+      },
+    })
+    const byId = new Map(artworks.docs.map((doc) => [doc.id, doc as Artwork]))
+    return {
+      ...(event as Event),
+      artworks: artworkIds.map((id) => byId.get(id) ?? id),
+    }
   } catch {
     return null
   }
@@ -68,28 +102,7 @@ export async function getStatementAboutEvent(eventId: number): Promise<Event | n
 }
 
 export async function getStatementAboutEventFromArtist(artist: Artist): Promise<Event | null> {
-  const counts = new Map<number, number>()
-
-  for (const entry of artist.statementRelatedWorks ?? []) {
-    const artwork = entry.artwork
-    if (!artwork || typeof artwork !== 'object') continue
-
-    for (const eventEntry of artwork.events?.docs ?? []) {
-      const event = readEvent(eventEntry)
-      if (!event) continue
-      counts.set(event.id, (counts.get(event.id) ?? 0) + 1)
-    }
-  }
-
-  let bestId: number | null = null
-  let bestCount = 0
-  for (const [id, count] of counts) {
-    if (count > bestCount) {
-      bestId = id
-      bestCount = count
-    }
-  }
-
+  const bestId = await findStatementAboutEventId(artist.statementRelatedWorks)
   if (bestId === null) return null
   return getStatementAboutEvent(bestId)
 }

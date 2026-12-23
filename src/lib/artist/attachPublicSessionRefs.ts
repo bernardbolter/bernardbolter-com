@@ -60,59 +60,56 @@ export async function attachPublicSessionRefs(artist: Artist): Promise<Artist> {
   const payload = await getPayload({ config })
   const map = new Map<number, PublicSession>()
 
-  await Promise.all(
-    ids.map(async (id) => {
-      try {
-        const session = await payload.findByID({
-          collection: 'sessions',
-          id,
-          depth: 0,
-          select: {
-            sessionId: true,
-            status: true,
-            sessionType: true,
-            completedAt: true,
-            fieldsCoveredThisSession: true,
-            fieldUpdateTimeline: true,
-            revisitOf: true,
-            linchpinFlag: true,
-            sessionStruggleFlag: true,
-            priorFieldConflicts: true,
-          },
-        })
-        if (session) {
-          const projected = projectPublicSessionGloss({
-            id: session.id,
-            sessionId: session.sessionId,
-            status: session.status,
-            sessionType: session.sessionType,
-            completedAt: session.completedAt,
-            fieldsCoveredThisSession: session.fieldsCoveredThisSession,
-            fieldUpdateTimeline: session.fieldUpdateTimeline,
-            revisitOf: session.revisitOf,
-            linchpinFlag: session.linchpinFlag,
-            sessionStruggleFlag: session.sessionStruggleFlag,
-            priorFieldConflicts: session.priorFieldConflicts,
-          } as Session)
-          map.set(id, {
-            id: projected.id,
-            sessionId: projected.sessionId,
-            status: projected.status,
-            sessionType: projected.sessionType,
-            completedAt: projected.completedAt,
-            fieldsCoveredThisSession: projected.fieldsCoveredThisSession,
-            fieldUpdateTimeline: projected.fieldUpdateTimeline,
-            revisitOf: projected.revisitOf,
-            linchpinFlag: projected.linchpinFlag,
-            sessionStruggleFlag: projected.sessionStruggleFlag,
-            priorFieldConflicts: projected.priorFieldConflicts,
-          })
-        }
-      } catch {
-        // omit missing
-      }
-    }),
-  )
+  try {
+    const result = await payload.find({
+      collection: 'sessions',
+      where: { id: { in: ids } },
+      limit: ids.length,
+      depth: 0,
+      select: {
+        sessionId: true,
+        status: true,
+        sessionType: true,
+        completedAt: true,
+        fieldsCoveredThisSession: true,
+        fieldUpdateTimeline: true,
+        revisitOf: true,
+        linchpinFlag: true,
+        sessionStruggleFlag: true,
+        priorFieldConflicts: true,
+      },
+    })
+    for (const session of result.docs) {
+      const projected = projectPublicSessionGloss({
+        id: session.id,
+        sessionId: session.sessionId,
+        status: session.status,
+        sessionType: session.sessionType,
+        completedAt: session.completedAt,
+        fieldsCoveredThisSession: session.fieldsCoveredThisSession,
+        fieldUpdateTimeline: session.fieldUpdateTimeline,
+        revisitOf: session.revisitOf,
+        linchpinFlag: session.linchpinFlag,
+        sessionStruggleFlag: session.sessionStruggleFlag,
+        priorFieldConflicts: session.priorFieldConflicts,
+      } as Session)
+      map.set(session.id, {
+        id: projected.id,
+        sessionId: projected.sessionId,
+        status: projected.status,
+        sessionType: projected.sessionType,
+        completedAt: projected.completedAt,
+        fieldsCoveredThisSession: projected.fieldsCoveredThisSession,
+        fieldUpdateTimeline: projected.fieldUpdateTimeline,
+        revisitOf: projected.revisitOf,
+        linchpinFlag: projected.linchpinFlag,
+        sessionStruggleFlag: projected.sessionStruggleFlag,
+        priorFieldConflicts: projected.priorFieldConflicts,
+      })
+    }
+  } catch {
+    // omit missing
+  }
 
   /** Always replace populated depth-2 Session docs with the slim public projection. */
   const hydrate = (ref: number | Session | null | undefined): number | Session | null | undefined => {

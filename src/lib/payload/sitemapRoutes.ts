@@ -131,8 +131,16 @@ async function fetchArtistPublicEntries(): Promise<{
     overrideAccess: true,
     select: {
       updatedAt: true,
-      bioTimelineEntries: true,
-      statementThroughlines: true,
+      bioTimelineEntries: {
+        slug: true,
+        visibility: true,
+        id: true,
+      },
+      statementThroughlines: {
+        slug: true,
+        visibility: true,
+        id: true,
+      },
     },
   })
   const artist = result.docs[0]
@@ -171,10 +179,20 @@ export async function fetchSitemapEntries(): Promise<SitemapEntries> {
             visionAnalyses: true,
           },
         ),
-        paginatePublished<Series>('series', { status: { equals: 'published' } }),
-        paginatePublished<Event>('events', {
-          and: [{ status: { equals: 'published' } }, { hasPage: { equals: true } }],
+        paginatePublished<Series>('series', { status: { equals: 'published' } }, {
+          slug: true,
+          updatedAt: true,
         }),
+        paginatePublished<Event>(
+          'events',
+          {
+            and: [{ status: { equals: 'published' } }, { hasPage: { equals: true } }],
+          },
+          {
+            slug: true,
+            updatedAt: true,
+          },
+        ),
         paginateCompletedSessions(),
         fetchArtistPublicEntries(),
       ])

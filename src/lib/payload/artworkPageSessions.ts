@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Payload } from 'payload'
 
+import { attachSlimSessionArtworks } from '@/lib/payload/slimSessionArtworks'
 import type { Artwork, Session } from '@/payload-types'
 
 /** Public HTML session projection — messages only; never private streams. */
@@ -99,7 +100,7 @@ export async function fetchArtworkPageSessions(
           },
         ],
       },
-      depth: 1,
+      depth: 0,
       limit: 50,
       sort: '-completedAt',
       overrideAccess: true,
@@ -113,7 +114,7 @@ export async function fetchArtworkPageSessions(
           { mentionedArtworks: { contains: artworkId } },
         ],
       },
-      depth: 1,
+      depth: 0,
       limit: 50,
       sort: '-completedAt',
       overrideAccess: true,
@@ -121,10 +122,16 @@ export async function fetchArtworkPageSessions(
     }),
   ])
 
+  const hydrated = await attachSlimSessionArtworks(payload, [
+    ...(primaryResult.docs as Session[]),
+    ...(mentionedResult.docs as Session[]),
+  ])
+  const hydratedById = new Map(hydrated.map((doc) => [doc.id, doc]))
+
   const primary: ArtworkPageSession[] = []
   const seen = new Set<number>()
   for (const doc of primaryResult.docs) {
-    const projected = projectSession(doc as Session)
+    const projected = projectSession((hydratedById.get(doc.id) ?? doc) as Session)
     if (!projected || seen.has(projected.id)) continue
     seen.add(projected.id)
     primary.push(projected)
@@ -133,8 +140,9 @@ export async function fetchArtworkPageSessions(
 
   const mentioned: ArtworkPageSession[] = []
   for (const doc of mentionedResult.docs) {
-    if (isPrimaryForArtwork(doc, artworkId)) continue
-    const projected = projectSession(doc as Session)
+    const hydratedDoc = (hydratedById.get(doc.id) ?? doc) as Session
+    if (isPrimaryForArtwork(hydratedDoc, artworkId)) continue
+    const projected = projectSession(hydratedDoc)
     if (!projected || seen.has(projected.id)) continue
     seen.add(projected.id)
     mentioned.push(projected)

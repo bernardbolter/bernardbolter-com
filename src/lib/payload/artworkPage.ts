@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import type { Artwork } from '@/payload-types'
+import type { Artwork, Series } from '@/payload-types'
 
 import { omitPrivateArtworkCommerceFields } from '@/hooks/artworkAfterRead'
 import { projectArtworkProvenanceForPublicPage } from '@/lib/artwork/artworkProvenancePublic'
@@ -12,12 +12,13 @@ import { withDbRetry } from '@/lib/payload/withDbRetry'
 const defaultLocale = 'en' as const
 
 /**
- * Depth for series (incl. one parentSeries hop), relatedWorks, tags, events.
- * Must stay ≤ 2: depth 3 populates creator → linkedArtworkSlugs as full Artwork
- * docs (~319 KB unused on /[slug]). Bio/statement routes fetch the artist
- * separately via getBioPageArtist / getStatementPageArtist — not this constant.
+ * Depth 1 populates series, relatedWorks, tags, events, media, and DCS joins.
+ * Depth 2 also populated creator → throughlines → full artworks (~5.6 MB unused).
+ * parentSeries is hydrated separately so the public HTML keeps the top-level series.
+ * Bio/statement routes fetch the artist separately via getBioPageArtist /
+ * getStatementPageArtist — not this constant.
  */
-export const ARTWORK_PAGE_DEPTH = 2
+export const ARTWORK_PAGE_DEPTH = 1
 
 export async function getPublishedArtworkSlugs(): Promise<string[]> {
   const payload = await getPayload({ config })
@@ -109,6 +110,44 @@ function coerceSourceSessionRefs(value: unknown): void {
   }
 }
 
+async function hydrateSeriesParent(
+  payload: Awaited<ReturnType<typeof getPayload>>,
+  artwork: Artwork,
+): Promise<Artwork> {
+  const series = artwork.series
+  if (!series || typeof series !== 'object') return artwork
+  const parentId = relationToId(series.parentSeries)
+  if (parentId == null || (series.parentSeries && typeof series.parentSeries === 'object')) {
+    return artwork
+  }
+  try {
+    const parent = await payload.findByID({
+      collection: 'series',
+      id: parentId,
+      depth: 0,
+      overrideAccess: true,
+      select: {
+        name: true,
+        slug: true,
+        parentSeries: true,
+        yearStart: true,
+        yearEnd: true,
+        description: true,
+        status: true,
+      },
+    })
+    return {
+      ...artwork,
+      series: {
+        ...series,
+        parentSeries: parent as Series,
+      },
+    }
+  } catch {
+    return artwork
+  }
+}
+
 function prepareArtworkForPage(artwork: Artwork): Artwork {
   // Defense in depth: afterRead already omits these for anonymous reads, but
   // page props go into RSC flight — never leave commerce keys (even as undefined).
@@ -139,7 +178,8 @@ async function fetchPublishedArtworkForPage(slug: string): Promise<Artwork | nul
     })
     const doc = result.docs[0]
     if (!doc) return null
-    const prepared = prepareArtworkForPage(doc)
+    const withParent = await hydrateSeriesParent(payload, doc)
+    const prepared = prepareArtworkForPage(withParent)
     const sessions = await fetchPrimarySessionEvidenceForArtwork(payload, {
       id: prepared.id,
       slug: prepared.slug?.trim() || slug,
@@ -182,7 +222,8 @@ export async function getArtworkForPreview(slug: string): Promise<Artwork | null
     })
     const doc = result.docs[0]
     if (!doc) return null
-    const prepared = prepareArtworkForPage(doc)
+    const withParent = await hydrateSeriesParent(payload, doc)
+    const prepared = prepareArtworkForPage(withParent)
     const sessions = await fetchPrimarySessionEvidenceForArtwork(payload, {
       id: prepared.id,
       slug: prepared.slug?.trim() || slug,

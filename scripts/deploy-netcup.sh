@@ -67,11 +67,11 @@ fi
 mv "$STAGING_DIR" "$ACTIVE_DIR"
 
 echo "==> start app"
-pm2 start bernardbolter --update-env
+pm2 start bernardbolter --update-env --time
 
 if [[ "$RESTART_WORKER" -eq 1 ]]; then
   echo "==> restart worker"
-  pm2 restart bernardbolter-worker --update-env
+  pm2 restart bernardbolter-worker --update-env --time
 fi
 
 echo "==> health check ${HEALTH_URL}"
@@ -92,7 +92,7 @@ if [[ "$ok" -ne 1 ]]; then
   pm2 stop bernardbolter || true
   rm -rf "$ACTIVE_DIR"
   mv "$PREV_DIR" "$ACTIVE_DIR"
-  pm2 start bernardbolter --update-env
+  pm2 start bernardbolter --update-env --time
   exit 1
 fi
 
@@ -101,5 +101,5 @@ echo "Deploy complete ($(git rev-parse --short HEAD))."
 if [[ -d "$PREV_DIR" ]]; then
   echo "Previous build kept at ${PREV_DIR}."
   echo "Manual rollback:"
-  echo "  pm2 stop bernardbolter && rm -rf ${ACTIVE_DIR} && mv ${PREV_DIR} ${ACTIVE_DIR} && pm2 start bernardbolter --update-env"
+  echo "  pm2 stop bernardbolter && rm -rf ${ACTIVE_DIR} && mv ${PREV_DIR} ${ACTIVE_DIR} && pm2 start bernardbolter --update-env --time"
 fi
