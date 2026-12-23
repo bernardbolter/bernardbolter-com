@@ -37,9 +37,14 @@ function work(
     record: {
       name: overrides.slug,
       isPartOf: { name: 'Megacities' },
-      additionalProperty: overrides.intent
-        ? [{ propertyID: 'art-official:intent', value: overrides.intent }]
-        : [],
+      additionalProperty: [
+        ...(overrides.intent
+          ? [{ propertyID: 'art-official:intent', value: overrides.intent }]
+          : []),
+        ...(status === 'stub'
+          ? []
+          : [{ propertyID: 'art-official:seriesContext', value: 'Where this sits in the series.' }]),
+      ],
     },
     automaticFields: null,
     ...overrides,
@@ -118,6 +123,12 @@ describe('buildCorpusBriefing', () => {
     })
     const complete = briefing.works.find((w) => w.slug === 'complete-work')
     expect(complete?.intent).toBe('Why this exists.')
+    expect(complete).not.toHaveProperty('seriesContext')
+    expect(briefing['art-official:deeperFieldsNote']).toContain('seriesContext')
+    expect(briefing['art-official:deeperFieldsNote']).toContain('/api/corpus/{slug}')
+    expect(briefing['art-official:deeperFieldsNote']).toContain(
+      'Open that page for the painting this session is working on.',
+    )
 
     expect(briefing.sessionLedger).toMatchObject({
       count: 1,

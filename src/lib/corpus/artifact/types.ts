@@ -85,7 +85,6 @@ export type CorpusBriefingWork = {
   gistSource?: string | null
   intent?: string | null
   descriptionShort?: string | null
-  seriesContext?: string | null
 }
 
 /** Throughline index row — full claim text lives at `claimUrl`. */

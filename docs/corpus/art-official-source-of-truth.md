@@ -1003,6 +1003,14 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Payload quirk.** `select: { arrayField: true }` is not equivalent to selecting the array’s nested relationship fields.
 
+## Part 58 — Briefing size (2026-12-23)
+
+**Briefing.** `seriesContext` is omitted from briefing works. It stays on `/api/corpus/{slug}`. The deeper-fields note says so and tells the session to open that page for the painting it is working on.
+
+**Hard limit.** A new briefing over 100,000 characters is not written. The previous `briefing.json` stays. The build reports an error and skips the R2 upload.
+
+**Deploy.** After the health check, `deploy-netcup.sh` runs `corpus:build` when the live protocol version differs from the artifact. A failed corpus build is reported and does not roll back the deploy.
+
 ---
 
 ## Standing process
