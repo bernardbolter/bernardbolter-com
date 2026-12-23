@@ -993,6 +993,18 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Briefing.** Estimated size with protocol 1.1.0 is 97,763 characters: under 100k, over the 95k soft budget.
 
+## Part 57 — Studio tab Is (2026-12-23)
+
+**Branch only.** `studio-is-tab`. Production was read, not written. Schema script `src/scripts/add-studio-is-schema.ts` was rehearsed on local `studio_is_test` and not run on production. Full report: `docs/addendum-studio-is-tab-dec2026.md`.
+
+**Empty now-lines.** Production `now-lines` has 0 rows, so `timeOfDay` and `season` may be dropped. The script still refuses the drop if the table is not empty.
+
+**Holidays.** One local file. Liberation Day only in lustrum years. US federal holidays use observed weekend dates. Season starts are astronomical.
+
+**Place names.** `{place}` strips trailing years from the title. Overrides belong in `ach.location.placeName`. Several Berlin titles are missing umlauts or have typos; those need overrides if the opening sentence should use the real spelling.
+
+**CORS.** Live `/api/artworks` with Origin `https://acolorfulhistory.com` did not return `Access-Control-Allow-Origin`. `/api/is` uses the same `/api/*` middleware. Recheck after deploy.
+
 ---
 
 ## Standing process

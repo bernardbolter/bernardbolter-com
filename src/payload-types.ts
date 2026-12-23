@@ -102,6 +102,7 @@ export interface Config {
     'source-photos': SourcePhoto;
     neighbourhoods: Neighbourhood;
     'now-lines': NowLine;
+    moments: Moment;
     stories: Story;
     subjects: Subject;
     'photo-collections': PhotoCollection;
@@ -154,6 +155,7 @@ export interface Config {
     'source-photos': SourcePhotosSelect<false> | SourcePhotosSelect<true>;
     neighbourhoods: NeighbourhoodsSelect<false> | NeighbourhoodsSelect<true>;
     'now-lines': NowLinesSelect<false> | NowLinesSelect<true>;
+    moments: MomentsSelect<false> | MomentsSelect<true>;
     stories: StoriesSelect<false> | StoriesSelect<true>;
     subjects: SubjectsSelect<false> | SubjectsSelect<true>;
     'photo-collections': PhotoCollectionsSelect<false> | PhotoCollectionsSelect<true>;
@@ -171,11 +173,13 @@ export interface Config {
     'print-set-config': PrintSetConfig;
     'art-official-settings': ArtOfficialSetting;
     'neighborhood-commissions': NeighborhoodCommission;
+    'is-sentences': IsSentence;
   };
   globalsSelect: {
     'print-set-config': PrintSetConfigSelect<false> | PrintSetConfigSelect<true>;
     'art-official-settings': ArtOfficialSettingsSelect<false> | ArtOfficialSettingsSelect<true>;
     'neighborhood-commissions': NeighborhoodCommissionsSelect<false> | NeighborhoodCommissionsSelect<true>;
+    'is-sentences': IsSentencesSelect<false> | IsSentencesSelect<true>;
   };
   locale: 'en' | 'de';
   widgets: {
@@ -2729,6 +2733,10 @@ export interface Artwork {
       colorfulFact?: string | null;
       colorfulFactSourceUrl?: string | null;
       colorfulFactSourceName?: string | null;
+      /**
+       * Optional override for {place} on the Is layer. Empty uses the title without its years.
+       */
+      placeName?: string | null;
       /**
        * Left column on the acolorfulhistory.com artwork page. Older layer — source photograph, place history, technology, photographer, loss of record. Bernard's voice. Never drafted by the agent.
        */
@@ -5323,7 +5331,7 @@ export interface Redirect {
   createdAt: string;
 }
 /**
- * Lines for the ACH “Is” layer. Payload stores the lines; the site picks the most specific match.
+ * Lines for the ACH “Is” layer. Matching is done when the page is viewed.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "now-lines".
@@ -5335,22 +5343,125 @@ export interface NowLine {
    */
   text: string;
   /**
-   * Empty means any time of day.
-   */
-  timeOfDay?: ('dawn' | 'morning' | 'afternoon' | 'evening' | 'night')[] | null;
-  /**
-   * Empty means any season.
-   */
-  season?: ('spring' | 'summer' | 'autumn' | 'winter')[] | null;
-  /**
-   * City, district, or neighbourhood records. Empty means anywhere. The site prefers artwork, then neighbourhood, district, city, anywhere.
+   * City, district, or neighbourhood records. Empty means anywhere.
    */
   places?: (number | Neighbourhood)[] | null;
   /**
    * Lines about one spot. Empty unless the line belongs to specific paintings.
    */
   artworks?: (number | Artwork)[] | null;
+  /**
+   * Empty means any time. Several means any of them.
+   */
+  moments?: (number | Moment)[] | null;
+  /**
+   * Replaces the days of the moment. Rush hour plus Saturday can use this.
+   */
+  onlyDays?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null;
+  light?: ('any' | 'light' | 'dark') | null;
+  howOften?: ('often' | 'normal' | 'rare') | null;
   active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Named, reusable “when” for Is sentences.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moments".
+ */
+export interface Moment {
+  id: number;
+  name: string;
+  slug: string;
+  note?: string | null;
+  /**
+   * Empty means every day.
+   */
+  days?: ('mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun')[] | null;
+  /**
+   * HH:MM. May cross midnight. Empty means all day.
+   */
+  timeRanges?:
+    | {
+        from: string;
+        to: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Month and day, every year. May cross New Year.
+   */
+  dateRanges?:
+    | {
+        fromMonth: number;
+        fromDay: number;
+        toMonth: number;
+        toDay: number;
+        id?: string | null;
+      }[]
+    | null;
+  dates?:
+    | {
+        date: string;
+        id?: string | null;
+      }[]
+    | null;
+  holidays?:
+    | (
+        | 'berlin-new-year'
+        | 'berlin-womens-day'
+        | 'berlin-good-friday'
+        | 'berlin-easter-monday'
+        | 'berlin-labour-day'
+        | 'berlin-ascension'
+        | 'berlin-whit-monday'
+        | 'berlin-unity-day'
+        | 'berlin-christmas'
+        | 'berlin-boxing-day'
+        | 'us-new-year'
+        | 'us-mlk'
+        | 'us-presidents'
+        | 'us-memorial'
+        | 'us-juneteenth'
+        | 'us-independence'
+        | 'us-labor'
+        | 'us-columbus'
+        | 'us-veterans'
+        | 'us-thanksgiving'
+        | 'us-christmas'
+        | 'nl-new-year'
+        | 'nl-good-friday'
+        | 'nl-easter-sunday'
+        | 'nl-easter-monday'
+        | 'nl-kings-day'
+        | 'nl-liberation-day'
+        | 'nl-ascension'
+        | 'nl-whit-sunday'
+        | 'nl-whit-monday'
+        | 'nl-christmas'
+        | 'nl-boxing-day'
+        | 'christmas-eve'
+        | 'new-years-eve'
+        | 'halloween'
+        | 'valentines-day'
+        | 'clock-change-spring'
+        | 'clock-change-autumn'
+        | 'season-spring'
+        | 'season-summer'
+        | 'season-autumn'
+        | 'season-winter'
+      )[]
+    | null;
+  light?: ('any' | 'light' | 'dark') | null;
+  /**
+   * Empty means everywhere. With a place, the moment counts there and in the areas inside it.
+   */
+  places?: (number | Neighbourhood)[] | null;
+  /**
+   * Treat like a holiday, for a neighbourhood’s own days.
+   */
+  specialDay?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5643,6 +5754,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'now-lines';
         value: number | NowLine;
+      } | null)
+    | ({
+        relationTo: 'moments';
+        value: number | Moment;
       } | null)
     | ({
         relationTo: 'stories';
@@ -7227,6 +7342,7 @@ export interface ArtworksSelect<T extends boolean = true> {
               colorfulFact?: T;
               colorfulFactSourceUrl?: T;
               colorfulFactSourceName?: T;
+              placeName?: T;
               olderStory?: T;
               newerStory?: T;
               conceptCopy?: T;
@@ -8050,11 +8166,51 @@ export interface NeighbourhoodsSelect<T extends boolean = true> {
  */
 export interface NowLinesSelect<T extends boolean = true> {
   text?: T;
-  timeOfDay?: T;
-  season?: T;
   places?: T;
   artworks?: T;
+  moments?: T;
+  onlyDays?: T;
+  light?: T;
+  howOften?: T;
   active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "moments_select".
+ */
+export interface MomentsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  note?: T;
+  days?: T;
+  timeRanges?:
+    | T
+    | {
+        from?: T;
+        to?: T;
+        id?: T;
+      };
+  dateRanges?:
+    | T
+    | {
+        fromMonth?: T;
+        fromDay?: T;
+        toMonth?: T;
+        toDay?: T;
+        id?: T;
+      };
+  dates?:
+    | T
+    | {
+        date?: T;
+        id?: T;
+      };
+  holidays?: T;
+  light?: T;
+  places?: T;
+  specialDay?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -8387,6 +8543,22 @@ export interface NeighborhoodCommission {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "is-sentences".
+ */
+export interface IsSentence {
+  id: number;
+  openingLight?: string | null;
+  openingDark?: string | null;
+  yearsSince?: string | null;
+  yearsSinceExact?: string | null;
+  statusAvailable?: string | null;
+  statusSold?: string | null;
+  statusSoldAgain?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "print-set-config_select".
  */
 export interface PrintSetConfigSelect<T extends boolean = true> {
@@ -8459,6 +8631,22 @@ export interface NeighborhoodCommissionsSelect<T extends boolean = true> {
         postFoundingDirectRange?: T;
         internalNote?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "is-sentences_select".
+ */
+export interface IsSentencesSelect<T extends boolean = true> {
+  openingLight?: T;
+  openingDark?: T;
+  yearsSince?: T;
+  yearsSinceExact?: T;
+  statusAvailable?: T;
+  statusSold?: T;
+  statusSoldAgain?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

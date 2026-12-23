@@ -2776,6 +2776,15 @@ export const Artworks: CollectionConfig = {
                       type: 'text',
                     },
                     {
+                      name: 'placeName',
+                      type: 'text',
+                      localized: true,
+                      admin: {
+                        description:
+                          'Optional override for {place} on the Is layer. Empty uses the title without its years.',
+                      },
+                    },
+                    {
                       name: 'olderStory',
                       type: 'richText',
                       localized: true,
