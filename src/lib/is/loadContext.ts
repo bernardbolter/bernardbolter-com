@@ -12,7 +12,7 @@ const ACH_SERIES = new Set([
   'mediums-of-war',
 ])
 
-function seriesSlug(artwork: Record<string, unknown>): string | null {
+export function artworkSeriesSlug(artwork: Record<string, unknown>): string | null {
   if (typeof artwork.seriesSlug === 'string') return artwork.seriesSlug
   const series = artwork.series
   if (series && typeof series === 'object' && 'slug' in series) {
@@ -95,7 +95,7 @@ export async function loadPaintingForIs(
   const artwork = found.docs[0] as unknown as Record<string, unknown> | undefined
   if (!artwork) return null
   if (opts.publishedOnly && artwork.status !== 'published') return null
-  const slugValue = seriesSlug(artwork)
+  const slugValue = artworkSeriesSlug(artwork)
   if (slugValue && !ACH_SERIES.has(slugValue) && artwork.seriesSlug !== 'a-colorful-history') {
     // Still allow ACH descendants; seriesSlug on the record is the leaf.
   }

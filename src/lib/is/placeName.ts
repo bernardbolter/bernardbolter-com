@@ -21,3 +21,19 @@ export function resolvePlaceName(opts: {
   if (override) return override
   return placeNameFromTitle(opts.title)
 }
+
+const NOT_A_PLACE_SERIES = new Set(['mediums-of-war'])
+const NOT_A_PLACE_TITLES = new Set(['World War One', 'World War Two', 'Vietnam War in Video Stills'])
+
+/** War paintings are not places. An explicit placeName override still counts. */
+export function titleIsPlace(opts: {
+  title?: string | null
+  seriesSlug?: string | null
+  override?: string | null
+}): boolean {
+  if (opts.override?.trim()) return true
+  if (opts.seriesSlug && NOT_A_PLACE_SERIES.has(opts.seriesSlug)) return false
+  const title = opts.title?.trim() ?? ''
+  if (NOT_A_PLACE_TITLES.has(title)) return false
+  return Boolean(placeNameFromTitle(title))
+}

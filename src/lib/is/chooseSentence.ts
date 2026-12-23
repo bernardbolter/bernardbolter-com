@@ -8,6 +8,7 @@ import { lightAtPin } from './sun'
 import {
   HOW_OFTEN_WEIGHT,
   PLACE_WEIGHT,
+  PRECISION_WEIGHT,
   type ChooseInput,
   type ChooseResult,
   type HowOften,
@@ -77,7 +78,7 @@ export function matchLines(input: ChooseInput): Omit<ChooseResult, 'chosen'> {
     const weight =
       (HOW_OFTEN_WEIGHT[howOften] ?? 2) *
       PLACE_WEIGHT[placeLevel] *
-      (best.precise ? 2 : 1)
+      (best.precise ? PRECISION_WEIGHT : 1)
     matched.push({
       line,
       weight,

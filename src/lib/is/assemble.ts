@@ -1,12 +1,12 @@
 import { fillTemplate, localizedText, DEFAULT_IS_SENTENCES, type IsSentenceKey } from './sentences'
 import { photoAge } from './photoAge'
-import { resolvePlaceName } from './placeName'
+import { resolvePlaceName, titleIsPlace } from './placeName'
 import type { LocalClock } from './types'
 
 export type IsSentenceTemplates = Partial<Record<IsSentenceKey, unknown>>
 
 export type AssembledIs = {
-  opening: string
+  opening: string | null
   years: string | null
   now: string | null
   status: string | null
@@ -42,6 +42,7 @@ export function assembleIsSentences(opts: {
   locale: 'en' | 'de'
   templates: IsSentenceTemplates
   title?: string | null
+  seriesSlug?: string | null
   placeOverride?: unknown
   local: LocalClock
   light: 'light' | 'dark'
@@ -62,10 +63,19 @@ export function assembleIsSentences(opts: {
     title: opts.title,
   })
 
-  const openingKey = opts.light === 'dark' ? 'openingDark' : 'openingLight'
-  const openingTpl = templateText(opts.templates, openingKey, opts.locale)
-  if (openingTpl.fallbackFromEnglish) fallbackFromEnglish = true
-  const opening = fillTemplate(openingTpl.text, { place: placeName, time: opts.local.time })
+  let opening: string | null = null
+  if (
+    titleIsPlace({
+      title: opts.title,
+      seriesSlug: opts.seriesSlug,
+      override: place.text,
+    })
+  ) {
+    const openingKey = opts.light === 'dark' ? 'openingDark' : 'openingLight'
+    const openingTpl = templateText(opts.templates, openingKey, opts.locale)
+    if (openingTpl.fallbackFromEnglish) fallbackFromEnglish = true
+    opening = fillTemplate(openingTpl.text, { place: placeName, time: opts.local.time })
+  }
 
   let years: string | null = null
   const age = opts.photo

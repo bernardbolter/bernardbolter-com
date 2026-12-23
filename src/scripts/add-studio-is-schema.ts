@@ -439,6 +439,9 @@ async function main() {
     await client.query('BEGIN')
     await client.query(`SET LOCAL lock_timeout = '5s'`)
     await applySchema(client)
+    if (process.env.STUDIO_IS_FAIL_NEAR_END === '1') {
+      throw new Error('Forced error near the end of the Studio Is schema script.')
+    }
     await client.query('COMMIT')
     committed = true
     console.log('COMMITTED')

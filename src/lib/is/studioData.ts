@@ -8,6 +8,7 @@ import { describeMoment } from './describeMoment'
 import { relationIds } from './ids'
 import {
   artworkPlaceOverride,
+  artworkSeriesSlug,
   artworkTitle,
   loadIsTemplates,
   loadMoments,
@@ -138,6 +139,7 @@ export async function previewIs(opts: {
     locale: opts.locale,
     templates,
     title: artworkTitle(loaded.artwork, opts.locale),
+    seriesSlug: artworkSeriesSlug(loaded.artwork),
     placeOverride: artworkPlaceOverride(loaded.artwork),
     local: chosen.local,
     light: chosen.light,

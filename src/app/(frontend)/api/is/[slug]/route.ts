@@ -5,6 +5,7 @@ import { assembleIsSentences } from '@/lib/is/assemble'
 import { chooseIsLine } from '@/lib/is/chooseSentence'
 import {
   artworkPlaceOverride,
+  artworkSeriesSlug,
   artworkTitle,
   loadIsTemplates,
   loadMoments,
@@ -51,6 +52,7 @@ export async function GET(
     locale,
     templates,
     title: artworkTitle(loaded.artwork, locale),
+    seriesSlug: artworkSeriesSlug(loaded.artwork),
     placeOverride: artworkPlaceOverride(loaded.artwork),
     local: chosen.local,
     light: chosen.light,

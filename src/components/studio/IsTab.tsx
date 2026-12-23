@@ -219,7 +219,7 @@ export function IsTab() {
   if (!data) return <p className="studio-muted">Loading Is…</p>
 
   const assembled = (preview?.assembled ?? null) as
-    | { opening?: string; years?: string | null; now?: string | null; status?: string | null }
+    | { opening?: string | null; years?: string | null; now?: string | null; status?: string | null }
     | null
   const candidates = (preview?.candidates ?? []) as Array<{ id: number; text: string; chance: number }>
 
@@ -262,7 +262,7 @@ export function IsTab() {
         </div>
         {assembled ? (
           <div className="studio-is__preview">
-            <p>{assembled.opening}</p>
+            {assembled.opening ? <p>{assembled.opening}</p> : null}
             {assembled.years ? <p>{assembled.years}</p> : null}
             {assembled.now ? <p>{assembled.now}</p> : null}
             {assembled.status ? <p>{assembled.status}</p> : null}

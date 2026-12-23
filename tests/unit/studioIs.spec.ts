@@ -4,7 +4,8 @@ import { assembleIsSentences } from '@/lib/is/assemble'
 import { chooseIsLine, matchLines } from '@/lib/is/chooseSentence'
 import { easterSunday, holidaysForYear, holidaysOnDate } from '@/lib/is/holidays'
 import { dateInMonthDayRange, localClock, timeInRange } from '@/lib/is/localClock'
-import { placeNameFromTitle } from '@/lib/is/placeName'
+import { placeNameFromTitle, titleIsPlace } from '@/lib/is/placeName'
+import { PLACE_WEIGHT, PRECISION_WEIGHT } from '@/lib/is/types'
 import { unknownBlanks } from '@/lib/is/sentences'
 import { lightAtPin } from '@/lib/is/sun'
 import { instantFromLocal } from '@/lib/is/zonedInstant'
@@ -210,6 +211,17 @@ describe('Is choosing', () => {
     expect(total).toBeGreaterThan(99.9)
     expect(total).toBeLessThan(100.1)
   })
+
+  it('keeps place and precision weights in one place', () => {
+    expect(PLACE_WEIGHT).toEqual({
+      painting: 4,
+      neighbourhood: 3,
+      district: 2,
+      city: 2,
+      anywhere: 1,
+    })
+    expect(PRECISION_WEIGHT).toBe(1.5)
+  })
 })
 
 describe('Is sentences and place names', () => {
@@ -236,5 +248,20 @@ describe('Is sentences and place names', () => {
     })
     expect(assembled.opening).toBe('Hallesches Tor, 22:45 and dark.')
     expect(assembled.fallbackFromEnglish).toBe(true)
+  })
+
+  it('leaves out the opening sentence for war paintings', () => {
+    expect(titleIsPlace({ title: 'World War One', seriesSlug: 'mediums-of-war' })).toBe(false)
+    const assembled = assembleIsSentences({
+      locale: 'en',
+      templates: {},
+      title: 'World War One',
+      seriesSlug: 'mediums-of-war',
+      local: localClock(instantFromLocal('2026-12-23', '22:45', 'Europe/Berlin'), 'Europe/Berlin'),
+      light: 'dark',
+      availabilityStatus: 'sold',
+    })
+    expect(assembled.opening).toBeNull()
+    expect(assembled.status).toBe('This painting is sold.')
   })
 })

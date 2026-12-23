@@ -14,12 +14,15 @@ export const HOW_OFTEN_WEIGHT: Record<HowOften, number> = {
 }
 
 export const PLACE_WEIGHT = {
-  painting: 8,
-  neighbourhood: 4,
-  district: 3,
+  painting: 4,
+  neighbourhood: 3,
+  district: 2,
   city: 2,
   anywhere: 1,
 } as const
+
+/** Applied when a line matches exact hours or chosen days. */
+export const PRECISION_WEIGHT = 1.5
 
 export type PlaceLevel = keyof typeof PLACE_WEIGHT
 
