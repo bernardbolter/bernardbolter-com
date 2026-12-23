@@ -959,6 +959,26 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 55 — Content fields for History, Is, Neighborhoods (2026-12-23)
+
+**Branch only.** `content-fields`. Production was read, not written. Schema script `src/scripts/add-content-fields-schema.ts` was written and not run. Full report: `docs/addendum-content-fields-dec2026.md`.
+
+**Reused.** `ach.location.colorfulFact`, `keyHistoricalDates.year` / `event` / `wikiLink`, `neighbourhoods.intro`, `neighbourhoods.video`. `Lines` is not `now-lines`.
+
+**Added.** colorfulFact sources; date-row `kind`, `sourceUrl`, `sourceName`, `sourceType`, `singleSource`; collection `now-lines`; city `timeZone`; neighbourhood `videoPoster` and `videoCaptions`; collection `stories`; private artwork `interview[]`; `ach.revealSlider.photoRect`. `storyNotes` and `notes` on source-photos are private.
+
+**Readers.** Empty `sourceUrl` falls back to `wikiLink`. Old rows on `brandenburger-tor-1899` and `cliff-house-1863` were not migrated.
+
+**Public painter text.** Archive page finished text stays `makingNote`. Raw interview stays private.
+
+**photoRect.** `ach.hero.heroFields.photoRect` remains the homepage hero JSON. `ach.revealSlider.photoRect` is the structured AR placement. They do not sync.
+
+**Stories create.** Art/Official still cannot create related `stories` records. Left out.
+
+**Neighbourhood path.** `GET /api/artworks?where[slug][equals]=hallesches-tor-1894&depth=1&limit=1` returns main photo 4 with `neighbourhood` 23. The neighbourhood document is unpublished, so anonymous reads do not populate it.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.

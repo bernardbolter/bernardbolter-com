@@ -17,6 +17,7 @@ export const PRIVATE_ARTWORK_COMMERCE_FIELDS = [
   'priceNotes',
   'artworkHolder',
   'provenanceNotes',
+  'interview',
 ] as const
 
 /**

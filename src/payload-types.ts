@@ -101,6 +101,8 @@ export interface Config {
     'source-photo-originals': SourcePhotoOriginal;
     'source-photos': SourcePhoto;
     neighbourhoods: Neighbourhood;
+    'now-lines': NowLine;
+    stories: Story;
     subjects: Subject;
     'photo-collections': PhotoCollection;
     'webhook-events': WebhookEvent;
@@ -151,6 +153,8 @@ export interface Config {
     'source-photo-originals': SourcePhotoOriginalsSelect<false> | SourcePhotoOriginalsSelect<true>;
     'source-photos': SourcePhotosSelect<false> | SourcePhotosSelect<true>;
     neighbourhoods: NeighbourhoodsSelect<false> | NeighbourhoodsSelect<true>;
+    'now-lines': NowLinesSelect<false> | NowLinesSelect<true>;
+    stories: StoriesSelect<false> | StoriesSelect<true>;
     subjects: SubjectsSelect<false> | SubjectsSelect<true>;
     'photo-collections': PhotoCollectionsSelect<false> | PhotoCollectionsSelect<true>;
     'webhook-events': WebhookEventsSelect<false> | WebhookEventsSelect<true>;
@@ -1719,6 +1723,20 @@ export interface Artwork {
    */
   sourceMaterials?: string | null;
   /**
+   * Private raw interview. Save each answer exactly as typed; never correct it. The finished public text belongs in makingNote.
+   */
+  interview?:
+    | {
+        question?: string | null;
+        /**
+         * Saved exactly as typed. Never corrected.
+         */
+        answer?: string | null;
+        date?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Agent visual draft — starting point for artist-edited public text.
    */
   aiDescription?: string | null;
@@ -2674,7 +2692,7 @@ export interface Artwork {
         [k: string]: unknown;
       } | null;
       /**
-       * Editorial selection — not comprehensive history. Drawn out in dialogue, never drafted by agent.
+       * Editorial selection — not comprehensive history. Agent proposes 3–5 dates with a source each; Bernard picks.
        */
       keyHistoricalDates?:
         | {
@@ -2684,16 +2702,33 @@ export interface Artwork {
              */
             event: string;
             /**
-             * Wikipedia article URL for this specific event or date (e.g. https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall). Agent looks up and proposes; Bernard confirms.
+             * Wikipedia article URL for this specific event or date (e.g. https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall). Readers fall back to this when sourceUrl is empty.
              */
             wikiLink?: string | null;
+            kind?: ('event' | 'photograph' | 'painting') | null;
+            sourceUrl?: string | null;
+            sourceName?: string | null;
+            sourceType?:
+              | (
+                  | 'monument-record'
+                  | 'archive-photograph'
+                  | 'source-photograph'
+                  | 'article'
+                  | 'book'
+                  | 'artist-archive'
+                  | 'other'
+                )
+              | null;
+            singleSource?: boolean | null;
             id?: string | null;
           }[]
         | null;
       /**
-       * One or two sentences. A small surprising fact that belongs with this painting.
+       * One surprising sentence about the place. Needs a source.
        */
       colorfulFact?: string | null;
+      colorfulFactSourceUrl?: string | null;
+      colorfulFactSourceName?: string | null;
       /**
        * Left column on the acolorfulhistory.com artwork page. Older layer — source photograph, place history, technology, photographer, loss of record. Bernard's voice. Never drafted by the agent.
        */
@@ -2791,6 +2826,19 @@ export interface Artwork {
        * Direction of the reveal slider. Bernard chooses per painting based on painted field positions.
        */
       sliderAxis?: ('horizontal' | 'vertical') | null;
+      /**
+       * Where the photograph sits in the painting. Fractions of the canvas, 0 to 1. Rotation is degrees, clockwise positive. Distinct from ach.hero.heroFields.photoRect, which is the homepage hero extraction JSON.
+       */
+      photoRect?: {
+        x?: number | null;
+        y?: number | null;
+        width?: number | null;
+        height?: number | null;
+        /**
+         * Degrees, clockwise positive.
+         */
+        rotation?: number | null;
+      };
     };
     /**
      * Self-painting homepage hero sequence (acolorfulhistory.com). Square paintings only — see brief-hero-list-system.md.
@@ -4767,6 +4815,9 @@ export interface SourcePhoto {
   depicts?: (number | Subject)[] | null;
   skyRoom?: ('plenty' | 'some' | 'none') | null;
   conditionNotes?: string | null;
+  /**
+   * Unused. Bernard transfers the whole photo; placement lives on the painting photoRect. Drop this field in the next schema cleanup.
+   */
   crops?:
     | {
         aspect: '1:1' | '1:2' | '2:1' | 'other';
@@ -4792,7 +4843,7 @@ export interface SourcePhoto {
       }[]
     | null;
   /**
-   * Offbeat story candidates and sources.
+   * Offbeat story candidates and sources. Private.
    */
   storyNotes?: {
     root: {
@@ -4936,6 +4987,10 @@ export interface Neighbourhood {
   centreLat?: number | null;
   centreLng?: number | null;
   defaultZoom?: number | null;
+  /**
+   * IANA time zone, for example Europe/Berlin. City records only.
+   */
+  timeZone?: string | null;
   parent?: (number | null) | Neighbourhood;
   /**
    * Computed from touching or overlapping boundaries.
@@ -4974,7 +5029,15 @@ export interface Neighbourhood {
   attribution?: string | null;
   importedAt?: string | null;
   intro?: string | null;
+  /**
+   * One video per neighbourhood, shared by all its paintings.
+   */
   video?: (number | null) | Media;
+  videoPoster?: (number | null) | Media;
+  /**
+   * VTT caption file.
+   */
+  videoCaptions?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -5260,6 +5323,86 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * Lines for the ACH “Is” layer. Payload stores the lines; the site picks the most specific match.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "now-lines".
+ */
+export interface NowLine {
+  id: number;
+  /**
+   * Must be true whenever it shows: what's usual at this hour, never what's happening right now.
+   */
+  text: string;
+  /**
+   * Empty means any time of day.
+   */
+  timeOfDay?: ('dawn' | 'morning' | 'afternoon' | 'evening' | 'night')[] | null;
+  /**
+   * Empty means any season.
+   */
+  season?: ('spring' | 'summer' | 'autumn' | 'winter')[] | null;
+  /**
+   * City, district, or neighbourhood records. Empty means anywhere. The site prefers artwork, then neighbourhood, district, city, anywhere.
+   */
+  places?: (number | Neighbourhood)[] | null;
+  /**
+   * Lines about one spot. Empty unless the line belongs to specific paintings.
+   */
+  artworks?: (number | Artwork)[] | null;
+  active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Private stories about a place. Optional — never required to finish a painting.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stories".
+ */
+export interface Story {
+  id: number;
+  title: string;
+  status?: ('idea' | 'chosen' | 'ready' | 'filmed') | null;
+  artwork?: (number | null) | Artwork;
+  neighbourhood?: (number | null) | Neighbourhood;
+  oneLine?: string | null;
+  teaser?: string | null;
+  /**
+   * The order of events, for Bernard to tell in his own way.
+   */
+  story?: string | null;
+  personalTouches?:
+    | {
+        /**
+         * Saved exactly as said.
+         */
+        quote?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  claims?:
+    | {
+        claim?: string | null;
+        sourceName?: string | null;
+        sourceUrl?: string | null;
+        page?: string | null;
+        status?: ('confirmed' | 'single-source' | 'legend' | 'unchecked') | null;
+        id?: string | null;
+      }[]
+    | null;
+  visuals?:
+    | {
+        photo?: (number | null) | SourcePhoto;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  missing?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Ordered sets of source photographs.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5496,6 +5639,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'neighbourhoods';
         value: number | Neighbourhood;
+      } | null)
+    | ({
+        relationTo: 'now-lines';
+        value: number | NowLine;
+      } | null)
+    | ({
+        relationTo: 'stories';
+        value: number | Story;
       } | null)
     | ({
         relationTo: 'subjects';
@@ -6620,6 +6771,14 @@ export interface ArtworksSelect<T extends boolean = true> {
   workContext?: T;
   processNotes?: T;
   sourceMaterials?: T;
+  interview?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        date?: T;
+        id?: T;
+      };
   aiDescription?: T;
   aiVibe?: T;
   dominantColors?:
@@ -7058,9 +7217,16 @@ export interface ArtworksSelect<T extends boolean = true> {
                     year?: T;
                     event?: T;
                     wikiLink?: T;
+                    kind?: T;
+                    sourceUrl?: T;
+                    sourceName?: T;
+                    sourceType?: T;
+                    singleSource?: T;
                     id?: T;
                   };
               colorfulFact?: T;
+              colorfulFactSourceUrl?: T;
+              colorfulFactSourceName?: T;
               olderStory?: T;
               newerStory?: T;
               conceptCopy?: T;
@@ -7081,6 +7247,15 @@ export interface ArtworksSelect<T extends boolean = true> {
           | {
               transferImage?: T;
               sliderAxis?: T;
+              photoRect?:
+                | T
+                | {
+                    x?: T;
+                    y?: T;
+                    width?: T;
+                    height?: T;
+                    rotation?: T;
+                  };
             };
         hero?:
           | T
@@ -7844,6 +8019,7 @@ export interface NeighbourhoodsSelect<T extends boolean = true> {
   centreLat?: T;
   centreLng?: T;
   defaultZoom?: T;
+  timeZone?: T;
   parent?: T;
   neighbours?: T;
   centroidLat?: T;
@@ -7863,6 +8039,61 @@ export interface NeighbourhoodsSelect<T extends boolean = true> {
   importedAt?: T;
   intro?: T;
   video?: T;
+  videoPoster?: T;
+  videoCaptions?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "now-lines_select".
+ */
+export interface NowLinesSelect<T extends boolean = true> {
+  text?: T;
+  timeOfDay?: T;
+  season?: T;
+  places?: T;
+  artworks?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stories_select".
+ */
+export interface StoriesSelect<T extends boolean = true> {
+  title?: T;
+  status?: T;
+  artwork?: T;
+  neighbourhood?: T;
+  oneLine?: T;
+  teaser?: T;
+  story?: T;
+  personalTouches?:
+    | T
+    | {
+        quote?: T;
+        id?: T;
+      };
+  claims?:
+    | T
+    | {
+        claim?: T;
+        sourceName?: T;
+        sourceUrl?: T;
+        page?: T;
+        status?: T;
+        id?: T;
+      };
+  visuals?:
+    | T
+    | {
+        photo?: T;
+        note?: T;
+        id?: T;
+      };
+  missing?: T;
   updatedAt?: T;
   createdAt?: T;
 }

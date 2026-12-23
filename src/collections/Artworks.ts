@@ -976,6 +976,25 @@ export const Artworks: CollectionConfig = {
               admin: { description: 'Photographic or archival sources incorporated; blank if none.' },
             },
             {
+              name: 'interview',
+              type: 'array',
+              labels: { singular: 'Interview turn', plural: 'Interview' },
+              access: privateFieldAccess,
+              admin: {
+                description:
+                  'Private raw interview. Save each answer exactly as typed; never correct it. The finished public text belongs in makingNote.',
+              },
+              fields: [
+                { name: 'question', type: 'textarea' },
+                {
+                  name: 'answer',
+                  type: 'textarea',
+                  admin: { description: 'Saved exactly as typed. Never corrected.' },
+                },
+                { name: 'date', type: 'date' },
+              ],
+            },
+            {
               name: 'aiDescription',
               type: 'textarea',
               localized: true,
@@ -2699,13 +2718,44 @@ export const Artworks: CollectionConfig = {
                           type: 'text',
                           admin: {
                             description:
-                              'Wikipedia article URL for this specific event or date (e.g. https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall). Agent looks up and proposes; Bernard confirms.',
+                              'Wikipedia article URL for this specific event or date (e.g. https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall). Readers fall back to this when sourceUrl is empty.',
                           },
+                        },
+                        {
+                          name: 'kind',
+                          type: 'select',
+                          defaultValue: 'event',
+                          options: [
+                            { label: 'Event', value: 'event' },
+                            { label: 'Photograph', value: 'photograph' },
+                            { label: 'Painting', value: 'painting' },
+                          ],
+                        },
+                        { name: 'sourceUrl', type: 'text' },
+                        { name: 'sourceName', type: 'text' },
+                        {
+                          name: 'sourceType',
+                          type: 'select',
+                          options: [
+                            { label: 'Monument record', value: 'monument-record' },
+                            { label: 'Archive photograph', value: 'archive-photograph' },
+                            { label: 'Source photograph', value: 'source-photograph' },
+                            { label: 'Article', value: 'article' },
+                            { label: 'Book', value: 'book' },
+                            { label: 'Artist archive', value: 'artist-archive' },
+                            { label: 'Other', value: 'other' },
+                          ],
+                        },
+                        {
+                          name: 'singleSource',
+                          type: 'checkbox',
+                          defaultValue: false,
+                          label: 'Only one source found',
                         },
                       ],
                       admin: {
                         description:
-                          'Editorial selection — not comprehensive history. Drawn out in dialogue, never drafted by agent.',
+                          'Editorial selection — not comprehensive history. Agent proposes 3–5 dates with a source each; Bernard picks.',
                       },
                     },
                     {
@@ -2714,8 +2764,16 @@ export const Artworks: CollectionConfig = {
                       localized: true,
                       admin: {
                         description:
-                          'One or two sentences. A small surprising fact that belongs with this painting.',
+                          'One surprising sentence about the place. Needs a source.',
                       },
+                    },
+                    {
+                      name: 'colorfulFactSourceUrl',
+                      type: 'text',
+                    },
+                    {
+                      name: 'colorfulFactSourceName',
+                      type: 'text',
                     },
                     {
                       name: 'olderStory',
@@ -2855,6 +2913,25 @@ export const Artworks: CollectionConfig = {
                         description:
                           'Direction of the reveal slider. Bernard chooses per painting based on painted field positions.',
                       },
+                    },
+                    {
+                      name: 'photoRect',
+                      type: 'group',
+                      admin: {
+                        description:
+                          'Where the photograph sits in the painting. Fractions of the canvas, 0 to 1. Rotation is degrees, clockwise positive. Distinct from ach.hero.heroFields.photoRect, which is the homepage hero extraction JSON.',
+                      },
+                      fields: [
+                        { name: 'x', type: 'number', min: 0, max: 1 },
+                        { name: 'y', type: 'number', min: 0, max: 1 },
+                        { name: 'width', type: 'number', min: 0, max: 1 },
+                        { name: 'height', type: 'number', min: 0, max: 1 },
+                        {
+                          name: 'rotation',
+                          type: 'number',
+                          admin: { description: 'Degrees, clockwise positive.' },
+                        },
+                      ],
                     },
                   ],
                 },

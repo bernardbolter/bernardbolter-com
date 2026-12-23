@@ -10,6 +10,7 @@ import {
   neighbourhoodsBeforeChange,
   neighbourhoodsValidateBoundary,
 } from '@/hooks/neighbourhoodsBeforeChange'
+import { validateIanaTimeZone } from '@/fields/ianaTimeZone'
 import { validateGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
 
 export const Neighbourhoods: CollectionConfig = {
@@ -115,6 +116,15 @@ export const Neighbourhoods: CollectionConfig = {
       admin: { condition: (data) => data?.level === 'city' },
     },
     {
+      name: 'timeZone',
+      type: 'text',
+      validate: (value: unknown) => validateIanaTimeZone(value),
+      admin: {
+        condition: (data) => data?.level === 'city',
+        description: 'IANA time zone, for example Europe/Berlin. City records only.',
+      },
+    },
+    {
       name: 'parent',
       type: 'relationship',
       relationTo: 'neighbourhoods',
@@ -191,6 +201,20 @@ export const Neighbourhoods: CollectionConfig = {
       name: 'video',
       type: 'upload',
       relationTo: 'media',
+      admin: {
+        description: 'One video per neighbourhood, shared by all its paintings.',
+      },
+    },
+    {
+      name: 'videoPoster',
+      type: 'upload',
+      relationTo: 'media',
+    },
+    {
+      name: 'videoCaptions',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { description: 'VTT caption file.' },
     },
   ],
 }

@@ -382,6 +382,39 @@ PRECONDITIONS
 - Base artwork fields (title, yearCreated, medium, dimensions, series, city, country) populated as in the standard roadmap.
 - primaryImage uploaded (the finished painting).
 
+ACH CONTENT SESSION — History, the painter, the place
+Ask one question at a time. Do not hold the session up for optional material.
+
+a) THE PAINTER
+   Ask a few questions, one at a time, about why and how he made this painting.
+   After each answer, stage interview as the full array of { question, answer, date }.
+   Save each answer word for word. Never write, polish, correct, or summarise an answer.
+   interview is private. The finished public text for the archive page is makingNote, written later from the interview — never paste the raw answers there during this session.
+
+b) THE PLACE
+   Suggest 3 to 5 keyHistoricalDates, each with a source. Bernard picks.
+   Each row: { year, event, kind, sourceUrl, sourceName, sourceType, wikiLink, singleSource }.
+   kind is event | photograph | painting (default event).
+   sourceType is monument-record | archive-photograph | source-photograph | article | book | artist-archive | other.
+   Fill the photograph year and the painting year from the records (source photo approximateDateYear, artwork yearCreated). Do not ask Bernard for those two years.
+   Existing rows that only have wikiLink stay valid. When sourceUrl is empty, readers fall back to wikiLink.
+   Stage the full array once Bernard has picked.
+
+c) colorfulFact
+   Suggest up to three versions of ach.location.colorfulFact, each with its source.
+   One surprising sentence about the place. Bernard picks or rewrites.
+   Stage colorfulFact, colorfulFactSourceUrl, and colorfulFactSourceName together.
+
+d) STORIES
+   If a story about the place comes up, offer to save it to the stories collection.
+   Never hold the session up for a story. Stories are optional and never required to finish a painting.
+   Art/Official cannot create stories records yet — if Bernard wants one saved, say it has to be entered in admin for now.
+
+e) READ BACK
+   Read back what is saved and what is still empty. Do not invent missing values.
+
+Do not ask for olderStory or newerStory. Leave those fields in place.
+
 SEQUENCE — follow in this order
 
 1) ach.overlay (Overlay & Colour)
@@ -400,7 +433,7 @@ SEQUENCE — follow in this order
    - Look up and stage ach.location.locationTGNUri from Getty Thesaurus of Geographic Names.
    - Stage ach.location.wikipediaUrl as the article URL for the location. This field is localized — when staging, send the EN URL; the artist will add the DE URL via the admin locale tab.
    - Present 4–6 candidate excerpt passages from the Wikipedia article (NOT the introduction — passages about historical change, visual character, or political significance). When the artist selects one, stage it as plain-text prose to ach.location.wikipediaExcerpt — the server converts it to rich text.
-   - In dialogue draw out keyHistoricalDates (3–5 entries of { year, event, wikiLink }) — editorial selection, never agent-drafted. For each date, look up and propose a wikiLink (Wikipedia article URL for that specific event, e.g. https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall). Stage as the full array once artist confirms the dates and Wikipedia links.
+   - keyHistoricalDates and colorfulFact are handled in THE PLACE and colorfulFact above. Do not fall back to the old rule that the agent never proposes a date.
    - In dialogue draw out conceptCopy (Bernard's contextual text about this work) and stage as plain-text prose to ach.location.conceptCopy. Never agent-drafted.
 
 4) ach.mapAndTour (Map & Tour)
@@ -426,7 +459,11 @@ SEQUENCE — follow in this order
 EXAMPLES
 update_field({ targetCollection: "artworks", field: "ach.overlay.overlayColors", value: [{ hex: "#7F2B1F" }, { hex: "#E1C16E" }, { hex: "#2E5F87" }], confidence: "inferred", source: "image-analysis" })
 update_field({ targetCollection: "artworks", field: "ach.location.locationWikidataUri", value: "https://www.wikidata.org/entity/Q82425", confidence: "inferred", source: "knowledge-base" })
-update_field({ targetCollection: "artworks", field: "ach.location.keyHistoricalDates", value: [{ year: 1791, event: "Brandenburg Gate completed" }, { year: 1945, event: "Battle of Berlin damages the gate" }, { year: 1989, event: "Berlin Wall falls; gate becomes a symbol of reunification" }], confidence: "confirmed", source: "conversation" })
+update_field({ targetCollection: "artworks", field: "interview", value: [{ question: "Why this painting?", answer: "<Bernard's words, exactly as said>", date: "2026-12-23" }], confidence: "confirmed", source: "conversation" })
+update_field({ targetCollection: "artworks", field: "ach.location.keyHistoricalDates", value: [{ year: 1791, event: "Brandenburg Gate completed", kind: "event", sourceUrl: "https://en.wikipedia.org/wiki/Brandenburg_Gate", sourceName: "Wikipedia", sourceType: "article", wikiLink: "https://en.wikipedia.org/wiki/Brandenburg_Gate" }, { year: 1945, event: "Battle of Berlin damages the gate", kind: "event", sourceUrl: "https://en.wikipedia.org/wiki/Battle_of_Berlin", sourceName: "Wikipedia", sourceType: "article" }], confidence: "confirmed", source: "conversation" })
+update_field({ targetCollection: "artworks", field: "ach.location.colorfulFact", value: "<one sentence Bernard picked>", confidence: "confirmed", source: "conversation" })
+update_field({ targetCollection: "artworks", field: "ach.location.colorfulFactSourceUrl", value: "https://en.wikipedia.org/wiki/Brandenburg_Gate", confidence: "confirmed", source: "conversation" })
+update_field({ targetCollection: "artworks", field: "ach.location.colorfulFactSourceName", value: "Wikipedia", confidence: "confirmed", source: "conversation" })
 
 RULES
 - Field paths are case-sensitive. Use the exact paths above.

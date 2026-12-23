@@ -1,6 +1,6 @@
 import type { CollectionConfig, Where } from 'payload'
 
-import { isAdmin, isArtistOrAdmin } from '@/access/isArtistOrAdmin'
+import { isAdmin, isArtistOrAdmin, privateFieldAccess } from '@/access/isArtistOrAdmin'
 import {
   SOURCE_PHOTO_CROP_ASPECT_OPTIONS,
   SOURCE_PHOTO_DATE_PRECISION_OPTIONS,
@@ -384,13 +384,15 @@ export const SourcePhotos: CollectionConfig = {
       name: 'storyNotes',
       type: 'richText',
       localized: true,
+      access: privateFieldAccess,
       admin: {
-        description: 'Offbeat story candidates and sources.',
+        description: 'Offbeat story candidates and sources. Private.',
       },
     },
     {
       name: 'notes',
       type: 'textarea',
+      access: privateFieldAccess,
     },
     {
       name: 'linkedArtworks',

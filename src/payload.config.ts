@@ -46,6 +46,8 @@ import { Redirects } from './collections/Redirects'
 import { SourcePhotoOriginals } from './collections/SourcePhotoOriginals'
 import { SourcePhotos } from './collections/SourcePhotos'
 import { Neighbourhoods } from './collections/Neighbourhoods'
+import { NowLines } from './collections/NowLines'
+import { Stories } from './collections/Stories'
 import { Subjects } from './collections/Subjects'
 import { PhotoCollections } from './collections/PhotoCollections'
 import { WebhookEvents } from './collections/WebhookEvents'
@@ -165,6 +167,8 @@ export default buildConfig({
     SourcePhotoOriginals,
     SourcePhotos,
     Neighbourhoods,
+    NowLines,
+    Stories,
     Subjects,
     PhotoCollections,
     WebhookEvents,

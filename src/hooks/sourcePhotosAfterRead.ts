@@ -1,10 +1,15 @@
 import type { CollectionAfterReadHook } from 'payload'
 
+import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
 import { linkedArtworksForPhoto } from '@/lib/sourcePhotos/recomputeStatus'
 import { computeSourcePhotoStatus } from '@/lib/sourcePhotos/status'
 
 export const sourcePhotosAfterRead: CollectionAfterReadHook = async ({ doc, req }) => {
   if (!doc?.id || !req?.payload) return doc
+  if (!isArtistOrAdmin(req.user)) {
+    delete doc.storyNotes
+    delete doc.notes
+  }
   try {
     const linked = await linkedArtworksForPhoto(req.payload, Number(doc.id), req)
     const computed = computeSourcePhotoStatus({
