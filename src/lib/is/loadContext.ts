@@ -21,12 +21,83 @@ export function artworkSeriesSlug(artwork: Record<string, unknown>): string | nu
   return null
 }
 
+const PLACE_NODE_SELECT = {
+  level: true,
+  parent: true,
+  city: true,
+  slug: true,
+} as const
+
+const PLACE_DETAIL_SELECT = {
+  ...PLACE_NODE_SELECT,
+  timeZone: true,
+} as const
+
+const PHOTO_SELECT = {
+  approximateDate: true,
+  approximateDateYear: true,
+  dateFrom: true,
+  neighbourhood: true,
+  city: true,
+  objectLat: true,
+  objectLng: true,
+  viewpointLat: true,
+  viewpointLng: true,
+} as const
+
+const ARTWORK_IS_SELECT = {
+  slug: true,
+  title: true,
+  status: true,
+  series: true,
+  seriesSlug: true,
+  availabilityStatus: true,
+  ach: {
+    sourcePhotoLinks: {
+      photo: true,
+      role: true,
+      id: true,
+    },
+    location: {
+      placeName: true,
+    },
+    neighborhoodCommission: {
+      revisitedSubjectAvailable: true,
+    },
+  },
+} as const
+
+const MOMENT_SELECT = {
+  name: true,
+  slug: true,
+  days: true,
+  timeRanges: true,
+  dateRanges: true,
+  dates: true,
+  holidays: true,
+  light: true,
+  places: true,
+  specialDay: true,
+} as const
+
+const NOW_LINE_SELECT = {
+  text: true,
+  places: true,
+  artworks: true,
+  moments: true,
+  onlyDays: true,
+  light: true,
+  howOften: true,
+  active: true,
+} as const
+
 export async function loadPlaceNodes(payload: Payload): Promise<PlaceNode[]> {
   const result = await payload.find({
     collection: 'neighbourhoods',
     limit: 1000,
     depth: 0,
     overrideAccess: true,
+    select: PLACE_NODE_SELECT,
   })
   return result.docs.map((doc) => ({
     id: doc.id,
@@ -43,6 +114,7 @@ export async function loadMoments(payload: Payload): Promise<MomentRecord[]> {
     limit: 500,
     depth: 0,
     overrideAccess: true,
+    select: MOMENT_SELECT,
   })
   return result.docs as unknown as MomentRecord[]
 }
@@ -54,6 +126,7 @@ export async function loadNowLines(payload: Payload): Promise<NowLineRecord[]> {
     depth: 0,
     locale: 'all',
     overrideAccess: true,
+    select: NOW_LINE_SELECT,
   })
   return result.docs as unknown as NowLineRecord[]
 }
@@ -88,9 +161,10 @@ export async function loadPaintingForIs(
     collection: 'artworks',
     where: { slug: { equals: slug } },
     limit: 1,
-    depth: 1,
+    depth: 0,
     locale: 'all',
     overrideAccess: true,
+    select: ARTWORK_IS_SELECT,
   })
   const artwork = found.docs[0] as unknown as Record<string, unknown> | undefined
   if (!artwork) return null
@@ -109,6 +183,7 @@ export async function loadPaintingForIs(
       id: photoId,
       depth: 0,
       overrideAccess: true,
+      select: PHOTO_SELECT,
     })) as unknown as Record<string, unknown>
   }
 
@@ -122,6 +197,7 @@ export async function loadPaintingForIs(
       id: neighbourhoodId,
       depth: 0,
       overrideAccess: true,
+      select: PLACE_DETAIL_SELECT,
     })) as unknown as Record<string, unknown>
   }
   const resolvedCityId = cityId ?? relationId(neighbourhood?.city)
@@ -131,6 +207,7 @@ export async function loadPaintingForIs(
       id: resolvedCityId,
       depth: 0,
       overrideAccess: true,
+      select: PLACE_DETAIL_SELECT,
     })) as unknown as Record<string, unknown>
   }
 
@@ -144,6 +221,7 @@ export async function loadPaintingForIs(
         id: parentId,
         depth: 0,
         overrideAccess: true,
+        select: PLACE_DETAIL_SELECT,
       })) as unknown as Record<string, unknown>
       if (parent.level === 'district') districtId = parentId
     }
