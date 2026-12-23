@@ -7,6 +7,7 @@
  * - collections now-lines and stories
  *
  * Additive only. Does not set city time zones, migrate timeline rows, or drop anything.
+ * All schema changes run on one client inside a single transaction.
  * Do NOT use interactive Drizzle push on Netcup.
  * Do not run this on production until the live go.
  *
@@ -21,11 +22,16 @@ dotenv.config({ path: '.env.local', override: true })
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 
-type PgPool = {
+type PgClient = {
   query: (
     text: string,
     values?: unknown[],
   ) => Promise<{ rows: Array<Record<string, unknown>>; rowCount?: number }>
+  release: () => void
+}
+
+type PgPool = {
+  connect: () => Promise<PgClient>
 }
 
 function getPgPool(payload: Awaited<ReturnType<typeof getPayload>>): PgPool {
@@ -34,8 +40,8 @@ function getPgPool(payload: Awaited<ReturnType<typeof getPayload>>): PgPool {
   return pool
 }
 
-async function tableExists(pool: PgPool, tableName: string): Promise<boolean> {
-  const { rows } = await pool.query(
+async function tableExists(client: PgClient, tableName: string): Promise<boolean> {
+  const { rows } = await client.query(
     `SELECT 1 FROM information_schema.tables
      WHERE table_schema = 'public' AND table_name = $1`,
     [tableName],
@@ -43,8 +49,8 @@ async function tableExists(pool: PgPool, tableName: string): Promise<boolean> {
   return rows.length > 0
 }
 
-async function columnExists(pool: PgPool, tableName: string, columnName: string): Promise<boolean> {
-  const { rows } = await pool.query(
+async function columnExists(client: PgClient, tableName: string, columnName: string): Promise<boolean> {
+  const { rows } = await client.query(
     `SELECT 1 FROM information_schema.columns
      WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2`,
     [tableName, columnName],
@@ -52,13 +58,13 @@ async function columnExists(pool: PgPool, tableName: string, columnName: string)
   return rows.length > 0
 }
 
-async function enumExists(pool: PgPool, enumName: string): Promise<boolean> {
-  const { rows } = await pool.query(`SELECT 1 FROM pg_type WHERE typname = $1`, [enumName])
+async function enumExists(client: PgClient, enumName: string): Promise<boolean> {
+  const { rows } = await client.query(`SELECT 1 FROM pg_type WHERE typname = $1`, [enumName])
   return rows.length > 0
 }
 
-async function constraintExists(pool: PgPool, constraintName: string): Promise<boolean> {
-  const { rows } = await pool.query(
+async function constraintExists(client: PgClient, constraintName: string): Promise<boolean> {
+  const { rows } = await client.query(
     `SELECT 1 FROM information_schema.table_constraints
      WHERE constraint_schema = 'public' AND constraint_name = $1`,
     [constraintName],
@@ -67,46 +73,46 @@ async function constraintExists(pool: PgPool, constraintName: string): Promise<b
 }
 
 async function createEnumIfMissing(
-  pool: PgPool,
+  client: PgClient,
   enumName: string,
   values: readonly string[],
 ): Promise<void> {
-  if (await enumExists(pool, enumName)) {
+  if (await enumExists(client, enumName)) {
     console.log(`ok  enum ${enumName}`)
     return
   }
   const labels = values.map((value) => `'${value}'`).join(', ')
-  await pool.query(`CREATE TYPE "public"."${enumName}" AS ENUM(${labels})`)
+  await client.query(`CREATE TYPE "public"."${enumName}" AS ENUM(${labels})`)
   console.log(`+   enum ${enumName}`)
 }
 
 async function ensureColumn(
-  pool: PgPool,
+  client: PgClient,
   table: string,
   column: string,
   ddl: string,
 ): Promise<void> {
-  if (await columnExists(pool, table, column)) {
+  if (await columnExists(client, table, column)) {
     console.log(`ok  ${table}.${column}`)
     return
   }
-  await pool.query(`ALTER TABLE "public"."${table}" ADD COLUMN ${ddl}`)
+  await client.query(`ALTER TABLE "public"."${table}" ADD COLUMN ${ddl}`)
   console.log(`+   ${table}.${column}`)
 }
 
 async function addFkIfMissing(
-  pool: PgPool,
+  client: PgClient,
   tableName: string,
   columnName: string,
   refTable: string,
   constraintName: string,
   onDelete: 'SET NULL' | 'CASCADE' = 'SET NULL',
 ): Promise<void> {
-  if (await constraintExists(pool, constraintName)) {
+  if (await constraintExists(client, constraintName)) {
     console.log(`ok  FK ${constraintName}`)
     return
   }
-  await pool.query(`
+  await client.query(`
     ALTER TABLE "public"."${tableName}"
     ADD CONSTRAINT "${constraintName}"
     FOREIGN KEY ("${columnName}")
@@ -118,41 +124,41 @@ async function addFkIfMissing(
 }
 
 async function createIndexIfMissing(
-  pool: PgPool,
+  client: PgClient,
   indexName: string,
   tableName: string,
   columnName: string,
   unique = false,
 ): Promise<void> {
-  await pool.query(
+  await client.query(
     `CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS "${indexName}"
      ON "public"."${tableName}" USING btree ("${columnName}")`,
   )
 }
 
 async function ensureLockedDocsRelColumn(
-  pool: PgPool,
+  client: PgClient,
   column: string,
   refTable: string,
 ): Promise<void> {
   const locked = 'payload_locked_documents_rels'
-  if (!(await tableExists(pool, locked))) return
-  await ensureColumn(pool, locked, column, `"${column}" integer`)
-  await addFkIfMissing(pool, locked, column, refTable, `${locked}_${column}_fk`, 'CASCADE')
-  await createIndexIfMissing(pool, `${locked}_${column}_idx`, locked, column)
+  if (!(await tableExists(client, locked))) return
+  await ensureColumn(client, locked, column, `"${column}" integer`)
+  await addFkIfMissing(client, locked, column, refTable, `${locked}_${column}_fk`, 'CASCADE')
+  await createIndexIfMissing(client, `${locked}_${column}_idx`, locked, column)
 }
 
 async function createLocalesTable(
-  pool: PgPool,
+  client: PgClient,
   tableName: string,
   parentTable: string,
   columnsSql: string,
 ): Promise<void> {
-  if (await tableExists(pool, tableName)) {
+  if (await tableExists(client, tableName)) {
     console.log(`ok  ${tableName}`)
     return
   }
-  await pool.query(`
+  await client.query(`
     CREATE TABLE "public"."${tableName}" (
       ${columnsSql},
       "id" serial PRIMARY KEY NOT NULL,
@@ -161,14 +167,14 @@ async function createLocalesTable(
     )
   `)
   await addFkIfMissing(
-    pool,
+    client,
     tableName,
     '_parent_id',
     parentTable,
     `${tableName}_parent_id_fk`,
     'CASCADE',
   )
-  await pool.query(
+  await client.query(
     `CREATE UNIQUE INDEX IF NOT EXISTS "${tableName}_locale_parent_id_unique"
      ON "public"."${tableName}" USING btree ("_locale", "_parent_id")`,
   )
@@ -176,16 +182,16 @@ async function createLocalesTable(
 }
 
 async function createArrayTable(
-  pool: PgPool,
+  client: PgClient,
   tableName: string,
   parentTable: string,
   columnsSql: string,
 ): Promise<void> {
-  if (await tableExists(pool, tableName)) {
+  if (await tableExists(client, tableName)) {
     console.log(`ok  ${tableName}`)
     return
   }
-  await pool.query(`
+  await client.query(`
     CREATE TABLE "public"."${tableName}" (
       "_order" integer NOT NULL,
       "_parent_id" integer NOT NULL,
@@ -193,23 +199,23 @@ async function createArrayTable(
       ${columnsSql}
     )
   `)
-  await addFkIfMissing(pool, tableName, '_parent_id', parentTable, `${tableName}_parent_id_fk`, 'CASCADE')
-  await createIndexIfMissing(pool, `${tableName}_order_idx`, tableName, '_order')
-  await createIndexIfMissing(pool, `${tableName}_parent_id_idx`, tableName, '_parent_id')
+  await addFkIfMissing(client, tableName, '_parent_id', parentTable, `${tableName}_parent_id_fk`, 'CASCADE')
+  await createIndexIfMissing(client, `${tableName}_order_idx`, tableName, '_order')
+  await createIndexIfMissing(client, `${tableName}_parent_id_idx`, tableName, '_parent_id')
   console.log(`+   ${tableName}`)
 }
 
 async function createHasManySelectTable(
-  pool: PgPool,
+  client: PgClient,
   tableName: string,
   parentTable: string,
   enumName: string,
 ): Promise<void> {
-  if (await tableExists(pool, tableName)) {
+  if (await tableExists(client, tableName)) {
     console.log(`ok  ${tableName}`)
     return
   }
-  await pool.query(`
+  await client.query(`
     CREATE TABLE "public"."${tableName}" (
       "order" integer NOT NULL,
       "parent_id" integer NOT NULL,
@@ -217,20 +223,20 @@ async function createHasManySelectTable(
       "id" serial PRIMARY KEY NOT NULL
     )
   `)
-  await addFkIfMissing(pool, tableName, 'parent_id', parentTable, `${tableName}_parent_fk`, 'CASCADE')
-  await createIndexIfMissing(pool, `${tableName}_order_idx`, tableName, 'order')
-  await createIndexIfMissing(pool, `${tableName}_parent_idx`, tableName, 'parent_id')
+  await addFkIfMissing(client, tableName, 'parent_id', parentTable, `${tableName}_parent_fk`, 'CASCADE')
+  await createIndexIfMissing(client, `${tableName}_order_idx`, tableName, 'order')
+  await createIndexIfMissing(client, `${tableName}_parent_idx`, tableName, 'parent_id')
   console.log(`+   ${tableName}`)
 }
 
 async function ensureRelsTable(
-  pool: PgPool,
+  client: PgClient,
   tableName: string,
   parentTable: string,
   extraColumns: Array<{ column: string; refTable: string }>,
 ): Promise<void> {
-  if (!(await tableExists(pool, tableName))) {
-    await pool.query(`
+  if (!(await tableExists(client, tableName))) {
+    await client.query(`
       CREATE TABLE "public"."${tableName}" (
         "id" serial PRIMARY KEY NOT NULL,
         "order" integer,
@@ -238,40 +244,35 @@ async function ensureRelsTable(
         "path" varchar NOT NULL
       )
     `)
-    await addFkIfMissing(pool, tableName, 'parent_id', parentTable, `${tableName}_parent_fk`, 'CASCADE')
-    await createIndexIfMissing(pool, `${tableName}_order_idx`, tableName, 'order')
-    await createIndexIfMissing(pool, `${tableName}_parent_idx`, tableName, 'parent_id')
-    await createIndexIfMissing(pool, `${tableName}_path_idx`, tableName, 'path')
+    await addFkIfMissing(client, tableName, 'parent_id', parentTable, `${tableName}_parent_fk`, 'CASCADE')
+    await createIndexIfMissing(client, `${tableName}_order_idx`, tableName, 'order')
+    await createIndexIfMissing(client, `${tableName}_parent_idx`, tableName, 'parent_id')
+    await createIndexIfMissing(client, `${tableName}_path_idx`, tableName, 'path')
     console.log(`+   ${tableName}`)
   } else {
     console.log(`ok  ${tableName}`)
   }
   for (const extra of extraColumns) {
-    await ensureColumn(pool, tableName, extra.column, `"${extra.column}" integer`)
+    await ensureColumn(client, tableName, extra.column, `"${extra.column}" integer`)
     await addFkIfMissing(
-      pool,
+      client,
       tableName,
       extra.column,
       extra.refTable,
       `${tableName}_${extra.column}_fk`,
       'CASCADE',
     )
-    await createIndexIfMissing(pool, `${tableName}_${extra.column}_idx`, tableName, extra.column)
+    await createIndexIfMissing(client, `${tableName}_${extra.column}_idx`, tableName, extra.column)
   }
 }
 
-async function main() {
-  console.log('Adding content fields schema (SQL, non-interactive)...')
-
-  const payload = await getPayload({ config })
-  const pool = getPgPool(payload)
-
-  await createEnumIfMissing(pool, 'enum_artworks_ach_location_key_historical_dates_kind', [
+async function applySchema(client: PgClient): Promise<void> {
+  await createEnumIfMissing(client, 'enum_artworks_ach_location_key_historical_dates_kind', [
     'event',
     'photograph',
     'painting',
   ])
-  await createEnumIfMissing(pool, 'enum_artworks_ach_location_key_historical_dates_source_type', [
+  await createEnumIfMissing(client, 'enum_artworks_ach_location_key_historical_dates_source_type', [
     'monument-record',
     'archive-photograph',
     'source-photograph',
@@ -280,21 +281,21 @@ async function main() {
     'artist-archive',
     'other',
   ])
-  await createEnumIfMissing(pool, 'enum_now_lines_time_of_day', [
+  await createEnumIfMissing(client, 'enum_now_lines_time_of_day', [
     'dawn',
     'morning',
     'afternoon',
     'evening',
     'night',
   ])
-  await createEnumIfMissing(pool, 'enum_now_lines_season', [
+  await createEnumIfMissing(client, 'enum_now_lines_season', [
     'spring',
     'summer',
     'autumn',
     'winter',
   ])
-  await createEnumIfMissing(pool, 'enum_stories_status', ['idea', 'chosen', 'ready', 'filmed'])
-  await createEnumIfMissing(pool, 'enum_stories_claims_status', [
+  await createEnumIfMissing(client, 'enum_stories_status', ['idea', 'chosen', 'ready', 'filmed'])
+  await createEnumIfMissing(client, 'enum_stories_claims_status', [
     'confirmed',
     'single-source',
     'legend',
@@ -302,75 +303,75 @@ async function main() {
   ])
 
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_location_colorful_fact_source_url',
     `"ach_location_colorful_fact_source_url" varchar`,
   )
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_location_colorful_fact_source_name',
     `"ach_location_colorful_fact_source_name" varchar`,
   )
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_reveal_slider_photo_rect_x',
     `"ach_reveal_slider_photo_rect_x" numeric`,
   )
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_reveal_slider_photo_rect_y',
     `"ach_reveal_slider_photo_rect_y" numeric`,
   )
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_reveal_slider_photo_rect_width',
     `"ach_reveal_slider_photo_rect_width" numeric`,
   )
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_reveal_slider_photo_rect_height',
     `"ach_reveal_slider_photo_rect_height" numeric`,
   )
   await ensureColumn(
-    pool,
+    client,
     'artworks',
     'ach_reveal_slider_photo_rect_rotation',
     `"ach_reveal_slider_photo_rect_rotation" numeric`,
   )
 
-  if (await tableExists(pool, 'artworks_ach_location_key_historical_dates')) {
+  if (await tableExists(client, 'artworks_ach_location_key_historical_dates')) {
     await ensureColumn(
-      pool,
+      client,
       'artworks_ach_location_key_historical_dates',
       'kind',
       `"kind" "public"."enum_artworks_ach_location_key_historical_dates_kind" DEFAULT 'event'`,
     )
     await ensureColumn(
-      pool,
+      client,
       'artworks_ach_location_key_historical_dates',
       'source_url',
       `"source_url" varchar`,
     )
     await ensureColumn(
-      pool,
+      client,
       'artworks_ach_location_key_historical_dates',
       'source_name',
       `"source_name" varchar`,
     )
     await ensureColumn(
-      pool,
+      client,
       'artworks_ach_location_key_historical_dates',
       'source_type',
       `"source_type" "public"."enum_artworks_ach_location_key_historical_dates_source_type"`,
     )
     await ensureColumn(
-      pool,
+      client,
       'artworks_ach_location_key_historical_dates',
       'single_source',
       `"single_source" boolean DEFAULT false`,
@@ -380,7 +381,7 @@ async function main() {
   }
 
   await createArrayTable(
-    pool,
+    client,
     'artworks_interview',
     'artworks',
     `"question" varchar,
@@ -388,11 +389,11 @@ async function main() {
       "date" timestamp(3) with time zone`,
   )
 
-  await ensureColumn(pool, 'neighbourhoods', 'time_zone', `"time_zone" varchar`)
-  await ensureColumn(pool, 'neighbourhoods', 'video_poster_id', `"video_poster_id" integer`)
-  await ensureColumn(pool, 'neighbourhoods', 'video_captions_id', `"video_captions_id" integer`)
+  await ensureColumn(client, 'neighbourhoods', 'time_zone', `"time_zone" varchar`)
+  await ensureColumn(client, 'neighbourhoods', 'video_poster_id', `"video_poster_id" integer`)
+  await ensureColumn(client, 'neighbourhoods', 'video_captions_id', `"video_captions_id" integer`)
   await addFkIfMissing(
-    pool,
+    client,
     'neighbourhoods',
     'video_poster_id',
     'media',
@@ -400,23 +401,23 @@ async function main() {
     'SET NULL',
   )
   await addFkIfMissing(
-    pool,
+    client,
     'neighbourhoods',
     'video_captions_id',
     'media',
     'neighbourhoods_video_captions_id_media_id_fk',
     'SET NULL',
   )
-  await createIndexIfMissing(pool, 'neighbourhoods_video_poster_idx', 'neighbourhoods', 'video_poster_id')
+  await createIndexIfMissing(client, 'neighbourhoods_video_poster_idx', 'neighbourhoods', 'video_poster_id')
   await createIndexIfMissing(
-    pool,
+    client,
     'neighbourhoods_video_captions_idx',
     'neighbourhoods',
     'video_captions_id',
   )
 
-  if (!(await tableExists(pool, 'now_lines'))) {
-    await pool.query(`
+  if (!(await tableExists(client, 'now_lines'))) {
+    await client.query(`
       CREATE TABLE "public"."now_lines" (
         "id" serial PRIMARY KEY NOT NULL,
         "active" boolean DEFAULT true,
@@ -428,24 +429,24 @@ async function main() {
   } else {
     console.log('ok  now_lines')
   }
-  await createIndexIfMissing(pool, 'now_lines_updated_at_idx', 'now_lines', 'updated_at')
-  await createIndexIfMissing(pool, 'now_lines_created_at_idx', 'now_lines', 'created_at')
-  await createLocalesTable(pool, 'now_lines_locales', 'now_lines', `"text" varchar`)
+  await createIndexIfMissing(client, 'now_lines_updated_at_idx', 'now_lines', 'updated_at')
+  await createIndexIfMissing(client, 'now_lines_created_at_idx', 'now_lines', 'created_at')
+  await createLocalesTable(client, 'now_lines_locales', 'now_lines', `"text" varchar`)
   await createHasManySelectTable(
-    pool,
+    client,
     'now_lines_time_of_day',
     'now_lines',
     'enum_now_lines_time_of_day',
   )
-  await createHasManySelectTable(pool, 'now_lines_season', 'now_lines', 'enum_now_lines_season')
-  await ensureRelsTable(pool, 'now_lines_rels', 'now_lines', [
+  await createHasManySelectTable(client, 'now_lines_season', 'now_lines', 'enum_now_lines_season')
+  await ensureRelsTable(client, 'now_lines_rels', 'now_lines', [
     { column: 'neighbourhoods_id', refTable: 'neighbourhoods' },
     { column: 'artworks_id', refTable: 'artworks' },
   ])
-  await ensureLockedDocsRelColumn(pool, 'now_lines_id', 'now_lines')
+  await ensureLockedDocsRelColumn(client, 'now_lines_id', 'now_lines')
 
-  if (!(await tableExists(pool, 'stories'))) {
-    await pool.query(`
+  if (!(await tableExists(client, 'stories'))) {
+    await client.query(`
       CREATE TABLE "public"."stories" (
         "id" serial PRIMARY KEY NOT NULL,
         "title" varchar NOT NULL,
@@ -463,22 +464,22 @@ async function main() {
   } else {
     console.log('ok  stories')
   }
-  await createIndexIfMissing(pool, 'stories_updated_at_idx', 'stories', 'updated_at')
-  await createIndexIfMissing(pool, 'stories_created_at_idx', 'stories', 'created_at')
-  await addFkIfMissing(pool, 'stories', 'artwork_id', 'artworks', 'stories_artwork_id_artworks_id_fk')
+  await createIndexIfMissing(client, 'stories_updated_at_idx', 'stories', 'updated_at')
+  await createIndexIfMissing(client, 'stories_created_at_idx', 'stories', 'created_at')
+  await addFkIfMissing(client, 'stories', 'artwork_id', 'artworks', 'stories_artwork_id_artworks_id_fk')
   await addFkIfMissing(
-    pool,
+    client,
     'stories',
     'neighbourhood_id',
     'neighbourhoods',
     'stories_neighbourhood_id_neighbourhoods_id_fk',
   )
-  await createIndexIfMissing(pool, 'stories_artwork_idx', 'stories', 'artwork_id')
-  await createIndexIfMissing(pool, 'stories_neighbourhood_idx', 'stories', 'neighbourhood_id')
-  await createLocalesTable(pool, 'stories_locales', 'stories', `"teaser" varchar`)
-  await createArrayTable(pool, 'stories_personal_touches', 'stories', `"quote" varchar`)
+  await createIndexIfMissing(client, 'stories_artwork_idx', 'stories', 'artwork_id')
+  await createIndexIfMissing(client, 'stories_neighbourhood_idx', 'stories', 'neighbourhood_id')
+  await createLocalesTable(client, 'stories_locales', 'stories', `"teaser" varchar`)
+  await createArrayTable(client, 'stories_personal_touches', 'stories', `"quote" varchar`)
   await createArrayTable(
-    pool,
+    client,
     'stories_claims',
     'stories',
     `"claim" varchar,
@@ -488,32 +489,67 @@ async function main() {
       "status" "public"."enum_stories_claims_status" DEFAULT 'unchecked'`,
   )
   await createArrayTable(
-    pool,
+    client,
     'stories_visuals',
     'stories',
     `"photo_id" integer,
       "note" varchar`,
   )
-  if (await tableExists(pool, 'stories_visuals')) {
+  if (await tableExists(client, 'stories_visuals')) {
     await addFkIfMissing(
-      pool,
+      client,
       'stories_visuals',
       'photo_id',
       'source_photos',
       'stories_visuals_photo_id_source_photos_id_fk',
     )
-    await createIndexIfMissing(pool, 'stories_visuals_photo_idx', 'stories_visuals', 'photo_id')
+    await createIndexIfMissing(client, 'stories_visuals_photo_idx', 'stories_visuals', 'photo_id')
   }
-  await ensureLockedDocsRelColumn(pool, 'stories_id', 'stories')
+  await ensureLockedDocsRelColumn(client, 'stories_id', 'stories')
+}
 
-  const destroy = (payload.db as { destroy?: () => Promise<void> } | undefined)?.destroy
-  if (destroy) await destroy.call(payload.db)
+async function main() {
+  console.log('Adding content fields schema (SQL, non-interactive)...')
 
+  const payload = await getPayload({ config })
+  const pool = getPgPool(payload)
+  const client = await pool.connect()
+  let committed = false
+
+  try {
+    const db = await client.query(`SELECT current_database() AS name`)
+    console.log(`database ${String(db.rows[0]?.name ?? '')}`)
+
+    await client.query('BEGIN')
+    await client.query(`SET LOCAL lock_timeout = '5s'`)
+    await applySchema(client)
+    await client.query('COMMIT')
+    committed = true
+    console.log('COMMITTED')
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK')
+    } catch (rollbackError) {
+      console.error(rollbackError)
+    }
+    console.error(error)
+    console.log('ROLLED BACK')
+    process.exitCode = 1
+  } finally {
+    client.release()
+    const destroy = (payload.db as { destroy?: () => Promise<void> } | undefined)?.destroy
+    if (destroy) await destroy.call(payload.db)
+  }
+
+  if (!committed) {
+    process.exit(1)
+  }
   console.log('Content fields schema migration complete.')
   process.exit(0)
 }
 
 main().catch((error) => {
   console.error(error)
+  console.log('ROLLED BACK')
   process.exit(1)
 })
