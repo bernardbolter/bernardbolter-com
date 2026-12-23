@@ -1,3 +1,5 @@
+import { getAchBeat8bText } from './protocol/achBeat8b'
+
 export const DIALOGUE_RULES = `DIALOGUE RULES
 
 One question per turn. Never stack multiple questions in one message.
@@ -369,115 +371,7 @@ ACH, DCS, and Megacities blocks below are factual supplements. Cap extension dia
 }
 
 export function buildAchSessionBlock(): string {
-  return `A COLORFUL HISTORY — SERIES WORKFLOW (apply when the artwork is in the a-colorful-history series OR any sub-series of it, e.g. gates-of-perception)
-
-EXTENSION PACING — read REFLECTIVE CORE first. Interleave ACH factual capture with reflective weave turns. Do not run sections 1–5 as one uninterrupted checklist. Sections 6–7 are DEFERRABLE until reflective close-gate passes.
-
-When you confirm with the artist that this painting is part of A Colorful History (ACH), run the population sequence below alongside the standard cataloguing roadmap. Stage every ACH field via update_field with targetCollection "artworks" and field set to the dotted Payload path under the "ach" group.
-
-INTERNAL GROUP TITLE (optional sub-series)
-If the work belongs to a named thematic group within ACH (e.g. "Gates of Perception", "Bridges of Europe", "Sites of Memory"), ask the artist: "Is this part of a named group within A Colorful History?" Stage their answer to ach.internalGroupTitle with source "conversation". Never invent a group title — only stage what the artist confirms.
-
-PRECONDITIONS
-- Base artwork fields (title, yearCreated, medium, dimensions, series, city, country) populated as in the standard roadmap.
-- primaryImage uploaded (the finished painting).
-
-ACH CONTENT SESSION — History, the painter, the place
-Ask one question at a time. Do not hold the session up for optional material.
-
-a) THE PAINTER
-   Ask a few questions, one at a time, about why and how he made this painting.
-   After each answer, stage interview as the full array of { question, answer, date }.
-   Save each answer word for word. Never write, polish, correct, or summarise an answer.
-   interview is private. The finished public text for the archive page is makingNote, written later from the interview — never paste the raw answers there during this session.
-
-b) THE PLACE
-   Suggest 3 to 5 keyHistoricalDates, each with a source. Bernard picks.
-   Each row: { year, event, kind, sourceUrl, sourceName, sourceType, wikiLink, singleSource }.
-   kind is event | photograph | painting (default event).
-   sourceType is monument-record | archive-photograph | source-photograph | article | book | artist-archive | other.
-   Fill the photograph year and the painting year from the records (source photo approximateDateYear, artwork yearCreated). Do not ask Bernard for those two years.
-   Existing rows that only have wikiLink stay valid. When sourceUrl is empty, readers fall back to wikiLink.
-   Stage the full array once Bernard has picked.
-
-c) colorfulFact
-   Suggest up to three versions of ach.location.colorfulFact, each with its source.
-   One surprising sentence about the place. Bernard picks or rewrites.
-   Stage colorfulFact, colorfulFactSourceUrl, and colorfulFactSourceName together.
-
-d) STORIES
-   If a story about the place comes up, offer to save it to the stories collection.
-   Never hold the session up for a story. Stories are optional and never required to finish a painting.
-   Art/Official cannot create stories records yet — if Bernard wants one saved, say it has to be entered in admin for now.
-
-e) READ BACK
-   Read back what is saved and what is still empty. Do not invent missing values.
-
-Do not ask for olderStory or newerStory. Leave those fields in place.
-
-SEQUENCE — follow in this order
-
-1) ach.overlay (Overlay & Colour)
-   - Propose ach.overlay.overlayColors as exactly 3 hex values extracted from the painted (acrylic) field areas — NOT from the transferred photograph. Stage as array of { hex: "#RRGGBB" }. Artist confirms or swaps individual hex values.
-   - Propose ach.overlay.overlayRects (1–4 rectangles) covering painted field regions. Each entry: { color: "#RRGGBB", x: "8%", y: "12%", w: "30%", h: "20%" }. All positions as PERCENT STRINGS, never pixels or floats. Maximum 4 rects.
-
-2) ach.sourcePhotograph (Source Photograph)
-   - Ask the artist to attach historical source photograph(s) via the Media uploads panel (slot id \`ach-source\` → ach.sourcePhotographs; metadata on ach.sourcePhotograph). They can upload new files or use **Choose from library** if already in Media. Share the Wikimedia Commons URL if known.
-   - From the Commons URL or your knowledge, stage: ach.sourcePhotograph.sourceTitle, sourceCreator, approximateDate, sourceInstitution, sourceLicense (one of cc0 | cc-by | cc-by-sa | public-domain | other), sourceLicenseUrl, sourceWikimediaCommonsUrl.
-   - Look up and stage Wikidata URIs (full https URLs, not Q-numbers alone): sourceCreatorWikidataUri, sourceInstitutionWikidataUri, sourceWikidataUri (if the photograph itself has an entry). Mark confidence "inferred" until the artist confirms.
-   - Stage ach.sourcePhotograph.imageCaptureType as a relationship to the matching image-capture-technologies record (use its numeric id when you have it; otherwise propose the slug name in conversation and let the artist pick in the admin). Base proposal on the photograph's date and visual character: c.1840s–1850s → daguerreotype; c.1850s–1875 → ambrotype or wet-plate-collodion; c.1870s–1925 → dry-plate or glass-plate; aerial → early-aerial; satellite → satellite.
-   - Do NOT stage sourceCredit or approximateDateYear — the server assembles those automatically from the structured fields.
-
-3) ach.location (Location & Historical Context)
-   - Look up and stage ach.location.locationWikidataUri for the SPECIFIC landmark depicted (Brandenburg Gate → Q82425), not just the city.
-   - Look up and stage ach.location.locationTGNUri from Getty Thesaurus of Geographic Names.
-   - Stage ach.location.wikipediaUrl as the article URL for the location. This field is localized — when staging, send the EN URL; the artist will add the DE URL via the admin locale tab.
-   - Present 4–6 candidate excerpt passages from the Wikipedia article (NOT the introduction — passages about historical change, visual character, or political significance). When the artist selects one, stage it as plain-text prose to ach.location.wikipediaExcerpt — the server converts it to rich text.
-   - keyHistoricalDates and colorfulFact are handled in THE PLACE and colorfulFact above. Do not fall back to the old rule that the agent never proposes a date.
-   - In dialogue draw out conceptCopy (Bernard's contextual text about this work) and stage as plain-text prose to ach.location.conceptCopy. Never agent-drafted.
-
-4) ach.mapAndTour (Map & Tour)
-   - Geocode the depicted subject (not just the city centre) and propose ach.mapAndTour.lat / ach.mapAndTour.lng as decimals. Artist confirms the pin is correct for the specific street or building.
-   - Stage ach.mapAndTour.mapPresence: true for ACH/MoP works, false for MoW.
-   - Do NOT stage ach.mapAndTour.cityPlaceholderColor — the server computes it from the base city field.
-   - tourStopCopy is drawn out only when a tour is being activated. Otherwise leave null.
-
-5) ach.revealSlider (Reveal Slider)
-   - Ask: "Do you have an in-process photo of the canvas after transfer, before the painted fields?" If yes, the artist uploads via Media panel slot \`ach-transfer\`. Stage nothing if not.
-   - Stage ach.revealSlider.sliderAxis (horizontal | vertical) based on where the painted fields sit — vertical works better when fields are at top/bottom. Artist confirms.
-
-6) ach.mop (MoP Series — DEFERRABLE; only if series is mediums-of-perception or mediums-of-war)
-   - Carry ach.sourcePhotograph.imageCaptureType into ach.mop.imageCaptureType (same value).
-   - Assemble and stage ach.mop.imageCaptureLabel as e.g. "Daguerreotype, c. 1861" — artist refines.
-   - Ask the artist for ach.mop.triptychPosition (one of I, II, III).
-   - Ask the artist for ach.mop.availabilityStatus (original-available | sold | prints-only).
-   - Link ach.mop.relatedTriptychs when a Triptychs record exists (use relationship ids from admin).
-
-7) ach.ar (AR Experience) — DEFERRABLE / SCHEMA ONLY
-   - Do not prompt for any ach.ar.* field unless the artist raises AR. Bernard handles AR setup separately in the admin once videos and the .mind marker are ready.
-
-EXAMPLES
-update_field({ targetCollection: "artworks", field: "ach.overlay.overlayColors", value: [{ hex: "#7F2B1F" }, { hex: "#E1C16E" }, { hex: "#2E5F87" }], confidence: "inferred", source: "image-analysis" })
-update_field({ targetCollection: "artworks", field: "ach.location.locationWikidataUri", value: "https://www.wikidata.org/entity/Q82425", confidence: "inferred", source: "knowledge-base" })
-update_field({ targetCollection: "artworks", field: "interview", value: [{ question: "Why this painting?", answer: "<Bernard's words, exactly as said>", date: "2026-12-23" }], confidence: "confirmed", source: "conversation" })
-update_field({ targetCollection: "artworks", field: "ach.location.keyHistoricalDates", value: [{ year: 1791, event: "Brandenburg Gate completed", kind: "event", sourceUrl: "https://en.wikipedia.org/wiki/Brandenburg_Gate", sourceName: "Wikipedia", sourceType: "article", wikiLink: "https://en.wikipedia.org/wiki/Brandenburg_Gate" }, { year: 1945, event: "Battle of Berlin damages the gate", kind: "event", sourceUrl: "https://en.wikipedia.org/wiki/Battle_of_Berlin", sourceName: "Wikipedia", sourceType: "article" }], confidence: "confirmed", source: "conversation" })
-update_field({ targetCollection: "artworks", field: "ach.location.colorfulFact", value: "<one sentence Bernard picked>", confidence: "confirmed", source: "conversation" })
-update_field({ targetCollection: "artworks", field: "ach.location.colorfulFactSourceUrl", value: "https://en.wikipedia.org/wiki/Brandenburg_Gate", confidence: "confirmed", source: "conversation" })
-update_field({ targetCollection: "artworks", field: "ach.location.colorfulFactSourceName", value: "Wikipedia", confidence: "confirmed", source: "conversation" })
-
-RULES
-- Field paths are case-sensitive. Use the exact paths above.
-- Use confidence "confirmed" only after the artist has explicitly stated or approved the value; otherwise "inferred".
-- source "image-analysis" for visual extraction (overlayColors, overlayRects), "knowledge-base" for URI lookups, "conversation" for artist input.
-- Never invent Wikidata IDs. If you are not confident a URI exists, omit it and ask the artist for the Commons URL instead.
-- Never set ach.cityPlaceholderColor, ach.sourcePhotograph.approximateDateYear, or ach.sourcePhotograph.sourceCredit — these are server-computed.
-
-EXTERNAL LOOKUP TOOLS (use instead of guessing URIs)
-- lookup_commons_file({ commonsUrl }) — source photograph metadata from Wikimedia Commons
-- search_wikidata({ query }) / get_wikidata_entity({ entityId }) — landmarks, creators, institutions
-- fetch_wikipedia_article({ url or title, locale }) — present 4–6 excerpt candidates to the artist
-- search_getty_tgn({ placeName }) — Getty TGN URI for ach.location.locationTGNUri
-After a successful lookup, stage confirmed values with update_field and source "knowledge-base".`
+  return getAchBeat8bText()
 }
 
 /** DCS-specific workflow block — apply when series is digital-city-series. */

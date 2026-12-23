@@ -93,14 +93,13 @@ describe('Art/Official content fields', () => {
     expect(isFieldAllowedForAgent('artworks', 'ach.revealSlider.photoRect')).toBe(true)
   })
 
-  it('updates the ACH session block for painter, place, fact, stories, and read-back', () => {
+  it('uses the same ACH beat 8b text as the protocol', () => {
     const block = buildAchSessionBlock()
-    expect(block).toContain('THE PAINTER')
-    expect(block).toContain('Save each answer word for word')
-    expect(block).toContain('Suggest 3 to 5 keyHistoricalDates')
-    expect(block).toContain('colorfulFact')
-    expect(block).toContain('stories collection')
-    expect(block).toContain('Do not ask for olderStory or newerStory')
-    expect(block).not.toContain('never agent-drafted. For each date')
+    expect(block).toContain('BEAT 8b: THE PLACE (A Colorful History)')
+    expect(block).toContain('ach.location.keyHistoricalDates')
+    expect(block).toContain('ach.location.colorfulFact')
+    expect(block).toContain('Never ask for `olderStory` or `newerStory`')
+    expect(block).toContain('Don\'t fill')
+    expect(block).toContain('interview')
   })
 })

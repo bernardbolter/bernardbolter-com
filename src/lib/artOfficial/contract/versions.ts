@@ -1,5 +1,5 @@
 /** Protocol version recorded on session exports and the protocol page. */
-export const ART_OFFICIAL_PROTOCOL_VERSION = '1.0.1'
+export const ART_OFFICIAL_PROTOCOL_VERSION = '1.1.0'
 
 /** Contract schema version — bumps when the generated contract shape changes. */
 export const ART_OFFICIAL_CONTRACT_VERSION = '1.1.0'

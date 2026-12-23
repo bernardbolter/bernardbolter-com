@@ -4,8 +4,10 @@ import {
   buildArtworkPatchFromTimeline,
   sanitizeArtworkCommitPatch,
 } from '@/lib/artOfficial/buildArtworkPatch'
+import { missingArtworkImportFields } from '@/lib/artOfficial/compareArtworkImportSaved'
 import { isFieldAllowedForAgent, validateArtHistoricalReferencesValue } from '@/lib/artOfficial/fieldAllowlist'
 import { resolveArtworkCommitReferences } from '@/lib/artOfficial/resolveArtworkCommitReferences'
+import { artworkImportFieldsError } from '@/lib/artOfficial/validateArtworkImportFields'
 import type { Session, User } from '@/payload-types'
 
 import {
@@ -23,6 +25,11 @@ export type ArtworkFieldsImportResult = {
 }
 
 function assertAllowedFields(fields: Record<string, unknown>): string[] {
+  const schemaError = artworkImportFieldsError(fields)
+  if (schemaError) {
+    throw new Error(schemaError)
+  }
+
   const disallowed: string[] = []
   for (const [field, value] of Object.entries(fields)) {
     if (!isFieldAllowedForAgent('artworks', field)) {
@@ -121,6 +128,23 @@ export async function applyArtworkFieldsImport(
       })
     } catch (err) {
       throw new Error(formatDbError(err))
+    }
+
+    const saved = await payload.findByID({
+      collection: 'artworks',
+      id: artwork.id,
+      depth: 0,
+      overrideAccess: false,
+      user,
+    })
+    const missing = missingArtworkImportFields(
+      item.fields,
+      saved as unknown as Record<string, unknown>,
+    )
+    if (missing.length > 0) {
+      throw new Error(
+        `FAILED — artwork field(s) did not arrive: ${missing.join(', ')}`,
+      )
     }
 
     revalidateArtworkPaths(slug)

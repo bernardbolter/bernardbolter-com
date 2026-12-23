@@ -54,10 +54,10 @@ describe('reflective weave prompt blocks', () => {
     expect(block).toContain('reflective close-gate')
   })
 
-  it('marks ACH mop and ar as deferrable', () => {
+  it('uses protocol beat 8b as the ACH session block', () => {
     const block = buildAchSessionBlock()
-    expect(block).toContain('DEFERRABLE')
-    expect(block).toContain('ach.mop')
-    expect(block).toContain('ach.ar')
+    expect(block).toContain('BEAT 8b: THE PLACE (A Colorful History)')
+    expect(block).toContain('a-colorful-history')
+    expect(block).toContain('gates-of-perception')
   })
 })

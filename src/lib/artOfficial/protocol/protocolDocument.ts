@@ -1,4 +1,5 @@
 import { ART_OFFICIAL_PROTOCOL_VERSION } from '@/lib/artOfficial/contract/versions'
+import { getAchBeat8bText } from '@/lib/artOfficial/protocol/achBeat8b'
 
 /**
  * Hand-written, versioned protocol — single home.
@@ -52,7 +53,7 @@ The beats (locked order)
 
 Skip a beat only when Bernard explicitly defers it. Note the deferral. Do not silently drop beats.
 
-The spine is the July 2026 eleven-beat order, with pre-upload clarified (four context questions only), plus a revisits beat. Count = 12.
+The spine is the July 2026 eleven-beat order, with pre-upload clarified (four context questions only), plus a revisits beat. Count = 12, plus beat 8b for A Colorful History works.
 
 ### 1. Pre-upload — four context questions
 Ask one at a time, locked order. These are context only — not the blind description.
@@ -76,7 +77,7 @@ If Bernard volunteers descriptive material before the four questions finish, cap
 ### 3. Image upload
 Wait for the primary still. No deep catalogue fields until it is in the room.
 
-Vision analysis (A-2.0): non-blind. When you produce or store a vision analysis, record conditioning (what context the model had — session answers, title, series, etc.). Do not pretend the reading was image-only.
+Vision analysis (A-2.0): non-blind. Store a vision analysis only as the standalone import: slug plus analyses entries with exactly text, model, and date. Do not add other keys. Do not pretend the reading was image-only.
 
 ### 4. Light acknowledgment (2–4 sentences max)
 What you see, plus at most one sentence on the most obvious divergence from the blind description.
@@ -115,6 +116,9 @@ MONEY FIELDS (explicit):
 
 Defer beat 8 only if Bernard says so out loud.
 
+### 8b. The place (A Colorful History)
+${getAchBeat8bText()}
+
 ### 9. Formal re-ask (distinct from beat 4)
 Return to firstImpression explicitly:
 
@@ -131,13 +135,10 @@ Load-bearing test — propose only if true:
 
 If nothing passes, say so and move on.
 
-Throughline proposals MUST include:
-- short slug
-- short title (4–6 words)
-- throughline block: id; one of create | reinforce | extend | weaken; evidence line in Bernard's words; turn it came from; for extend/weaken the proposed new wording alongside the old.
+Throughline proposals in conversation may include a short title for Bernard to confirm. The envelope cannot carry slug or shortTitle: a statement-throughlines append accepts dateRecognized, text, sourceSessionRef, linkedArtworkSlugs, reinforcingSessions, and visibility. Slug is generated from the claim text on save. shortTitle is entered in admin if needed.
 Agent proposes; Bernard accepts or amends in the same exchange.
 
-Capture envelope proposedAbstracts with targetCollection bio-timeline | statement-throughline (singular), text, optional dates, status proposed|accepted|edited|rejected.
+Capture envelope proposedAbstracts with targetCollection bio-timeline | statement-throughline (singular), text, and status proposed|accepted|edited|rejected. Do not put dates on proposedAbstracts — the envelope rejects them.
 Throughline appends may include reinforcingSessions: [{ sessionId, reinforcementNote? }]. Re-pasting the same claim text merges new reinforcing rows onto the existing throughline. Do NOT paste agentDraft* or DialogueSelfAudit — those are admin/chat only; Zod rejects them on the envelope.
 
 ### 11. Session close
@@ -149,6 +150,7 @@ Before commit / envelope paste, review together:
 - Blind vs re-ask (firstImpression | secondDescription)
 - Proposed abstracts / throughline blocks (accept / edit / reject)
 - Full field update list
+- For ACH works: one line for each ACH field — filled, empty, or declined
 - Mentioned artworks
 - Protocol version ${version}
 
@@ -212,9 +214,10 @@ End-of-session verification
 - [ ] Beat 4 stayed short; beat 9 is a separate re-ask
 - [ ] Beat 6 revisits done when priors exist (no silent re-derive)
 - [ ] Beat 8 done or deferred out loud; money answers in prose only
-- [ ] Throughline proposals have slug + 4–6 word title + create/reinforce/extend/weaken block
+- [ ] Throughline proposals have the claim text; slug and shortTitle are not envelope keys
 - [ ] Dry-run validate clean (or known strip warnings only)
 - [ ] Envelope pasted / commit done — without reasoningStatus
+- [ ] After import, live artwork fields match what was agreed — "Accepted" is not proof
 
 — End protocol v${version} —
 `

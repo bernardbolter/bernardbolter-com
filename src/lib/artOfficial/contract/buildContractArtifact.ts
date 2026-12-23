@@ -248,9 +248,9 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
             field('fields', 'Record<string, unknown>', { required: true }),
           ],
           fields: [
-            field('(any artwork path not in forbidden)', 'varies', {
+            field('(any artwork path that exists on the Artworks schema and is not forbidden)', 'varies', {
               notes:
-                'Artworks use a denylist: anything not forbidden is agent/envelope-writable, then enum/shape/sanitize layers apply.',
+                'Artwork keys are checked against the live Artworks collection config, including dotted paths, nested groups, and array-row keys. Unknown names reject the whole paste. Forbidden paths stay on the denylist.',
             }),
           ],
         },
@@ -314,7 +314,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
       'Financial/commerce fields are admin-only by deliberate policy.',
       'loanHistory and exhibitionHistory are forbidden as free-text — use Events tools.',
       'reasoningStatus is derived from session messages + why-fields — never paste it.',
-      'Artworks are denylist-gated: paths not listed here are writable unless enum/shape checks fail.',
+      'Unknown artwork names reject the whole paste. Paths listed here stay forbidden even when they exist on the schema.',
     ],
     artworkAllowedProvenance: [
       'ownershipHistory',
@@ -388,8 +388,14 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
       {
         keyOrField: 'bad relationship shapes / unknown tags',
         where: 'buildArtworkPatch sanitize / resolveArtworkCommitReferences',
-        why: 'Invalid relationship values removed from patch',
+        why: 'Invalid relationship values removed from patch; post-import compare then reports FAILED if the sent field did not arrive',
         behaviour: 'silent-drop',
+      },
+      {
+        keyOrField: 'unknown artwork field name',
+        where: 'validateArtworkImportFields (validate + import)',
+        why: 'Key is not on the live Artworks collection config',
+        behaviour: 'hard-reject',
       },
       {
         keyOrField: 'status: abandoned (envelope)',

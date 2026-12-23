@@ -9,6 +9,8 @@ import {
   mapEnvelopeSessionType,
   orderEnvelopeWrites,
 } from './archiveImportSchemas'
+import { artworkImportFieldsError } from '@/lib/artOfficial/validateArtworkImportFields'
+
 import { applyArtworkFieldsImport } from './applyArtworkFieldsImport'
 import { formatDbError } from './formatDbError'
 import { revalidateArtworkPaths } from './revalidateArtworkPaths'
@@ -462,6 +464,22 @@ export async function applyEnvelopeImport(
   const results: EnvelopeWriteResult[] = []
   const sourceDefault = input.sourceSessionRef
   const orderedWrites = orderEnvelopeWrites(input.writes)
+
+  for (const write of orderedWrites) {
+    if (write.collection !== 'artworks') continue
+    const fields = { ...write.fields }
+    delete fields.reasoningStatus
+    const schemaError = artworkImportFieldsError(fields)
+    if (schemaError) {
+      return orderedWrites.map((row) => ({
+        collection: row.collection,
+        slug: row.collection === 'artworks' ? row.slug : undefined,
+        sessionId: row.collection === 'sessions' ? row.sessionId : undefined,
+        status: 'failed' as const,
+        reason: schemaError,
+      }))
+    }
+  }
 
   for (const write of orderedWrites) {
     try {

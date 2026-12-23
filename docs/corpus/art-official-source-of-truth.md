@@ -977,6 +977,22 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Neighbourhood path.** `GET /api/artworks?where[slug][equals]=hallesches-tor-1894&depth=1&limit=1` returns main photo 4 with `neighbourhood` 23. The neighbourhood document is unpublished, so anonymous reads do not populate it.
 
+## Part 56 — ACH protocol and import check (2026-12-23)
+
+**Branch only.** `ach-protocol-and-import-check`. Production was read, not written. Full report: `docs/addendum-ach-protocol-and-import-check-dec2026.md`.
+
+**Import.** Artwork keys are checked against the live Artworks collection config. Unknown names reject the whole paste. `/api/art-official/validate` and the real import use the same check. The forbidden list is unchanged. After a write, a sent field that did not arrive is FAILED.
+
+**August records.** `baker-beach-1935`, `cliff-house-1902`, and `oranienburger-tor-1867` have completed sessions and empty `ach.location` date and fact fields. Those sessions have no `fieldUpdateTimeline`.
+
+**Protocol.** Version 1.1.0. Beat 8b is the ACH place step. `promptBlocks.ts` uses the same text.
+
+**Mismatches.** Protocol now matches the envelope: no dates on `proposedAbstracts`, no slug/title on throughline appends, vision analyses are `text` / `model` / `date` only. `shortTitle`, proposed-abstract dates, and vision conditioning are not importable.
+
+**Locale.** Import writes the default locale `en`. German is not sent.
+
+**Briefing.** Estimated size with protocol 1.1.0 is 97,763 characters: under 100k, over the 95k soft budget.
+
 ---
 
 ## Standing process

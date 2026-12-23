@@ -2,6 +2,7 @@ import { ZodError } from 'zod'
 
 import { isFieldAllowedForAgent } from '@/lib/artOfficial/fieldAllowlist'
 import { validateArtHistoricalReferencesValue } from '@/lib/artOfficial/artHistoricalReferences'
+import { validateArtworkImportFields } from '@/lib/artOfficial/validateArtworkImportFields'
 import {
   ART_OFFICIAL_CONTRACT_VERSION,
   ART_OFFICIAL_PROTOCOL_VERSION,
@@ -261,6 +262,23 @@ export function validateEnvelopeDryRun(body: unknown): EnvelopeDryRunResult {
             'Derived field — applyEnvelopeImport strips with warning; never written',
         })
         delete fields.reasoningStatus
+      }
+
+      const schemaCheck = validateArtworkImportFields(fields)
+      if (!schemaCheck.ok) {
+        for (const issue of schemaCheck.issues) {
+          rejected.push({
+            path: `${base}.fields.${issue.path}`,
+            reason: issue.reason,
+          })
+        }
+        return emptyResult({
+          ok: false,
+          wholePasteRejected: true,
+          accepted,
+          rejected,
+          silentlyDropped,
+        })
       }
 
       for (const [key, value] of Object.entries(fields)) {
