@@ -38,7 +38,7 @@ export async function getPublishedArtworkBySlug(slug: string): Promise<Artwork |
         and: [{ slug: { equals: slug } }, { status: { equals: 'published' } }],
       },
       limit: 1,
-      depth: 2,
+      depth: 1,
       overrideAccess: false,
     })
     return result.docs[0] ?? null
@@ -98,9 +98,17 @@ export async function getRandomPublishedArtwork(): Promise<Artwork | null> {
       where: { status: { equals: 'published' } },
       limit: 1,
       page,
-      depth: 2,
+      depth: 1,
       overrideAccess: false,
+      select: {
+        slug: true,
+        title: true,
+        primaryImage: true,
+        posterImage: true,
+        series: true,
+        seriesSlug: true,
+      },
     })
-    return result.docs[0] ?? null
+    return (result.docs[0] as Artwork | undefined) ?? null
   })
 }

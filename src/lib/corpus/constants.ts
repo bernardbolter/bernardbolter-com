@@ -7,6 +7,9 @@ export const CORPUS_VERSION = '1.0'
  */
 export const BRIEFING_FETCH_CHAR_BUDGET = 95_000
 
+/** Hard ceiling. A new briefing over this size is refused; the previous file stays. */
+export const BRIEFING_HARD_CHAR_LIMIT = 100_000
+
 export const CORPUS_ARTWORK_DEPTH = 3
 
 /** Max chars for Tier-1 index `gist` (boundary-aware truncate). */

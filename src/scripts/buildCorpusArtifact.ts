@@ -29,7 +29,15 @@ async function main() {
   const payload = await getPayload({ config })
   const { report, paths } = await assembleCorpusArtifact(payload)
 
-  if (!skipR2) {
+  const briefingRefused = report.warnings.some((warning) =>
+    warning.startsWith('BRIEFING OVER HARD LIMIT:'),
+  )
+
+  if (briefingRefused) {
+    report.r2Upload = { ok: false, error: 'skipped (briefing over hard limit)' }
+    await writeFile(corpusBuildReportPath(), `${JSON.stringify(report, null, 2)}\n`, 'utf8')
+    console.error('[corpus:build] briefing over 100,000 characters; previous briefing kept; R2 not updated')
+  } else if (!skipR2) {
     const upload = await uploadCorpusArtifactToR2()
     report.r2Upload = upload
     if (!upload.ok) {
@@ -82,6 +90,9 @@ async function main() {
 
   if (!report.privacyScan.briefingClean) {
     process.exit(2)
+  }
+  if (briefingRefused) {
+    process.exit(1)
   }
   // Payload/getPayload leaves open handles — exit explicitly so systemd oneshot
   // does not sit until TimeoutStartSec and report "failed (Result: timeout)".

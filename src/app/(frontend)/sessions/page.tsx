@@ -19,6 +19,7 @@ import {
 } from '@/lib/corpus/sessionIndexFilters'
 import { fetchCorpusSeries } from '@/lib/corpus/fetchCorpusData'
 import { projectPublicSessionGloss } from '@/lib/corpus/projectPublicSessionGloss'
+import { attachSlimSessionArtworks } from '@/lib/payload/slimSessionArtworks'
 import type { Artwork, Series, Session } from '@/payload-types'
 
 export const revalidate = 3600
@@ -123,8 +124,7 @@ const loadSessionsIndex = cache(async (raw: Record<string, string | string[] | u
       collection: 'sessions',
       where: { status: { equals: 'completed' } },
       limit: 200,
-      // depth 1: avoid artwork.creator → nested session docs in the index payload.
-      depth: 1,
+      depth: 0,
       sort: '-completedAt',
       overrideAccess: true,
       select: {
@@ -145,10 +145,11 @@ const loadSessionsIndex = cache(async (raw: Record<string, string | string[] | u
     }),
     fetchCorpusSeries(payload),
   ])
+  const sessions = await attachSlimSessionArtworks(payload, result.docs as Session[])
 
   const chronologicalPass = new Map<number, number>()
   const seenPerArtwork = new Map<number, number>()
-  for (const session of [...result.docs].reverse()) {
+  for (const session of [...sessions].reverse()) {
     const primary = resolveSessionPrimaryArtwork(
       readArtwork(session.primaryArtwork),
       readArtwork(session.artworkRecord),
@@ -159,7 +160,7 @@ const loadSessionsIndex = cache(async (raw: Record<string, string | string[] | u
     chronologicalPass.set(session.id, next)
   }
 
-  const allRows: SessionRow[] = result.docs
+  const allRows: SessionRow[] = sessions
     .filter((session) => Boolean(session.sessionId))
     .map((session) => {
       const primary = resolveSessionPrimaryArtwork(

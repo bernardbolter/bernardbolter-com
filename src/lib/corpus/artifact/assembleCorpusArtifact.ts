@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { access, mkdir, writeFile } from 'node:fs/promises'
 
 import { fieldsCoveredFromTimeline } from '@/lib/artOfficial/automaticFieldConflicts'
 import { buildArtOfficialContract } from '@/lib/artOfficial/contract/buildContractArtifact'
@@ -44,6 +44,7 @@ import type {
 import { buildCorpusRecord } from '@/lib/corpus/buildCorpusRecord'
 import {
   BRIEFING_FETCH_CHAR_BUDGET,
+  BRIEFING_HARD_CHAR_LIMIT,
   CORPUS_ARTWORK_DEPTH,
   CORPUS_BASE,
   CORPUS_CONTEXT,
@@ -513,6 +514,13 @@ export async function assembleCorpusArtifact(
         ` — common tools truncate at 100k; identity header may survive but works tail will not`,
     )
   }
+  const briefingOverHardLimit = briefingChars > BRIEFING_HARD_CHAR_LIMIT
+  if (briefingOverHardLimit) {
+    reportBase.warnings.push(
+      `BRIEFING OVER HARD LIMIT: ${briefingChars} chars > ${BRIEFING_HARD_CHAR_LIMIT}` +
+        ` — kept previous briefing; new briefing was not written`,
+    )
+  }
   reportBase.warnings.push(
     `derived coverage: ${reasoningEvidence.derivedDistribution.complete} complete` +
       ` (${reasoningEvidence.completeEvidence.liveTimeline.length} live-timeline,` +
@@ -559,7 +567,20 @@ export async function assembleCorpusArtifact(
     protocol: artOfficialProtocolPath(cwd),
   }
   await writeFile(paths.corpus, corpusJson, 'utf8')
-  await writeFile(paths.briefing, briefingJson, 'utf8')
+  if (briefingOverHardLimit) {
+    try {
+      await access(paths.briefing)
+      console.error(
+        `[corpus:build] BRIEFING OVER HARD LIMIT: ${briefingChars} chars > ${BRIEFING_HARD_CHAR_LIMIT}. Kept previous briefing.`,
+      )
+    } catch {
+      console.error(
+        `[corpus:build] BRIEFING OVER HARD LIMIT: ${briefingChars} chars > ${BRIEFING_HARD_CHAR_LIMIT}. No previous briefing to keep; none written.`,
+      )
+    }
+  } else {
+    await writeFile(paths.briefing, briefingJson, 'utf8')
+  }
   await writeFile(paths.contract, contractJson, 'utf8')
   await writeFile(paths.protocol, protocolText, 'utf8')
   reportJson = `${JSON.stringify(report, null, 2)}\n`

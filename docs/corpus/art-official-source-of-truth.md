@@ -993,7 +993,25 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Briefing.** Estimated size with protocol 1.1.0 is 97,763 characters: under 100k, over the 95k soft budget.
 
-## Part 57 — Studio tab Is (2026-12-23)
+## Part 57 — Public page payloads (2026-12-23)
+
+**Cause.** `/statement` fetched the artist at depth 3. Throughline `linkedArtworkSlugs` populated as full artwork documents (1,547 nested artworks). The loader was 376 MB / 407 MB cached-item warning. Next refused to cache items over 2 MB, so each throughline render rebuilt that payload, filled the pool of 10, and delayed artwork pages. `/bio`, `/cv`, and `/contact` fetched the same artist at depth 2 (~11–12.5 MB) for the same nested-artwork reason. Artwork pages at depth 2 populated `creator` with that throughlines graph (~5.6 MB of a ~5.7 MB document). `/sessions` at depth 1 populated full artworks (6.06 MB). Artwork-page sessions for `the-thinker` were 2.01 MB.
+
+**Fix.** Public artist pages select only shown fields at depth 0, then hydrate media, slim artwork cards, bio-photo events, and public session glosses. Payload `select: true` on `statementThroughlines` / `bioTimelineEntries` drops nested `linkedArtworkSlugs`; those arrays need nested select. Artwork pages use `ARTWORK_PAGE_DEPTH = 1` and hydrate `series.parentSeries` separately. No denylist select. Pool size stays 10. `/api/corpus/*` unchanged.
+
+**After sizes.** Statement 153 KB, bio 152 KB, CV artist 1.8 KB, contact 5.1 KB, artwork page cache ~13–38 KB, sessions index 314 KB, `the-thinker` sessions 179 KB. Event `megacities-2020` remains 988 KB (under 2 MB). Sitemap 156 KB.
+
+**Payload quirk.** `select: { arrayField: true }` is not equivalent to selecting the array’s nested relationship fields.
+
+## Part 58 — Briefing size (2026-12-23)
+
+**Briefing.** `seriesContext` is omitted from briefing works. It stays on `/api/corpus/{slug}`. The deeper-fields note says so and tells the session to open that page for the painting it is working on.
+
+**Hard limit.** A new briefing over 100,000 characters is not written. The previous `briefing.json` stays. The build reports an error and skips the R2 upload.
+
+**Deploy.** After the health check, `deploy-netcup.sh` runs `corpus:build` when the live protocol version differs from the artifact. A failed corpus build is reported and does not roll back the deploy.
+
+## Part 59 — Studio tab Is (2026-12-23)
 
 **Branch only.** `studio-is-tab`. Production was read, not written. Schema script `src/scripts/add-studio-is-schema.ts` was rehearsed on local `studio_is_test` and not run on production. Full report: `docs/addendum-studio-is-tab-dec2026.md`.
 

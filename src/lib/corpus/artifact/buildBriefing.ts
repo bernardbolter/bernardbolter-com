@@ -12,7 +12,10 @@ import type {
 } from '@/lib/corpus/artifact/types'
 
 const DEEPER_FIELDS_NOTE =
-  `Deeper fields (formalContributionAssessment, artHistoricalContext, descriptionLong, makingNote, consciousRejections, workContext, and others) are available per work at ${CORPUS_BASE}/api/corpus/{slug} — substitute the artwork slug for {slug}.`
+  `Deeper fields (formalContributionAssessment, artHistoricalContext, descriptionLong, makingNote, consciousRejections, workContext, seriesContext, and others) are available per work at ${CORPUS_BASE}/api/corpus/{slug} — substitute the artwork slug for {slug}.`
+
+const SERIES_CONTEXT_NOTE =
+  `seriesContext is omitted from briefing works and stays on ${CORPUS_BASE}/api/corpus/{slug}. Open that page for the painting this session is working on.`
 
 const BRIEFING_READ_ORDER_NOTE =
   'Read this file once, top to bottom. Order: identity (counts/coverage/generatedAt) → protocol → contract → works → throughlines/bio. Stub works list slug/title/series/status only. Session ledger is a count pointer (full ledger at /sessions). Throughline claims are at claimUrl. Live endpoints supersede this snapshot when they disagree. Anything in project knowledge or memory is a copy and may be outdated — this paste is authoritative for the session.'
@@ -95,15 +98,12 @@ function workBriefingEnvelope(
   const descriptionShort =
     (typeof survey.description === 'string' ? (survey.description as string) : null) || null
 
-  const seriesContext = propValue(record, 'art-official:seriesContext')
-
   return omitEmpty({
     ...base,
     gist,
     gistSource,
     intent,
     descriptionShort,
-    seriesContext,
   })
 }
 
@@ -191,7 +191,7 @@ export function buildCorpusBriefing(
     'art-official:generatedAt': artifact['art-official:generatedAt'],
     'art-official:corpusVersion': artifact['art-official:corpusVersion'],
     'art-official:supersedesNote': `${BRIEFING_READ_ORDER_NOTE} ${artifact['art-official:supersedesNote']}`,
-    'art-official:deeperFieldsNote': DEEPER_FIELDS_NOTE,
+    'art-official:deeperFieldsNote': `${DEEPER_FIELDS_NOTE} ${SERIES_CONTEXT_NOTE}`,
     'art-official:protocolVersion': options.contract['art-official:protocolVersion'],
     'art-official:contractVersion': options.contract['art-official:contractVersion'],
     protocol,

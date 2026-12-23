@@ -1,21 +1,16 @@
 import { unstable_cache } from 'next/cache'
-import { getPayload } from 'payload'
-import config from '@payload-config'
 
-import { attachPublicSessionRefs } from '@/lib/artist/attachPublicSessionRefs'
 import { withDbUnavailableFallback } from '@/lib/payload/buildSafeDb'
+import { BIO_PAGE_SELECT, fetchPublicArtistPage } from '@/lib/payload/publicArtistPage'
 import type { Artist } from '@/payload-types'
 
 async function fetchBioPageArtist(): Promise<Artist | null> {
-  const payload = await getPayload({ config })
-  const result = await payload.find({
-    collection: 'artists',
-    limit: 1,
-    depth: 2,
-    overrideAccess: false,
+  return fetchPublicArtistPage({
+    select: BIO_PAGE_SELECT,
+    attachSessions: true,
+    hydrateArtworks: true,
+    hydrateBioEvents: true,
   })
-  const raw = result.docs[0] ?? null
-  return raw ? attachPublicSessionRefs(raw) : null
 }
 
 const getCachedBioPageArtist = unstable_cache(
