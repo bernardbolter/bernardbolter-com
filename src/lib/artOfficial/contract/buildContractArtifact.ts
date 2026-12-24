@@ -155,7 +155,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
       {
         method: 'GET',
         path: `${CORPUS_BASE}/api/corpus/{slug}/sessions`,
-        role: 'Tier 5 public sessions (private turns as [private]; omits sessionNotes, firstImpression, secondDescription, timeline values)',
+        role: 'Tier 5 public sessions (allowlist only; private turns as [private]; omits sessionNotes, firstImpression, secondDescription, timeline values, agentDraftDescriptionLong)',
       },
       {
         method: 'GET',

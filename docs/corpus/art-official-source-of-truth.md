@@ -743,7 +743,7 @@ Per Bernard’s 2026-10-15 brief. **Diagnose/report only — no schema or allowl
 
 - Flag already exists: `collectorVisible` on `ownershipHistory` **and** edition-copy rows. **Default `false` (opt-in)** — opposite of the brief’s opt-out default.
 - **HTML** honours `collectorVisible === true` for holder line + timeline + edition claimed rows (`artworkProvenancePublic` / `ownershipRegistryPublic`).
-- **Anonymous JSON / nightly corpus artifact** omit `ownershipHistory` entirely (`omitPrivateArtworkProvenanceFields` when `!overrideAccess`). SSR page fetch uses `overrideAccess` then projects a sanitized ownership array for HTML. **HTML vs JSON disagree** — confirmed: `/the-thinker` shows `Chris Bolter, Marin County, CA`; `/api/corpus/the-thinker` has no `ownershipHistory`.
+- **Anonymous JSON / nightly corpus artifact** omit `ownershipHistory` entirely (`omitPrivateArtworkProvenanceFields` when `!overrideAccess`). SSR page fetch uses `overrideAccess` then projects a sanitized ownership array for HTML. **HTML vs JSON disagree** — confirmed: `/the-thinker` shows `[private], Marin County, CA`; `/api/corpus/the-thinker` has no `ownershipHistory`.
 
 **Recommended anonymised form when flag is false:** `Private collection` + best available place — prefer `place.country`, else `place.city`, else omit place. Do not invent a country from thin air. Keep claim dates out of the anonymised headline unless useful for provenance without identifying the person.
 
@@ -751,7 +751,7 @@ Per Bernard’s 2026-10-15 brief. **Diagnose/report only — no schema or allowl
 
 | Surface | Slug | Public label shown |
 |---|---|---|
-| ownershipHistory | `the-thinker` | Chris Bolter · Marin County, CA |
+| ownershipHistory | `the-thinker` | [private] · Marin County, CA |
 | ownershipHistory | `__fixture-basel-dcs` | Private collection, Zurich (fixture) |
 | ownership_registry copies | `__fixture-gates-iii` | S. Hartmann; T. Lehmann; several “Private collection, {city}” rows |
 | dcs edition copies | `__fixture-basel-dcs` | K. Müller + Private collection, {city} rows |
@@ -1028,6 +1028,8 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 **Restore accepted (2026-12-24).** Bernard: the `pgboss` schema error is fine; the schema was only there early, and the row counts match. Keep the restored copy. Do not restore again. Tables, indexes, enums and foreign keys on `studio_is_test` matched production: 236 tables, 867 indexes, 185 enums, 376 foreign keys. Nothing was connected to it.
 
 **Empty fixed sentences (2026-12-24).** The schema script seeded the `is_sentences` row without locale values. Payload then returned `{}` for each template, and `/api/is` emitted empty opening, years and status strings. Defaults in `DEFAULT_IS_SENTENCES` now fill an empty template, and the schema script writes the English and German defaults when those locale rows are missing. This is the built-in wording, not a now-line.
+
+**Private owner names in public artwork fields (2026-12-24).** Backup `/home/bernard/backups/bernardbolter-20261224-1555.sql.gz`. Public artwork fields that named a private owner now say `private collection`. Prices and other wording were left as they were. Changed: `baker-beach-1935` `descriptionLong`; `the-thinker` `ownershipHistory.displayName`; `the-thinker` `provenanceConfidenceLayer` claim. Session `private` flags were left as they were. Public Tier 5 now sends only an allowlist; `agentDraftDescriptionLong` stays stored and is omitted.
 
 ---
 

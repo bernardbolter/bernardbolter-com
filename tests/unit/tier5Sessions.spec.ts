@@ -49,7 +49,6 @@ function session(overrides: Partial<Tier5SessionSource> = {}): Tier5SessionSourc
     dialogueRefinementFlag: true,
     refinementNotes: 'slow the wrap-up',
     agentDraftDescriptionShort: 'draft short',
-    agentDraftDescriptionLong: 'draft long',
     agentDraftConceptualKeywords: [{ keyword: 'pair' }, { keyword: 'hinge' }],
     agentDraftFormalContributionAssessment: 'draft formal',
     agentModel: 'claude-sonnet-4-6',
@@ -139,7 +138,6 @@ describe('projectTier5Session', () => {
       dialogueRefinementFlag: true,
       refinementNotes: 'slow the wrap-up',
       agentDraftDescriptionShort: 'draft short',
-      agentDraftDescriptionLong: 'draft long',
       agentDraftConceptualKeywords: ['pair', 'hinge'],
       agentDraftFormalContribution: 'draft formal',
     })
@@ -148,7 +146,32 @@ describe('projectTier5Session', () => {
     expect(projected!.artistRecord).not.toHaveProperty('secondDescription')
     expect(projected!.artistRecord).not.toHaveProperty('fieldUpdateTimeline')
     expect(projected!['art-official:DialogueSelfAudit']).not.toHaveProperty('sessionNotes')
+    expect(projected!['art-official:DialogueSelfAudit']).not.toHaveProperty(
+      'agentDraftDescriptionLong',
+    )
     expect(Object.keys(projected!.artistRecord)).not.toContain('agentModel')
+    expect(Object.keys(projected!)).toEqual([
+      'sessionId',
+      'sessionType',
+      'createdAt',
+      'completedAt',
+      'primaryArtwork',
+      'mentionedArtworks',
+      'eventRecord',
+      'artistRecord',
+      'art-official:DialogueSelfAudit',
+    ])
+  })
+
+  it('does not emit agentDraftDescriptionLong even when the stored session has it', () => {
+    const projected = projectTier5Session({
+      ...session(),
+      agentDraftDescriptionLong: 'draft long must stay private',
+    } as Tier5SessionSource)
+    expect(JSON.stringify(projected)).not.toContain('draft long must stay private')
+    expect(projected!['art-official:DialogueSelfAudit']).not.toHaveProperty(
+      'agentDraftDescriptionLong',
+    )
   })
 
   it('replaces private message text with [private] and never emits the stored text', () => {

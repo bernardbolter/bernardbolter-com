@@ -154,6 +154,7 @@ describe('artwork page verification checklist', () => {
             value: artist.wikidataUri,
           },
         ],
+        sameAs: [artist.ulanUri, artist.wikidataUri],
       })
     })
 
@@ -315,7 +316,7 @@ describe('artwork page verification checklist', () => {
           id: 1,
           title: 'Test',
           askingPrice: 5000,
-          ownershipHistory: [{ displayName: 'Chris Bolter', collectorVisible: true }],
+          ownershipHistory: [{ displayName: '[private]', collectorVisible: true }],
           loanHistory: [],
           provenanceConfidenceLayer: [{ claim: 'gift', confidenceLevel: 'documented-fact' }],
         },
@@ -327,7 +328,7 @@ describe('artwork page verification checklist', () => {
 
       expect(sanitized).not.toHaveProperty('askingPrice')
       expect(sanitized.ownershipHistory).toEqual([
-        { displayName: 'Chris Bolter', collectorVisible: true },
+        { displayName: '[private]', collectorVisible: true },
       ])
       expect(sanitized.provenanceConfidenceLayer).toHaveLength(1)
     })

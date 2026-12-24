@@ -43,9 +43,9 @@ Same content as the HTML, structured. Prefer HTML when fetch to \`/api/*\` fails
 
 - [Corpus index (JSON)](${base}/api/corpus/index) — paginated list (gist). Add \`?depth=survey\` for more per-entry context.
 - [Work record (JSON)](${base}/api/corpus/{slug}) — full structured record for one work.
-- [Work sessions (JSON)](${base}/api/corpus/{slug}/sessions) — public session transcripts scoped to that work. Private turns appear as \`[private]\`. Omits sessionNotes, firstImpression, secondDescription, and fieldUpdateTimeline values.
+- [Work sessions (JSON)](${base}/api/corpus/{slug}/sessions) — public session transcripts scoped to that work. Private turns appear as \`[private]\`. Sends only the Tier 5 allowlist; omits sessionNotes, firstImpression, secondDescription, fieldUpdateTimeline values, and agentDraftDescriptionLong.
 - [All sessions (JSON)](${base}/api/corpus/sessions) — corpus-wide session list.
-- [Single session (JSON)](${base}/api/corpus/sessions/{id}?tier=5) — one public session machine record. Same omissions as the work sessions export.
+- [Single session (JSON)](${base}/api/corpus/sessions/{id}?tier=5) — one public session machine record. Same allowlist as the work sessions export.
 - [Identity stub](${base}/.well-known/artist-archive.json) — Person identifiers (Wikidata; ULAN when present on the Artist record).
 
 Each corpus JSON response includes a self-description block (\`art-official:tierMap\` / \`availableTiers\`) naming which exports exist for that work. Absence of a depth on a record is a real state, not a bug.

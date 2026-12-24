@@ -24,7 +24,6 @@ export type Tier5SessionSource = Pick<
   | 'dialogueRefinementFlag'
   | 'refinementNotes'
   | 'agentDraftDescriptionShort'
-  | 'agentDraftDescriptionLong'
   | 'agentDraftConceptualKeywords'
   | 'agentDraftFormalContributionAssessment'
 > & {
@@ -106,6 +105,49 @@ function projectKeywords(
 }
 
 /**
+ * Public Tier 5 allowlist. A new session field stays private until it is added
+ * here. agentDraftDescriptionLong is stored and omitted on purpose.
+ */
+export const TIER5_PUBLIC_SESSION_FIELDS = [
+  'sessionId',
+  'sessionType',
+  'createdAt',
+  'completedAt',
+  'primaryArtwork',
+  'mentionedArtworks',
+  'eventRecord',
+  'artistRecord',
+  'art-official:DialogueSelfAudit',
+] as const
+
+export const TIER5_PUBLIC_ARTIST_RECORD_FIELDS = ['messages'] as const
+
+export const TIER5_PUBLIC_AUDIT_FIELDS = [
+  'agentModel',
+  'weakPhases',
+  'blindDescriptionUseful',
+  'formalContributionAccuracy',
+  'dialogueRefinementFlag',
+  'refinementNotes',
+  'agentDraftDescriptionShort',
+  'agentDraftConceptualKeywords',
+  'agentDraftFormalContribution',
+] as const
+
+function pickAllowed<T extends Record<string, unknown>>(
+  source: T,
+  allowed: readonly string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const key of allowed) {
+    if (Object.prototype.hasOwnProperty.call(source, key)) {
+      out[key] = source[key]
+    }
+  }
+  return out
+}
+
+/**
  * Project a completed session into the Tier 5 machine-readable shape:
  * `artistRecord` (reasoning trail) and `art-official:DialogueSelfAudit` (process integrity)
  * as clearly separated, distinctly-namespaced nodes.
@@ -125,7 +167,7 @@ export function projectTier5Session(session: Tier5SessionSource) {
     .filter((slug): slug is string => Boolean(slug))
   const event = eventSlug(session.eventRecord)
 
-  return {
+  const projected = {
     sessionId,
     sessionType: session.sessionType,
     createdAt: session.createdAt ?? null,
@@ -133,23 +175,28 @@ export function projectTier5Session(session: Tier5SessionSource) {
     primaryArtwork: primary,
     mentionedArtworks: mentioned,
     eventRecord: event,
-    artistRecord: {
-      messages: projectMessages(session.messages),
-    },
-    'art-official:DialogueSelfAudit': {
-      agentModel: session.agentModel ?? null,
-      weakPhases: session.weakPhases ?? null,
-      blindDescriptionUseful: session.blindDescriptionUseful ?? null,
-      formalContributionAccuracy: session.formalContributionAccuracy ?? null,
-      dialogueRefinementFlag: session.dialogueRefinementFlag ?? null,
-      refinementNotes: session.refinementNotes ?? null,
-      agentDraftDescriptionShort: session.agentDraftDescriptionShort ?? null,
-      agentDraftDescriptionLong: session.agentDraftDescriptionLong ?? null,
-      agentDraftConceptualKeywords: projectKeywords(session.agentDraftConceptualKeywords),
-      agentDraftFormalContribution:
-        session.agentDraftFormalContributionAssessment ?? null,
-    },
+    artistRecord: pickAllowed(
+      { messages: projectMessages(session.messages) },
+      TIER5_PUBLIC_ARTIST_RECORD_FIELDS,
+    ),
+    'art-official:DialogueSelfAudit': pickAllowed(
+      {
+        agentModel: session.agentModel ?? null,
+        weakPhases: session.weakPhases ?? null,
+        blindDescriptionUseful: session.blindDescriptionUseful ?? null,
+        formalContributionAccuracy: session.formalContributionAccuracy ?? null,
+        dialogueRefinementFlag: session.dialogueRefinementFlag ?? null,
+        refinementNotes: session.refinementNotes ?? null,
+        agentDraftDescriptionShort: session.agentDraftDescriptionShort ?? null,
+        agentDraftConceptualKeywords: projectKeywords(session.agentDraftConceptualKeywords),
+        agentDraftFormalContribution:
+          session.agentDraftFormalContributionAssessment ?? null,
+      },
+      TIER5_PUBLIC_AUDIT_FIELDS,
+    ),
   }
+
+  return pickAllowed(projected, TIER5_PUBLIC_SESSION_FIELDS) as typeof projected
 }
 
 export function buildTier5SessionsResponse(options: {
@@ -223,7 +270,6 @@ export const TIER5_SESSION_SELECT = {
   dialogueRefinementFlag: true,
   refinementNotes: true,
   agentDraftDescriptionShort: true,
-  agentDraftDescriptionLong: true,
   agentDraftConceptualKeywords: true,
   agentDraftFormalContributionAssessment: true,
   agentModel: true,
