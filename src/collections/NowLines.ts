@@ -1,21 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
-
-export const NOW_LINE_TIME_OF_DAY_OPTIONS = [
-  { label: 'Dawn', value: 'dawn' },
-  { label: 'Morning', value: 'morning' },
-  { label: 'Afternoon', value: 'afternoon' },
-  { label: 'Evening', value: 'evening' },
-  { label: 'Night', value: 'night' },
-] as const
-
-export const NOW_LINE_SEASON_OPTIONS = [
-  { label: 'Spring', value: 'spring' },
-  { label: 'Summer', value: 'summer' },
-  { label: 'Autumn', value: 'autumn' },
-  { label: 'Winter', value: 'winter' },
-] as const
+import { WEEKDAYS } from '@/lib/is/types'
 
 export const NowLines: CollectionConfig = {
   slug: 'now-lines',
@@ -23,8 +9,7 @@ export const NowLines: CollectionConfig = {
   admin: {
     useAsTitle: 'text',
     defaultColumns: ['text', 'active', 'updatedAt'],
-    description:
-      'Lines for the ACH “Is” layer. Payload stores the lines; the site picks the most specific match.',
+    description: 'Lines for the ACH “Is” layer. Matching is done when the page is viewed.',
   },
   access: {
     read: ({ req: { user } }) => {
@@ -47,31 +32,13 @@ export const NowLines: CollectionConfig = {
       },
     },
     {
-      name: 'timeOfDay',
-      type: 'select',
-      hasMany: true,
-      options: [...NOW_LINE_TIME_OF_DAY_OPTIONS],
-      admin: {
-        description: 'Empty means any time of day.',
-      },
-    },
-    {
-      name: 'season',
-      type: 'select',
-      hasMany: true,
-      options: [...NOW_LINE_SEASON_OPTIONS],
-      admin: {
-        description: 'Empty means any season.',
-      },
-    },
-    {
       name: 'places',
       type: 'relationship',
       relationTo: 'neighbourhoods',
       hasMany: true,
       admin: {
         description:
-          'City, district, or neighbourhood records. Empty means anywhere. The site prefers artwork, then neighbourhood, district, city, anywhere.',
+          'City, district, or neighbourhood records. Empty means anywhere.',
       },
     },
     {
@@ -82,6 +49,44 @@ export const NowLines: CollectionConfig = {
       admin: {
         description: 'Lines about one spot. Empty unless the line belongs to specific paintings.',
       },
+    },
+    {
+      name: 'moments',
+      type: 'relationship',
+      relationTo: 'moments',
+      hasMany: true,
+      admin: {
+        description: 'Empty means any time. Several means any of them.',
+      },
+    },
+    {
+      name: 'onlyDays',
+      type: 'select',
+      hasMany: true,
+      options: WEEKDAYS.map((day) => ({ label: day, value: day })),
+      admin: {
+        description: 'Replaces the days of the moment. Rush hour plus Saturday can use this.',
+      },
+    },
+    {
+      name: 'light',
+      type: 'select',
+      defaultValue: 'any',
+      options: [
+        { label: 'Any', value: 'any' },
+        { label: 'Light', value: 'light' },
+        { label: 'Dark', value: 'dark' },
+      ],
+    },
+    {
+      name: 'howOften',
+      type: 'select',
+      defaultValue: 'normal',
+      options: [
+        { label: 'Often', value: 'often' },
+        { label: 'Normal', value: 'normal' },
+        { label: 'Rare', value: 'rare' },
+      ],
     },
     {
       name: 'active',

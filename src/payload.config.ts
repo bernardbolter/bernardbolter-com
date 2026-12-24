@@ -47,6 +47,7 @@ import { SourcePhotoOriginals } from './collections/SourcePhotoOriginals'
 import { SourcePhotos } from './collections/SourcePhotos'
 import { Neighbourhoods } from './collections/Neighbourhoods'
 import { NowLines } from './collections/NowLines'
+import { Moments } from './collections/Moments'
 import { Stories } from './collections/Stories'
 import { Subjects } from './collections/Subjects'
 import { PhotoCollections } from './collections/PhotoCollections'
@@ -63,6 +64,7 @@ import { Takes } from './collections/Takes'
 import { ArtOfficialSettings } from './globals/ArtOfficialSettings'
 import { PrintSetConfig } from './globals/PrintSetConfig'
 import { NeighborhoodCommissions } from './globals/NeighborhoodCommissions'
+import { IsSentences } from './globals/IsSentences'
 
 import { s3Storage } from '@payloadcms/storage-s3'
 
@@ -168,12 +170,13 @@ export default buildConfig({
     SourcePhotos,
     Neighbourhoods,
     NowLines,
+    Moments,
     Stories,
     Subjects,
     PhotoCollections,
     WebhookEvents,
   ],
-  globals: [PrintSetConfig, ArtOfficialSettings, NeighborhoodCommissions],
+  globals: [PrintSetConfig, ArtOfficialSettings, NeighborhoodCommissions, IsSentences],
   // Public catalogue reads for external sites (e.g. A Colorful History).
   // Access control still limits anonymous clients to published artist-catalogued works.
   cors: corsOrigins.length > 0 ? corsOrigins : undefined,

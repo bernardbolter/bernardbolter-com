@@ -58,6 +58,7 @@ const GROUPS: NavGroup[] = [
       { href: '/studio/paintings', label: 'Paintings' },
       { href: '/studio/photos', label: 'Source photos' },
       { href: '/studio/neighbourhoods', label: 'Neighbourhoods' },
+      { href: '/studio/is', label: 'Is' },
       { href: '/studio/subjects', label: 'Subjects' },
       { href: '/studio/photo-collections', label: 'Photo collections' },
     ],
