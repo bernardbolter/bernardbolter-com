@@ -1,5 +1,4 @@
 import { getAchBeat8bText } from './protocol/achBeat8b'
-import { getArtOfficialProtocolDocument } from './protocol/protocolDocument'
 
 export const DIALOGUE_RULES = `DIALOGUE RULES
 
@@ -371,12 +370,12 @@ SERIES EXTENSIONS DO NOT CROWD OUT REFLECTION
 ACH, DCS, and Megacities blocks below are factual supplements. Cap extension dialogue at three factual questions per cluster, then weave one reflective question before continuing. Defer extension sections marked DEFERRABLE until the reflective close-gate passes (see SESSION CLOSE block).`
 }
 
-export function buildArtworkCataloguingProtocolBlock(): string {
-  return getArtOfficialProtocolDocument().text
+export function buildArtworkCataloguingProtocolBlock(protocolText: string): string {
+  return protocolText
 }
 
-export function buildAchSessionBlock(): string {
-  return getAchBeat8bText()
+export function buildAchSessionBlock(protocolText: string): string {
+  return getAchBeat8bText(protocolText)
 }
 
 /** DCS-specific workflow block — apply when series is digital-city-series. */

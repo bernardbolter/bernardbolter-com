@@ -6,7 +6,7 @@ import {
   artOfficialContractPath,
   artOfficialProtocolPath,
 } from '@/lib/artOfficial/contract/paths'
-import { getArtOfficialProtocolDocument } from '@/lib/artOfficial/protocol/protocolDocument'
+import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
 import {
   indexSessionEvidence,
   primarySessionsForArtwork,
@@ -291,9 +291,15 @@ export type AssembleCorpusArtifactResult = {
  */
 export async function assembleCorpusArtifact(
   payload: Payload,
-  options: { cwd?: string; baseUrl?: string } = {},
+  options: {
+    cwd?: string
+    baseUrl?: string
+    outputDir?: string
+    protocol?: { version: string; text: string }
+  } = {},
 ): Promise<AssembleCorpusArtifactResult> {
   const cwd = options.cwd ?? process.cwd()
+  const outputDir = options.outputDir
   const baseUrl = options.baseUrl ?? CORPUS_BASE
   const t0 = Date.now()
   const timingsMs: Record<string, number> = {}
@@ -414,8 +420,8 @@ export async function assembleCorpusArtifact(
   }
 
   t = Date.now()
-  const contract = buildArtOfficialContract(generatedAt)
-  const protocolDoc = getArtOfficialProtocolDocument()
+  const protocolDoc = options.protocol ?? (await loadLiveProtocol(payload, cwd))
+  const contract = buildArtOfficialContract(generatedAt, protocolDoc.version)
   const briefing = buildCorpusBriefing(artifact, {
     contract,
     protocolText: protocolDoc.text,
@@ -558,14 +564,23 @@ export async function assembleCorpusArtifact(
   timingsMs.report = Date.now() - t
   report.timingsMs = { ...timingsMs, total: Date.now() - t0 }
 
-  await mkdir(corpusArtifactDir(cwd), { recursive: true })
-  const paths = {
-    corpus: corpusArtifactPath(cwd),
-    briefing: corpusBriefingPath(cwd),
-    buildReport: corpusBuildReportPath(cwd),
-    contract: artOfficialContractPath(cwd),
-    protocol: artOfficialProtocolPath(cwd),
-  }
+  const writeDir = outputDir ?? corpusArtifactDir(cwd)
+  await mkdir(writeDir, { recursive: true })
+  const paths = outputDir
+    ? {
+        corpus: `${outputDir}/corpus.json`,
+        briefing: `${outputDir}/briefing.json`,
+        buildReport: `${outputDir}/build-report.json`,
+        contract: `${outputDir}/contract.json`,
+        protocol: `${outputDir}/protocol.txt`,
+      }
+    : {
+        corpus: corpusArtifactPath(cwd),
+        briefing: corpusBriefingPath(cwd),
+        buildReport: corpusBuildReportPath(cwd),
+        contract: artOfficialContractPath(cwd),
+        protocol: artOfficialProtocolPath(cwd),
+      }
   await writeFile(paths.corpus, corpusJson, 'utf8')
   if (briefingOverHardLimit) {
     try {

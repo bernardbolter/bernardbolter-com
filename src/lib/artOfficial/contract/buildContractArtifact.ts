@@ -27,7 +27,10 @@ function field(
  * Emit the import contract from live code surfaces — never hand-written field lists.
  * Call from the nightly corpus build (and emergency rebuild).
  */
-export function buildArtOfficialContract(generatedAt: string = new Date().toISOString()): ArtOfficialContract {
+export function buildArtOfficialContract(
+  generatedAt: string = new Date().toISOString(),
+  protocolVersion: string = ART_OFFICIAL_PROTOCOL_VERSION,
+): ArtOfficialContract {
   const forbidden = listForbiddenFieldPaths()
 
   const workedExampleEnvelope = {
@@ -44,7 +47,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
           mentionedArtworks: [],
           firstImpression: 'Artist blind description before upload…',
           secondDescription: 'Formal re-ask response…',
-          sessionNotes: `protocol ${ART_OFFICIAL_PROTOCOL_VERSION}; short`,
+          sessionNotes: `protocol ${protocolVersion}; short`,
           messages: [
             { role: 'user', content: '…' },
             { role: 'assistant', content: '…' },
@@ -111,7 +114,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
 
   return {
     'art-official:contractVersion': ART_OFFICIAL_CONTRACT_VERSION,
-    'art-official:protocolVersion': ART_OFFICIAL_PROTOCOL_VERSION,
+    'art-official:protocolVersion': protocolVersion,
     'art-official:generatedAt': generatedAt,
     'art-official:supersedesNote':
       'This contract is generated from the live importer and allowlist. Live endpoints and this file supersede hand-written field lists in older docs.',

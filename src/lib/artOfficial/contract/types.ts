@@ -57,4 +57,5 @@ export type EnvelopeDryRunResult = {
   /** True when Zod .strict() failed the whole paste — nothing would be applied. */
   wholePasteRejected: boolean
   zodError?: string
+  protocolVersionNote?: string
 }

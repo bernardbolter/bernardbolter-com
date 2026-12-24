@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it, vi } from 'vitest'
 
 import { missingArtworkImportFields } from '@/lib/artOfficial/compareArtworkImportSaved'
 import { validateEnvelopeDryRun } from '@/lib/artOfficial/contract/validateEnvelopeDryRun'
-import { getArtOfficialProtocolDocument } from '@/lib/artOfficial/protocol/protocolDocument'
 import { getAchBeat8bText } from '@/lib/artOfficial/protocol/achBeat8b'
 import { buildAchSessionBlock } from '@/lib/artOfficial/promptBlocks'
 import {
@@ -192,21 +194,20 @@ describe('artwork import merge, arrays, and locale', () => {
 describe('ACH protocol 1.2.0', () => {
   it('raises the protocol version and includes step 8b from the shared source', () => {
     expect(ART_OFFICIAL_PROTOCOL_VERSION).toBe('1.2.0')
-    const protocol = getArtOfficialProtocolDocument()
-    expect(protocol.version).toBe('1.2.0')
-    expect(protocol.text).toContain('## FIVE RULES, ALWAYS')
-    expect(protocol.text).toContain("unless he says they're happy to be named")
-    expect(protocol.text).toContain('### 8b. The place (A Colorful History)')
-    expect(protocol.text).toContain(getAchBeat8bText())
-    expect(protocol.text.indexOf('### 8. Where has this lived')).toBeLessThan(
-      protocol.text.indexOf('### 8b. The place'),
+    const text = readFileSync(path.join(process.cwd(), 'tests/fixtures/protocol-1.2.0-filled.txt'), 'utf8')
+    expect(text).toContain('## FIVE RULES, ALWAYS')
+    expect(text).toContain("unless he says they're happy to be named")
+    expect(text).toContain('### 8b. The place (A Colorful History)')
+    expect(text).toContain(getAchBeat8bText(text))
+    expect(text.indexOf('### 8. Where has this lived')).toBeLessThan(
+      text.indexOf('### 8b. The place'),
     )
-    expect(protocol.text.indexOf('### 8b. The place')).toBeLessThan(
-      protocol.text.indexOf('### 9. Describe it again'),
+    expect(text.indexOf('### 8b. The place')).toBeLessThan(
+      text.indexOf('### 9. Describe it again'),
     )
-    expect(protocol.text).not.toContain('DRAFT')
-    expect(protocol.text).not.toContain('Draft by Claude')
-    expect(buildAchSessionBlock()).toBe(getAchBeat8bText())
+    expect(text).not.toContain('DRAFT')
+    expect(text).not.toContain('Draft by Claude')
+    expect(buildAchSessionBlock(text)).toBe(getAchBeat8bText(text))
   })
 })
 

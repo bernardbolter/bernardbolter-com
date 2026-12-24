@@ -1,16 +1,11 @@
 import { readFile } from 'node:fs/promises'
 
 import { buildArtOfficialContract } from '@/lib/artOfficial/contract/buildContractArtifact'
-import {
-  artOfficialContractPath,
-  artOfficialProtocolPath,
-} from '@/lib/artOfficial/contract/paths'
+import { artOfficialContractPath } from '@/lib/artOfficial/contract/paths'
 import type { ArtOfficialContract } from '@/lib/artOfficial/contract/types'
-import {
-  ART_OFFICIAL_CONTRACT_VERSION,
-  ART_OFFICIAL_PROTOCOL_VERSION,
-} from '@/lib/artOfficial/contract/versions'
-import { getArtOfficialProtocolDocument } from '@/lib/artOfficial/protocol/protocolDocument'
+import { ART_OFFICIAL_CONTRACT_VERSION } from '@/lib/artOfficial/contract/versions'
+import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
+import type { Payload } from 'payload'
 
 export async function readArtOfficialContract(
   cwd?: string,
@@ -41,15 +36,10 @@ export async function loadArtOfficialContractForPage(
   return buildArtOfficialContract()
 }
 
-export async function loadArtOfficialProtocolText(cwd?: string): Promise<string> {
-  const live = getArtOfficialProtocolDocument().text
-  try {
-    const raw = await readFile(artOfficialProtocolPath(cwd), 'utf8')
-    if (raw.trim() && raw.includes(`v${ART_OFFICIAL_PROTOCOL_VERSION}`)) {
-      return raw
-    }
-  } catch {
-    // fall through
-  }
-  return live
+export async function loadArtOfficialProtocolText(
+  cwd?: string,
+  payload?: Payload | null,
+): Promise<string> {
+  const live = await loadLiveProtocol(payload, cwd)
+  return live.text
 }

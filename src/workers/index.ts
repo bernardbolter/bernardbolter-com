@@ -12,6 +12,7 @@ import { registerSuggestLinesWorker } from '@/workers/handlers/suggestLines'
 import { registerSuggestTagsWorker } from '@/workers/handlers/suggestTags'
 import { registerResizeImageWorkers } from '@/workers/handlers/resizeArtworkImage'
 import { registerTranscodeStudioVideoWorker } from '@/workers/handlers/transcodeStudioVideo'
+import { registerPublishProtocolWorker } from '@/workers/handlers/publishProtocol'
 import { startFieldNoteQueuePoller } from '@/workers/fieldNoteQueuePoller'
 
 async function main() {
@@ -25,6 +26,7 @@ async function main() {
   await registerSuggestLinesWorker(boss)
   await registerPatternReportWorker(boss)
   await registerTranscodeStudioVideoWorker(boss)
+  await registerPublishProtocolWorker(boss)
 
   startFieldNoteQueuePoller(() => getPayload({ config }))
 

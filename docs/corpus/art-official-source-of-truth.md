@@ -13,6 +13,14 @@
 
 **For Cursor:** validate against the live Payload schema and report discrepancies here. Do not silently "fix" mismatches by picking one side — flag them back for a decision.
 
+> **2026-12-24 — Protocol text moves to the database (branch `studio-protocol-tab`, not yet live).**
+> After go, the live protocol is the `protocol-versions` row with status `live`.
+> `/art-official/protocol`, corpus files, briefing, and the admin assistant read that row.
+> If the database cannot be read, they use the protocol from the last corpus build.
+> `protocolDocument.ts` no longer holds the prose. Older protocol and session-flow files
+> are listed in `docs/addendum-studio-protocol-tab-dec2026.md` and were not deleted.
+
+
 ## Purpose and governing rule
 
 This is the bridge between three things that drift independently if nobody watches them: the **spec docs** (what's written down), the **live schema/behavior** (what Payload/Cursor actually does), and the **dialogue** (what Art/Official actually asks, in which session step).

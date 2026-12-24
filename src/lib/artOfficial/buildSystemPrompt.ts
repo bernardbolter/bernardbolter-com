@@ -1,5 +1,7 @@
 import type { Payload } from 'payload'
 
+import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
+
 import type { User } from '@/payload-types'
 
 import { lexicalToPlain } from './lexicalToPlain'
@@ -140,9 +142,10 @@ export async function buildSystemPromptParts(
 
   if (sessionType === 'artwork-cataloguing' || sessionType === 'corpus-revisit') {
     const seriesRecords = await listSeriesWithParents({ payload, user })
+    const protocol = await loadLiveProtocol(payload)
     cachedPrefixParts.push(buildSeriesSlugPromptBlock(seriesRecords))
     cachedPrefixParts.push(
-      buildArtworkCataloguingProtocolBlock(),
+      buildArtworkCataloguingProtocolBlock(protocol.text),
       buildPreUploadSessionBlock(),
       buildArtworkUploadAgentBlock(),
       buildArtworkMediaAgentBlock(),
@@ -150,7 +153,7 @@ export async function buildSystemPromptParts(
       buildTagClassificationBlock(),
       buildTimeBasedWorkBlock(),
       buildReflectiveWeaveBlock(),
-      buildAchSessionBlock(),
+      buildAchSessionBlock(protocol.text),
       buildDcsSessionBlock(),
       buildMegacitiesSessionBlock(),
       buildWhereHasThisLivedBlock(),

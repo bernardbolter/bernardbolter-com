@@ -10,6 +10,8 @@ import {
   orderEnvelopeWrites,
 } from './archiveImportSchemas'
 import { artworkImportFieldsError } from '@/lib/artOfficial/validateArtworkImportFields'
+import { protocolVersionImportNote } from '@/lib/artOfficial/contract/validateEnvelopeDryRun'
+import { loadProtocolVersionCheck } from '@/lib/protocol/protocolVersionCheck'
 
 import { preservePrivateMessageFlagsOnImport } from '@/lib/corpus/sessionMessagePrivacy'
 
@@ -484,12 +486,32 @@ export async function applyEnvelopeImport(
     }
   }
 
+  const protocolCheck = await loadProtocolVersionCheck(payload)
+  const protocolNotes: string[] = []
+  for (const write of orderedWrites) {
+    if (write.collection !== 'sessions') continue
+    const checked = protocolVersionImportNote(write.fields.sessionNotes, protocolCheck)
+    if (checked.reject) {
+      return orderedWrites.map((row) => ({
+        collection: row.collection,
+        slug: row.collection === 'artworks' ? row.slug : undefined,
+        sessionId: row.collection === 'sessions' ? row.sessionId : undefined,
+        status: 'failed' as const,
+        reason: checked.reject,
+      }))
+    }
+    if (checked.note) protocolNotes.push(checked.note)
+  }
+
   for (const write of orderedWrites) {
     try {
       if (write.collection === 'artworks') {
         results.push(await applyArtworkSet(payload, user, write))
       } else if (write.collection === 'sessions') {
-        results.push(await applySessionSet(payload, user, write))
+        const saved = await applySessionSet(payload, user, write)
+        results.push(
+          protocolNotes.length > 0 ? { ...saved, warnings: protocolNotes } : saved,
+        )
       } else if (write.collection === 'bio-timeline') {
         results.push(
           await applyBioTimelineAppend(payload, user, write, sourceDefault),

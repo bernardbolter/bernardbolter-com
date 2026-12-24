@@ -1,6 +1,15 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it, vi } from 'vitest'
 
 import { buildSystemPrompt } from '@/lib/artOfficial/buildSystemPrompt'
+import { templateFromFilledProtocol } from '@/lib/artOfficial/protocol/fillProtocolVersion'
+
+const PROTOCOL_TEMPLATE = templateFromFilledProtocol(
+  readFileSync(path.join(process.cwd(), 'tests/fixtures/protocol-1.2.0-filled.txt'), 'utf8'),
+  '1.2.0',
+)
 
 describe('buildSystemPrompt', () => {
   it('assembles identity, knowledge, dialogue rules, and field roadmap', async () => {
@@ -11,7 +20,13 @@ describe('buildSystemPrompt', () => {
         website: 'https://bernardbolter.com',
         careerStage: 'studio',
       }),
-      find: vi.fn().mockResolvedValue({
+      find: vi.fn().mockImplementation(async ({ collection }: { collection: string }) => {
+        if (collection === 'protocol-versions') {
+          return {
+            docs: [{ version: '1.2.0', text: PROTOCOL_TEMPLATE, status: 'live' }],
+          }
+        }
+        return {
         docs: [
           {
             sectionLabel: 'Biography',
@@ -40,6 +55,7 @@ describe('buildSystemPrompt', () => {
             },
           },
         ],
+        }
       }),
     }
 

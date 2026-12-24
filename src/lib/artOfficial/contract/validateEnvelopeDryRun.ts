@@ -3,10 +3,8 @@ import { ZodError } from 'zod'
 import { isFieldAllowedForAgent } from '@/lib/artOfficial/fieldAllowlist'
 import { validateArtHistoricalReferencesValue } from '@/lib/artOfficial/artHistoricalReferences'
 import { validateArtworkImportFields } from '@/lib/artOfficial/validateArtworkImportFields'
-import {
-  ART_OFFICIAL_CONTRACT_VERSION,
-  ART_OFFICIAL_PROTOCOL_VERSION,
-} from '@/lib/artOfficial/contract/versions'
+import { ART_OFFICIAL_CONTRACT_VERSION } from '@/lib/artOfficial/contract/versions'
+import { extractSessionProtocolVersion } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 import type { EnvelopeDryRunResult } from '@/lib/artOfficial/contract/types'
 import {
   envelopeImportSchema,
@@ -28,7 +26,7 @@ function emptyResult(
   },
 ): EnvelopeDryRunResult {
   return {
-    protocolVersion: ART_OFFICIAL_PROTOCOL_VERSION,
+    protocolVersion: overrides.protocolVersion ?? '',
     contractVersion: ART_OFFICIAL_CONTRACT_VERSION,
     accepted: [],
     rejected: [],
@@ -178,7 +176,35 @@ function stripProcessLayerRejects(body: unknown): {
  * Commits nothing. Reports what Zod would accept, what would be stripped,
  * and what allowlist/shape checks would reject on artwork fields.
  */
-export function validateEnvelopeDryRun(body: unknown): EnvelopeDryRunResult {
+export type ProtocolVersionCheck = {
+  liveVersion: string
+  knownVersions: string[]
+}
+
+export function protocolVersionImportNote(
+  sessionNotes: unknown,
+  check: ProtocolVersionCheck | undefined,
+): { reject?: string; note?: string } {
+  if (!check) return {}
+  const recorded = extractSessionProtocolVersion(sessionNotes)
+  if (!recorded) return {}
+  if (!check.knownVersions.includes(recorded)) {
+    return {
+      reject: `protocol ${recorded} has never been live. Use a version that has been published.`,
+    }
+  }
+  if (recorded !== check.liveVersion) {
+    return {
+      note: `This export records protocol ${recorded}. The current live version is ${check.liveVersion}.`,
+    }
+  }
+  return {}
+}
+
+export function validateEnvelopeDryRun(
+  body: unknown,
+  protocolCheck?: ProtocolVersionCheck,
+): EnvelopeDryRunResult {
   if (looksLikeVisionBody(body) && !(body && typeof body === 'object' && 'writes' in (body as object))) {
     return validateVisionDryRun(body)
   }
@@ -308,14 +334,28 @@ export function validateEnvelopeDryRun(body: unknown): EnvelopeDryRunResult {
     }
   }
 
+  let protocolVersionNote: string | undefined
+  if (parsed.success) {
+    for (const write of parsed.data.writes) {
+      if (write.collection !== 'sessions') continue
+      const checked = protocolVersionImportNote(write.fields.sessionNotes, protocolCheck)
+      if (checked.reject) {
+        rejected.push({ path: 'sessions.fields.sessionNotes', reason: checked.reject })
+      } else if (checked.note) {
+        protocolVersionNote = checked.note
+      }
+    }
+  }
+
   const ok = rejected.length === 0
   return {
     ok,
-    protocolVersion: ART_OFFICIAL_PROTOCOL_VERSION,
+    protocolVersion: protocolCheck?.liveVersion ?? '',
     contractVersion: ART_OFFICIAL_CONTRACT_VERSION,
     accepted,
     rejected,
     silentlyDropped,
     wholePasteRejected: false,
+    protocolVersionNote,
   }
 }
