@@ -100,6 +100,7 @@ const sessionMessageSchema = z
   .object({
     role: z.enum(['user', 'assistant']),
     content: z.string(),
+    private: z.boolean().optional(),
   })
   .strict()
 

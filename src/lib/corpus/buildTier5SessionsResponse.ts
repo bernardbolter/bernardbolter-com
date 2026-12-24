@@ -1,6 +1,7 @@
 import type { Artwork, Event, Session } from '@/payload-types'
 
 import { CORPUS_CONTEXT } from '@/lib/corpus/constants'
+import { publicSessionMessageContent } from '@/lib/corpus/sessionMessagePrivacy'
 import { buildScopeDepthEnvelope } from '@/lib/corpus/scopeDepth'
 import { resolveSessionPrimaryArtwork } from '@/lib/corpus/sessionIndexFilters'
 import { buildTierMap } from '@/lib/corpus/tierMap'
@@ -17,10 +18,6 @@ export type Tier5SessionSource = Pick<
   | 'mentionedArtworks'
   | 'eventRecord'
   | 'messages'
-  | 'firstImpression'
-  | 'secondDescription'
-  | 'fieldUpdateTimeline'
-  | 'sessionNotes'
   | 'weakPhases'
   | 'blindDescriptionUseful'
   | 'formalContributionAccuracy'
@@ -93,7 +90,7 @@ function projectMessages(messages: Session['messages']): Array<{
       const record = entry as Record<string, unknown>
       const role = typeof record.role === 'string' ? record.role : null
       if (!role || !('content' in record)) return null
-      return { role, content: record.content }
+      return { role, content: publicSessionMessageContent(record, record.content) }
     })
     .filter((entry): entry is { role: string; content: unknown } => entry !== null)
 }
@@ -137,16 +134,10 @@ export function projectTier5Session(session: Tier5SessionSource) {
     mentionedArtworks: mentioned,
     eventRecord: event,
     artistRecord: {
-      firstImpression: session.firstImpression ?? null,
-      secondDescription: session.secondDescription ?? null,
       messages: projectMessages(session.messages),
-      fieldUpdateTimeline: Array.isArray(session.fieldUpdateTimeline)
-        ? session.fieldUpdateTimeline
-        : session.fieldUpdateTimeline ?? null,
     },
     'art-official:DialogueSelfAudit': {
       agentModel: session.agentModel ?? null,
-      sessionNotes: session.sessionNotes ?? null,
       weakPhases: session.weakPhases ?? null,
       blindDescriptionUseful: session.blindDescriptionUseful ?? null,
       formalContributionAccuracy: session.formalContributionAccuracy ?? null,
@@ -226,10 +217,6 @@ export const TIER5_SESSION_SELECT = {
   mentionedArtworks: true,
   eventRecord: true,
   messages: true,
-  firstImpression: true,
-  secondDescription: true,
-  fieldUpdateTimeline: true,
-  sessionNotes: true,
   weakPhases: true,
   blindDescriptionUseful: true,
   formalContributionAccuracy: true,
@@ -277,8 +264,8 @@ export function buildTier5SessionByIdResponse(options: {
 
 /**
  * Page-embedded JSON-LD for `/sessions/[sessionId]`.
- * Public HTML must NOT embed Tier 5 private streams (firstImpression, sessionNotes,
- * agentDraft*, fieldUpdateTimeline). Those stay on `/api/corpus/.../sessions` only.
+ * Public HTML must NOT embed private session streams (firstImpression, sessionNotes,
+ * agentDraft*, fieldUpdateTimeline). Public Tier 5 also omits those streams.
  * `sameAs` points crawlers at the machine endpoint.
  */
 export function buildSessionJsonLd(

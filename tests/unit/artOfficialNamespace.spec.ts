@@ -125,5 +125,7 @@ describe('llms.txt generator', () => {
     expect(text).not.toMatch(/\]\(https:\/\/bernardbolter\.com\/\{slug\}\/record\)/)
     expect(text).not.toMatch(/\]\(https:\/\/bernardbolter\.com\/\{slug\}\/sessions\)/)
     expect(text).toContain('Do not construct `/{slug}/record` or `/{slug}/sessions`')
+    expect(text).toContain('[private]')
+    expect(text).toContain('Omits sessionNotes, firstImpression, secondDescription')
   })
 })

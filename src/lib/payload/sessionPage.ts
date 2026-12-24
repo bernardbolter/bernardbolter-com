@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 
+import { redactSessionMessagesForPublic } from '@/lib/corpus/sessionMessagePrivacy'
 import type { Session } from '@/payload-types'
 
 async function fetchCompletedSession(sessionId: string): Promise<Session | null> {
@@ -29,7 +30,12 @@ async function fetchCompletedSession(sessionId: string): Promise<Session | null>
       messages: true,
     },
   })
-  return result.docs[0] ?? null
+  const doc = result.docs[0] ?? null
+  if (!doc) return null
+  return {
+    ...doc,
+    messages: redactSessionMessagesForPublic(doc.messages) as Session['messages'],
+  }
 }
 
 /**

@@ -155,7 +155,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
       {
         method: 'GET',
         path: `${CORPUS_BASE}/api/corpus/{slug}/sessions`,
-        role: 'Tier 5 sessions (not ?tier=5)',
+        role: 'Tier 5 public sessions (private turns as [private]; omits sessionNotes, firstImpression, secondDescription, timeline values)',
       },
       {
         method: 'GET',
@@ -210,28 +210,33 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
               enumValues: ['in-progress', 'completed'],
               notes: 'abandoned exists on Sessions but is rejected by envelope Zod',
             }),
-            field('messages', '{role,content}[]', {
+            field('messages', '{role,content,private?}[]', {
               required: true,
               enumValues: null,
-              notes: 'role: user | assistant',
+              notes:
+                'role: user | assistant. Optional private:true hides that turn on every public surface as [private]. Re-import keeps existing private flags by index, or refuses if a flagged turn would be dropped.',
             }),
             field('primaryArtwork', 'string slug', {}),
             field('mentionedArtworks', 'string[]', {}),
             field('firstImpression', 'string', {
-              notes: 'Artist pre-upload blind text — private',
+              notes:
+                'Artist pre-upload blind text — private. Stored on the session; omitted from public Tier 5 and HTML.',
             }),
             field('secondDescription', 'string', {
-              notes: 'Formal re-ask response',
+              notes:
+                'Formal re-ask response. Stored on the session; omitted from public Tier 5 and HTML.',
             }),
             field('sessionNotes', 'string', {
-              notes: 'Not notes. Use for money/sale prose that must not hit forbidden fields.',
+              notes:
+                'Not notes. Use for money/sale prose that must not hit forbidden fields. Stored on the session; omitted from public Tier 5 and HTML.',
             }),
             field('proposedAbstracts', 'array', {
               notes:
                 'targetCollection: bio-timeline | statement-throughline (singular); status proposed|accepted|edited|rejected',
             }),
             field('fieldUpdateTimeline', 'array', {
-              notes: 'Optional coverage. Entries passthrough; field name required.',
+              notes:
+                'Optional coverage. Entries passthrough; field name required. Public Tier 5 omits timeline values.',
             }),
           ],
         },

@@ -11,6 +11,8 @@ import {
 } from './archiveImportSchemas'
 import { artworkImportFieldsError } from '@/lib/artOfficial/validateArtworkImportFields'
 
+import { preservePrivateMessageFlagsOnImport } from '@/lib/corpus/sessionMessagePrivacy'
+
 import { applyArtworkFieldsImport } from './applyArtworkFieldsImport'
 import { formatDbError } from './formatDbError'
 import { revalidateArtworkPaths } from './revalidateArtworkPaths'
@@ -429,6 +431,7 @@ async function applySessionSet(
   const doc = existing.docs[0]
 
   if (doc) {
+    data.messages = preservePrivateMessageFlagsOnImport(doc.messages, fields.messages)
     await payload.update({
       collection: 'sessions',
       id: doc.id,

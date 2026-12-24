@@ -43,18 +43,6 @@ function session(overrides: Partial<Tier5SessionSource> = {}): Tier5SessionSourc
       { role: 'user', content: 'first look' },
       { role: 'assistant', content: 'what do you see?' },
     ],
-    firstImpression: 'paired city works',
-    secondDescription: 'hinge across venues',
-    fieldUpdateTimeline: [
-      {
-        field: 'title',
-        value: 'Venice Biennale 2007',
-        confidence: 'high',
-        source: 'artist',
-        timestamp: '2026-07-23T11:00:00.000Z',
-      },
-    ],
-    sessionNotes: 'agent paced toward closure prematurely',
     weakPhases: ['confirmation'],
     blindDescriptionUseful: true,
     formalContributionAccuracy: 'partial',
@@ -138,25 +126,13 @@ describe('projectTier5Session', () => {
     const projected = projectTier5Session(session())
     expect(projected).not.toBeNull()
     expect(projected!.artistRecord).toEqual({
-      firstImpression: 'paired city works',
-      secondDescription: 'hinge across venues',
       messages: [
         { role: 'user', content: 'first look' },
         { role: 'assistant', content: 'what do you see?' },
       ],
-      fieldUpdateTimeline: [
-        {
-          field: 'title',
-          value: 'Venice Biennale 2007',
-          confidence: 'high',
-          source: 'artist',
-          timestamp: '2026-07-23T11:00:00.000Z',
-        },
-      ],
     })
     expect(projected!['art-official:DialogueSelfAudit']).toEqual({
       agentModel: 'claude-sonnet-4-6',
-      sessionNotes: 'agent paced toward closure prematurely',
       weakPhases: ['confirmation'],
       blindDescriptionUseful: true,
       formalContributionAccuracy: 'partial',
@@ -168,7 +144,27 @@ describe('projectTier5Session', () => {
       agentDraftFormalContribution: 'draft formal',
     })
     expect(projected).not.toHaveProperty('sessionNotes')
+    expect(projected!.artistRecord).not.toHaveProperty('firstImpression')
+    expect(projected!.artistRecord).not.toHaveProperty('secondDescription')
+    expect(projected!.artistRecord).not.toHaveProperty('fieldUpdateTimeline')
+    expect(projected!['art-official:DialogueSelfAudit']).not.toHaveProperty('sessionNotes')
     expect(Object.keys(projected!.artistRecord)).not.toContain('agentModel')
+  })
+
+  it('replaces private message text with [private] and never emits the stored text', () => {
+    const projected = projectTier5Session(
+      session({
+        messages: [
+          { role: 'user', content: 'keep this turn' },
+          { role: 'assistant', content: 'hidden turn text', private: true },
+        ],
+      }),
+    )
+    expect(projected!.artistRecord.messages).toEqual([
+      { role: 'user', content: 'keep this turn' },
+      { role: 'assistant', content: '[private]' },
+    ])
+    expect(JSON.stringify(projected)).not.toContain('hidden turn text')
   })
 
   it('never projects in-progress sessions', () => {

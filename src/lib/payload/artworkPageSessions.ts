@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import type { Payload } from 'payload'
 
+import { redactSessionMessagesForPublic } from '@/lib/corpus/sessionMessagePrivacy'
 import { attachSlimSessionArtworks } from '@/lib/payload/slimSessionArtworks'
 import type { Artwork, Session } from '@/payload-types'
 
@@ -64,7 +65,7 @@ function projectSession(session: Session): ArtworkPageSession | null {
     status: session.status,
     completedAt: session.completedAt,
     createdAt: session.createdAt,
-    messages: session.messages,
+    messages: redactSessionMessagesForPublic(session.messages) as Session['messages'],
     primaryArtwork: resolvePrimary(session),
     mentionedArtworks: (session.mentionedArtworks ?? [])
       .map((entry) => readArtwork(entry))

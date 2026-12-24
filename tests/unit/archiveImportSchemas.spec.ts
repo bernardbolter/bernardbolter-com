@@ -238,7 +238,7 @@ describe('archiveImportSchemas strict validation', () => {
             sessionNotes: 'Resume from this state later.',
             messages: [
               { role: 'user', content: 'First pass' },
-              { role: 'assistant', content: 'What structure stands out?' },
+              { role: 'assistant', content: 'What structure stands out?', private: true },
             ],
           },
         },

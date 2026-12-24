@@ -1,7 +1,13 @@
 /**
  * Public HTML transcript projection for Art/Official sessions.
- * Render-layer only: skip empty-content messages; do not alter Tier 5 JSON.
+ * Render-layer only: skip empty-content messages; do not alter stored transcripts.
+ * Private turns stay in place and render as `[private]`.
  */
+
+import {
+  PRIVATE_SESSION_MESSAGE_PLACEHOLDER,
+  isPrivateSessionMessage,
+} from '@/lib/corpus/sessionMessagePrivacy'
 
 export type SessionTranscriptTurn = {
   role: 'user' | 'assistant'
@@ -65,7 +71,7 @@ export function messagesForPublicTranscript(messages: unknown): SessionTranscrip
     const record = entry as Record<string, unknown>
     if (!isRenderableRole(record.role)) continue
 
-    if (record.role === 'assistant') {
+    if (record.role === 'assistant' && !isPrivateSessionMessage(record)) {
       const fields = fieldNamesFromToolUses(record.toolUses)
       if (fields.length > 0 && lastUserIndex >= 0) {
         const prior = out[lastUserIndex]!
@@ -78,6 +84,12 @@ export function messagesForPublicTranscript(messages: unknown): SessionTranscrip
         }
         out[lastUserIndex] = { ...prior, fieldsWritten: merged }
       }
+    }
+
+    if (isPrivateSessionMessage(record)) {
+      out.push({ role: record.role, content: PRIVATE_SESSION_MESSAGE_PLACEHOLDER })
+      if (record.role === 'user') lastUserIndex = out.length - 1
+      continue
     }
 
     if (typeof record.content !== 'string') continue

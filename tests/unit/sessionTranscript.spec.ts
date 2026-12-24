@@ -28,6 +28,18 @@ describe('sessionTranscript', () => {
     ])
   })
 
+  it('renders private turns as [private] and never the stored text', () => {
+    const turns = messagesForPublicTranscript([
+      { role: 'user', content: 'visible turn' },
+      { role: 'assistant', content: 'hidden turn text', private: true },
+    ])
+    expect(turns).toEqual([
+      { role: 'user', content: 'visible turn' },
+      { role: 'assistant', content: '[private]' },
+    ])
+    expect(JSON.stringify(turns)).not.toContain('hidden turn text')
+  })
+
   it('does not rewrite message text', () => {
     const [turn] = messagesForPublicTranscript([
       { role: 'user', content: 'not a commisision, just a submission' },
