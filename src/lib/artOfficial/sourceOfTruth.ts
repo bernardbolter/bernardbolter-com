@@ -38,8 +38,9 @@ EDITION / PRINT STATUS (step 7, when prints exist)
 - claimStatus: unclaimed | claimed-pending | claimed-confirmed | artist-held | sold-secondary.
 - Studio-held copy → claimStatus artist-held (optional private notes for location detail).
 
-BLOCKED FROM CHAT / ENVELOPE (admin-only — never stage or invent envelope writes for these)
+BLOCKED FROM CHAT / ENVELOPE (never stage or invent envelope writes for these)
 - salesRecord, insuranceValue, insuranceValueDate, askingPrice (and other financial/commerce fields)
+- Leave these out of the export completely. They go in the separate PRIVATE NOTE, and Bernard enters them in the admin.
 
 ALLOWED — artHistoricalReferences as structured array only (RE-RESOLVED 2026-07-27)
 - Stage [{ name, matchStrategy: "fuzzy-match-or-create", relevanceNote? }] — never a prose string

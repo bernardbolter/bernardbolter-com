@@ -44,7 +44,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
           mentionedArtworks: [],
           firstImpression: 'Artist blind description before upload…',
           secondDescription: 'Formal re-ask response…',
-          sessionNotes: 'Sale details discussed in prose only — not written to salesRecord.',
+          sessionNotes: `protocol ${ART_OFFICIAL_PROTOCOL_VERSION}; short`,
           messages: [
             { role: 'user', content: '…' },
             { role: 'assistant', content: '…' },
@@ -228,7 +228,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
             }),
             field('sessionNotes', 'string', {
               notes:
-                'Not notes. Use for money/sale prose that must not hit forbidden fields. Stored on the session; omitted from public Tier 5 and HTML.',
+                'Not notes. Protocol version, session length, and skipped steps. No prices, buyers, insurance, private addresses, or names of owners who haven\'t agreed. Stored on the session; omitted from public Tier 5 and HTML.',
             }),
             field('proposedAbstracts', 'array', {
               notes:
@@ -316,7 +316,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
     },
     artworkForbidden: forbidden.filter((p) => p.startsWith('artworks.')),
     artworkForbiddenNotes: [
-      'Financial/commerce fields are admin-only by deliberate policy.',
+      'Leave these out of the export completely. They go in the separate PRIVATE NOTE, and Bernard enters them in the admin.',
       'loanHistory and exhibitionHistory are forbidden as free-text — use Events tools.',
       'reasoningStatus is derived from session messages + why-fields — never paste it.',
       'Unknown artwork names reject the whole paste. Paths listed here stay forbidden even when they exist on the schema.',
@@ -375,7 +375,7 @@ export function buildArtOfficialContract(generatedAt: string = new Date().toISOS
       {
         keyOrField: 'salesRecord / askingPrice / insurance* / gallery*',
         where: 'fieldAllowlist FORBIDDEN',
-        why: 'Admin-only financial/commerce',
+        why: 'Leave these out of the export completely. They go in the separate PRIVATE NOTE, and Bernard enters them in the admin.',
         behaviour: 'hard-reject',
       },
       {

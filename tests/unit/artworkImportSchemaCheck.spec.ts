@@ -189,19 +189,23 @@ describe('artwork import merge, arrays, and locale', () => {
   })
 })
 
-describe('ACH protocol 1.1.0', () => {
-  it('raises the protocol version and includes beat 8b from the shared source', () => {
-    expect(ART_OFFICIAL_PROTOCOL_VERSION).toBe('1.1.0')
+describe('ACH protocol 1.2.0', () => {
+  it('raises the protocol version and includes step 8b from the shared source', () => {
+    expect(ART_OFFICIAL_PROTOCOL_VERSION).toBe('1.2.0')
     const protocol = getArtOfficialProtocolDocument()
-    expect(protocol.version).toBe('1.1.0')
-    expect(protocol.text).toContain('BEAT 8b: THE PLACE (A Colorful History)')
+    expect(protocol.version).toBe('1.2.0')
+    expect(protocol.text).toContain('## FIVE RULES, ALWAYS')
+    expect(protocol.text).toContain("unless he says they're happy to be named")
+    expect(protocol.text).toContain('### 8b. The place (A Colorful History)')
     expect(protocol.text).toContain(getAchBeat8bText())
-    expect(protocol.text.indexOf('Where has this lived')).toBeLessThan(
-      protocol.text.indexOf('BEAT 8b: THE PLACE'),
+    expect(protocol.text.indexOf('### 8. Where has this lived')).toBeLessThan(
+      protocol.text.indexOf('### 8b. The place'),
     )
-    expect(protocol.text.indexOf('BEAT 8b: THE PLACE')).toBeLessThan(
-      protocol.text.indexOf('Formal re-ask'),
+    expect(protocol.text.indexOf('### 8b. The place')).toBeLessThan(
+      protocol.text.indexOf('### 9. Describe it again'),
     )
+    expect(protocol.text).not.toContain('DRAFT')
+    expect(protocol.text).not.toContain('Draft by Claude')
     expect(buildAchSessionBlock()).toBe(getAchBeat8bText())
   })
 })

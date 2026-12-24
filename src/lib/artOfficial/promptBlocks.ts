@@ -1,4 +1,5 @@
 import { getAchBeat8bText } from './protocol/achBeat8b'
+import { getArtOfficialProtocolDocument } from './protocol/protocolDocument'
 
 export const DIALOGUE_RULES = `DIALOGUE RULES
 
@@ -105,7 +106,7 @@ artworkHolder — capture who currently holds the work. Stage as: artworkHolder.
 currentLocation.category — one of (schema values only): artists-studio | private-collection | institution | on-loan | unknown
 currentLocation.locationDetail — free text (e.g. "Private collection, Berlin"); for unknown, optional note such as "last known: Amsterdam, mid-1990s"
 Use category unknown when whereabouts are confirmed unknown / unlocated — not the same as leaving the field blank, and not the same as provenanceOriginKnown (ownership-chain traceability). Speculative guesses still belong in provenanceConfidenceLayer (confidenceLevel: speculation), not forced into a false category.
-Ownership / provenance cluster (allowed for chat + envelope): ownershipHistory, provenanceOriginKnown, provenanceConfidenceLayer — gather in the where-has-this-lived beat and stage via update_field / envelope; financial fields (salesRecord, askingPrice, insurance*) stay admin-only.
+Ownership / provenance cluster (allowed for chat + envelope): ownershipHistory, provenanceOriginKnown, provenanceConfidenceLayer — gather in the where-has-this-lived beat and stage via update_field / envelope. Price, buyer, and insurance stay out of the export completely. They go in the separate PRIVATE NOTE, and Bernard enters them in the admin.
 provenanceConfidenceLayer.confidenceLevel must be one of: documented-fact | credible-inference | institutional-assertion | speculation (never high/medium/low or confirmed/inferred — those session tags map to the four-level enum on save).
 When a claim is about a specific ownership event, set relatedOwnershipId to that row's id.
 Exhibition history — NEVER park shows in workContext or provenanceNotes. Use search_events / create_event_stub / link_artwork_to_event (see WHERE HAS THIS LIVED block).
@@ -368,6 +369,10 @@ When the artist answers any row above, call update_field in that turn or the nex
 
 SERIES EXTENSIONS DO NOT CROWD OUT REFLECTION
 ACH, DCS, and Megacities blocks below are factual supplements. Cap extension dialogue at three factual questions per cluster, then weave one reflective question before continuing. Defer extension sections marked DEFERRABLE until the reflective close-gate passes (see SESSION CLOSE block).`
+}
+
+export function buildArtworkCataloguingProtocolBlock(): string {
+  return getArtOfficialProtocolDocument().text
 }
 
 export function buildAchSessionBlock(): string {
@@ -633,11 +638,10 @@ export function buildWhereHasThisLivedBlock(): string {
 This block is mandatory in every artwork-cataloguing session before the formal re-ask. It may be deferred only when the artist explicitly says to come back later. Do not silently skip it because interpretive conversation feels complete.
 
 Cover, one at a time (not as a form dump):
-- Current location: currentLocation.category + currentLocation.locationDetail
-- Ownership and provenance traceability: ownershipHistory + provenanceOriginKnown + provenanceConfidenceLayer
-- Sale details when applicable (private fields still need answers): salesRecord (date, price, currency, buyer private, channel, gallery/auction house)
+- Current location: currentLocation.category + currentLocation.locationDetail. City at most, never a private address.
+- Ownership and provenance traceability: ownershipHistory + provenanceOriginKnown + provenanceConfidenceLayer. Ask once: "Are they happy to be named?" If yes, name them. If no or not sure, write "private collection" plus the city, and put the name in the PRIVATE NOTE.
 - Exhibition history: link via Events tools (never free text in workContext)
-- Insurance value/date when relevant: insuranceValue + insuranceValueDate
+- Price, buyer or insurance: only if he brings it up or it's needed. PRIVATE NOTE only, for him to enter in the admin. Never in sessionNotes, the transcript, or any exported field.
 
 When the artist mentions a show, venue, fair, residency, or exhibition date — even mid-interpretive conversation — treat it as this beat. Do not announce a phase change.
 
@@ -655,7 +659,7 @@ EDITION / PRINT STATUS (when the work has numbered prints)
 - ACH / non-DCS / non-Megacities: ownershipRegistry[] with editionSize + copies[] rows for printed copies only.
 - DCS: dcs.editionTiers[] — size field is totalEditionSize. Megacities: megacities.print.editions[] — size field is editionSize (open A1 has no size; Series.editionTiers.editionType=open).
 - Studio-held printed copy: claimStatus artist-held. No printedCount field — unprinted is implied.
-- Never invent envelope writes for salesRecord / insurance.`
+- Leave money fields out of the export completely. They go in the separate PRIVATE NOTE, and Bernard enters them in the admin.`
 }
 
 /** Wrap-up and commit — artwork cataloguing only. */
@@ -688,9 +692,8 @@ TAG CLASSIFICATION (always — every cataloguing session):
 WHERE-HAS-THIS-LIVED CLOSE-GATE (must be resolved or explicitly deferred):
 - current location
 - ownership/provenance traceability
-- sales details (if applicable)
 - exhibition linking via Events tools
-- insurance value/date (if relevant)
+- price, buyer, or insurance only in the PRIVATE NOTE, never in sessionNotes or the export
 
 If a field truly does not apply, stage a one-sentence confirmed note explaining why — never leave it silently empty.
 

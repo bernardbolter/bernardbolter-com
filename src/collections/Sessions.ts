@@ -427,7 +427,14 @@ export const Sessions: CollectionConfig = {
           'Model string captured at session start (e.g. claude-sonnet-4-6). Required on public art-official:DialogueSelfAudit nodes.',
       },
     },
-    { name: 'sessionNotes', type: 'textarea' },
+    {
+      name: 'sessionNotes',
+      type: 'textarea',
+      admin: {
+        description:
+          'Protocol version, session length, and skipped steps. No prices, buyers, insurance, private addresses, or names of owners who haven\'t agreed.',
+      },
+    },
     {
       name: 'weakPhases',
       type: 'select',

@@ -7,6 +7,7 @@ import { buildArtworkMediaAgentBlock } from './artworkMediaPrompt'
 import { buildArtworkUploadAgentBlock } from './artworkUploadCopy'
 import {
   buildAchSessionBlock,
+  buildArtworkCataloguingProtocolBlock,
   buildDcsSessionBlock,
   buildMegacitiesSessionBlock,
   buildEpisodeAssemblyBlock,
@@ -141,6 +142,7 @@ export async function buildSystemPromptParts(
     const seriesRecords = await listSeriesWithParents({ payload, user })
     cachedPrefixParts.push(buildSeriesSlugPromptBlock(seriesRecords))
     cachedPrefixParts.push(
+      buildArtworkCataloguingProtocolBlock(),
       buildPreUploadSessionBlock(),
       buildArtworkUploadAgentBlock(),
       buildArtworkMediaAgentBlock(),

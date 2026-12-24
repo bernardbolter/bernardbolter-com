@@ -378,7 +378,10 @@ export function ArchiveImportPanel() {
           before bio/throughline appends that reference them. Include{' '}
           <code>fieldUpdateTimeline</code> on session writes so coverage is retained —
           historical pastes without it cannot be reconstructed.{' '}
-          <code>reasoningStatus</code> is derived and ignored if pasted.
+          <code>reasoningStatus</code> is derived and ignored if pasted.{' '}
+          <code>sessionNotes</code> holds protocol version, session length, and skipped
+          steps. Leave prices, buyers, insurance, private addresses, and names of owners
+          who haven&apos;t agreed out of the export completely.
         </p>
         <textarea
           className="studio-archive__textarea"

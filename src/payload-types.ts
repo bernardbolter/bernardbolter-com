@@ -4544,6 +4544,9 @@ export interface Session {
    * Model string captured at session start (e.g. claude-sonnet-4-6). Required on public art-official:DialogueSelfAudit nodes.
    */
   agentModel?: string | null;
+  /**
+   * Protocol version, session length, and skipped steps. No prices, buyers, insurance, private addresses, or names of owners who haven't agreed.
+   */
   sessionNotes?: string | null;
   weakPhases?:
     | (

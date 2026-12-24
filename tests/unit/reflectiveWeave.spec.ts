@@ -42,8 +42,9 @@ describe('reflective weave prompt blocks', () => {
     const block = buildWhereHasThisLivedBlock()
     expect(block).toContain('mandatory in every artwork-cataloguing session')
     expect(block).toContain('deferred only when the artist explicitly says to come back later')
-    expect(block).toContain('salesRecord')
-    expect(block).toContain('insuranceValue')
+    expect(block).not.toContain('salesRecord')
+    expect(block).not.toContain('insuranceValue')
+    expect(block).toContain('PRIVATE NOTE')
     expect(block).toContain('Do NOT write exhibition history into workContext')
   })
 
@@ -56,7 +57,7 @@ describe('reflective weave prompt blocks', () => {
 
   it('uses protocol beat 8b as the ACH session block', () => {
     const block = buildAchSessionBlock()
-    expect(block).toContain('BEAT 8b: THE PLACE (A Colorful History)')
+    expect(block).toContain('### 8b. The place (A Colorful History)')
     expect(block).toContain('a-colorful-history')
     expect(block).toContain('gates-of-perception')
   })

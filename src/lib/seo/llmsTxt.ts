@@ -33,7 +33,7 @@ Most agents can only reliably read HTML. Follow rendered links; do not invent pa
 - [Sessions index](${base}/sessions) — completed Art/Official cataloguing dialogues.
 - [Session page](${base}/sessions/{id}) — one dialogue transcript. Private turns appear as \`[private]\`.
 - [CV / events](${base}/cv) — exhibitions and related events; event pages at ${base}/events/{slug}.
-- [Art/Official protocol](${base}/art-official/protocol) — how cataloguing sessions are run.
+- [Art/Official protocol](${base}/art-official/protocol) — how cataloguing sessions are run. sessionNotes holds protocol version, session length, and skipped steps. Prices, buyers, insurance, private addresses, and names of owners who haven't agreed stay out of the export.
 
 On an artwork page, session transcripts sit at \`#sessions\` (same URL as the work — there is no separate \`/{slug}/sessions\` HTML destination).
 

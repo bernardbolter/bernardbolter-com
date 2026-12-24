@@ -1031,6 +1031,8 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Private owner names in public artwork fields (2026-12-24).** Backup `/home/bernard/backups/bernardbolter-20261224-1555.sql.gz`. Public artwork fields that named a private owner now say `private collection`. Prices and other wording were left as they were. Changed: `baker-beach-1935` `descriptionLong`; `the-thinker` `ownershipHistory.displayName`; `the-thinker` `provenanceConfidenceLayer` claim. Session `private` flags were left as they were. Public Tier 5 now sends only an allowlist; `agentDraftDescriptionLong` stays stored and is omitted.
 
+**Protocol 1.2.0 (2026-12-24).** Protocol 1.2.0 wins. `sessionNotes` holds protocol version, session length, and skipped steps. Prices, buyers, insurance, private addresses, and names of owners who haven't agreed stay out of the export and go in the PRIVATE NOTE. Import accept/block behaviour is unchanged. Contract wording moved with the protocol: `sessionNotes` notes, worked example, money-field rejection why, and financial forbidden-path note.
+
 ---
 
 ## Standing process

@@ -335,7 +335,7 @@ export const ANTHROPIC_TOOL_SCHEMAS: Tool[] = [
   {
     name: TOOL_STORE_SESSION_FIELD,
     description:
-      'Store a value on the session record only (not on Artworks). preUploadStep is tracked by the server — only set it when moving forward. Use firstImpression for the blind description. Use highlightedMediaSlot with a media slot id (e.g. ach-source) to highlight a row in the Media uploads panel. Use linchpinFlag with a short note when this session is cataloguing one work while surfacing a corpus-level pattern (sets isLinchpin true).',
+      'Store a value on the session record only (not on Artworks). preUploadStep is tracked by the server — only set it when moving forward. Use firstImpression for the blind description. Use sessionNotes for protocol version, session length, and skipped steps. Do not put prices, buyers, insurance, private addresses, or names of owners who haven\'t agreed in sessionNotes. Use highlightedMediaSlot with a media slot id (e.g. ach-source) to highlight a row in the Media uploads panel. Use linchpinFlag with a short note when this session is cataloguing one work while surfacing a corpus-level pattern (sets isLinchpin true).',
     input_schema: {
       type: 'object',
       properties: {

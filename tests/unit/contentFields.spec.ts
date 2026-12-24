@@ -95,7 +95,7 @@ describe('Art/Official content fields', () => {
 
   it('uses the same ACH beat 8b text as the protocol', () => {
     const block = buildAchSessionBlock()
-    expect(block).toContain('BEAT 8b: THE PLACE (A Colorful History)')
+    expect(block).toContain('### 8b. The place (A Colorful History)')
     expect(block).toContain('ach.location.keyHistoricalDates')
     expect(block).toContain('ach.location.colorfulFact')
     expect(block).toContain('Never ask for `olderStory` or `newerStory`')
