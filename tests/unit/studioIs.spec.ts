@@ -250,6 +250,21 @@ describe('Is sentences and place names', () => {
     expect(assembled.fallbackFromEnglish).toBe(true)
   })
 
+  it('uses the default templates when the stored sentences are empty', () => {
+    const assembled = assembleIsSentences({
+      locale: 'en',
+      templates: { openingDark: {}, yearsSince: {}, statusSold: {} },
+      title: 'Hallesches Tor . 1894',
+      local: localClock(instantFromLocal('2026-12-23', '22:45', 'Europe/Berlin'), 'Europe/Berlin'),
+      light: 'dark',
+      photo: { approximateDateYear: 1894 },
+      availabilityStatus: 'sold',
+    })
+    expect(assembled.opening).toBe('Hallesches Tor, 22:45 and dark.')
+    expect(assembled.years).toBe('132 years since this photograph.')
+    expect(assembled.status).toBe('This painting is sold.')
+  })
+
   it('leaves out the opening sentence for war paintings', () => {
     expect(titleIsPlace({ title: 'World War One', seriesSlug: 'mediums-of-war' })).toBe(false)
     const assembled = assembleIsSentences({

@@ -21,6 +21,7 @@ dotenv.config({ path: '.env.local', override: true })
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { HOLIDAY_KEYS } from '@/lib/is/holidays'
+import { DEFAULT_IS_SENTENCES } from '@/lib/is/sentences'
 
 type PgClient = {
   query: (
@@ -411,6 +412,66 @@ async function applySchema(client: PgClient): Promise<void> {
       console.log('+   is_sentences seed row')
     } else {
       console.log('ok  is_sentences seed row')
+    }
+    const parent = await client.query(`SELECT id FROM "public"."is_sentences" LIMIT 1`)
+    const parentId = parent.rows[0]?.id
+    if (parentId != null) {
+      for (const locale of ['en', 'de'] as const) {
+        const existing = await client.query(
+          `SELECT opening_light FROM "public"."is_sentences_locales"
+           WHERE "_parent_id" = $1 AND "_locale" = $2`,
+          [parentId, locale],
+        )
+        const current = existing.rows[0]?.opening_light
+        if (existing.rows.length === 0) {
+          await client.query(
+            `INSERT INTO "public"."is_sentences_locales" (
+              "opening_light", "opening_dark", "years_since", "years_since_exact",
+              "status_available", "status_sold", "status_sold_again",
+              "_locale", "_parent_id"
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            [
+              DEFAULT_IS_SENTENCES.openingLight[locale],
+              DEFAULT_IS_SENTENCES.openingDark[locale],
+              DEFAULT_IS_SENTENCES.yearsSince[locale],
+              DEFAULT_IS_SENTENCES.yearsSinceExact[locale],
+              DEFAULT_IS_SENTENCES.statusAvailable[locale],
+              DEFAULT_IS_SENTENCES.statusSold[locale],
+              DEFAULT_IS_SENTENCES.statusSoldAgain[locale],
+              locale,
+              parentId,
+            ],
+          )
+          console.log(`+   is_sentences ${locale} defaults`)
+        } else if (typeof current !== 'string' || !current.trim()) {
+          await client.query(
+            `UPDATE "public"."is_sentences_locales" SET
+              "opening_light" = $1,
+              "opening_dark" = $2,
+              "years_since" = $3,
+              "years_since_exact" = $4,
+              "status_available" = $5,
+              "status_sold" = $6,
+              "status_sold_again" = $7
+             WHERE "_parent_id" = $8 AND "_locale" = $9
+               AND ("opening_light" IS NULL OR btrim("opening_light") = '')`,
+            [
+              DEFAULT_IS_SENTENCES.openingLight[locale],
+              DEFAULT_IS_SENTENCES.openingDark[locale],
+              DEFAULT_IS_SENTENCES.yearsSince[locale],
+              DEFAULT_IS_SENTENCES.yearsSinceExact[locale],
+              DEFAULT_IS_SENTENCES.statusAvailable[locale],
+              DEFAULT_IS_SENTENCES.statusSold[locale],
+              DEFAULT_IS_SENTENCES.statusSoldAgain[locale],
+              parentId,
+              locale,
+            ],
+          )
+          console.log(`+   is_sentences ${locale} defaults`)
+        } else {
+          console.log(`ok  is_sentences ${locale} defaults`)
+        }
+      }
     }
   }
 

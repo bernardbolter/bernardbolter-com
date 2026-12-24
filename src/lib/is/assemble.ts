@@ -19,11 +19,12 @@ function templateText(
   locale: 'en' | 'de',
 ): { text: string; fallbackFromEnglish: boolean } {
   const raw = templates[key]
-  if (raw == null || raw === '') {
-    const fallback = DEFAULT_IS_SENTENCES[key]
-    return localizedText(fallback, locale)
+  const resolved =
+    raw == null || raw === '' ? { text: '', fallbackFromEnglish: false } : localizedText(raw, locale)
+  if (!resolved.text) {
+    return localizedText(DEFAULT_IS_SENTENCES[key], locale)
   }
-  return localizedText(raw, locale)
+  return resolved
 }
 
 export function statusSentenceKey(

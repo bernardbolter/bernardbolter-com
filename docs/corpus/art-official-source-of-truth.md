@@ -1023,6 +1023,12 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **CORS.** Live `/api/artworks` with Origin `https://acolorfulhistory.com` did not return `Access-Control-Allow-Origin`. `/api/is` uses the same `/api/*` middleware. Recheck after deploy.
 
+**Restore stop (2026-12-23).** Fresh production backup `/home/bernard/backups/bernardbolter-20261223-1909.sql.gz`. Restore into `studio_is_test` reported `ERROR: schema "pgboss" already exists` in addition to the allowed vector-owner error. Spec: any restore error other than vector is not ignored. Part 1 stopped. Production was not written. `studio_is_test` was not dropped.
+
+**Restore accepted (2026-12-24).** Bernard: the `pgboss` schema error is fine; the schema was only there early, and the row counts match. Keep the restored copy. Do not restore again. Tables, indexes, enums and foreign keys on `studio_is_test` matched production: 236 tables, 867 indexes, 185 enums, 376 foreign keys. Nothing was connected to it.
+
+**Empty fixed sentences (2026-12-24).** The schema script seeded the `is_sentences` row without locale values. Payload then returned `{}` for each template, and `/api/is` emitted empty opening, years and status strings. Defaults in `DEFAULT_IS_SENTENCES` now fill an empty template, and the schema script writes the English and German defaults when those locale rows are missing. This is the built-in wording, not a now-line.
+
 ---
 
 ## Standing process
