@@ -21,7 +21,7 @@ const FLAGS: Record<string, number[]> = {
   'cliff-house-1863-2026-06-02': [100],
   'cliff-house-1902-2026-08-05': [27],
   'oranienburger-tor-1867-2026-08-04': [45, 46],
-  'nietzche-s-dream-2026-08-20': [29],
+  'nietzche-s-dream-2026-08-20': [26, 27, 29],
   'south-elliott-and-lafayette-2026-06-01': [67, 70],
   'the-thinker-2026-07-28': [35, 36],
   'session-the-end-2026-08-13': [28, 29, 31],
@@ -83,7 +83,11 @@ async function main() {
   )
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error)
-  process.exit(1)
-})
+main()
+  .then(() => {
+    process.exit(0)
+  })
+  .catch((error) => {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  })
