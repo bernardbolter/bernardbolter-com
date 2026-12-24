@@ -12,6 +12,10 @@ export async function handlePublishProtocol(jobs: Job<PublishProtocolPayload>[])
       payload,
       version: job.data.version,
       changeNote: job.data.changeNote,
+      cwd: process.env.PROTOCOL_PUBLISH_CWD || undefined,
+      skipR2: process.env.PROTOCOL_PUBLISH_SKIP_R2 === '1',
+      skipCache: process.env.PROTOCOL_PUBLISH_SKIP_CACHE === '1',
+      skipPublicReadback: process.env.PROTOCOL_PUBLISH_SKIP_READBACK === '1',
     })
   }
 }

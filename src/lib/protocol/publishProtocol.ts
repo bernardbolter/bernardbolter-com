@@ -31,6 +31,7 @@ export type PublishProtocolInput = {
   changeNote: string
   cwd?: string
   skipR2?: boolean
+  skipCache?: boolean
   skipPublicReadback?: boolean
   publicOrigin?: string
   assemble?: typeof assembleCorpusArtifact
@@ -310,10 +311,12 @@ export async function publishProtocol(input: PublishProtocolInput): Promise<Publ
       }
     }
 
-    await setStatus('cache', 'Clearing the cache for the protocol page and the briefing.', version, cwd)
-    await purgeCloudflareCache(
-      pathsToAbsoluteUrls(['/art-official/protocol', '/api/corpus/briefing', '/api/corpus/index']),
-    )
+    if (!input.skipCache) {
+      await setStatus('cache', 'Clearing the cache for the protocol page and the briefing.', version, cwd)
+      await purgeCloudflareCache(
+        pathsToAbsoluteUrls(['/art-official/protocol', '/api/corpus/briefing', '/api/corpus/index']),
+      )
+    }
 
     if (!input.skipPublicReadback) {
       await setStatus('reading-back', 'Reading the public protocol page and briefing.', version, cwd)
