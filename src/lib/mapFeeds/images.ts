@@ -14,14 +14,34 @@ export function smallArtworkImage(artwork: {
   return base ? derivativePublicUrl(base, '400w') : null
 }
 
+function photoImageBase(photo: {
+  id: number
+  webImage?: number | Media | null
+}): { url: string | null; base: string | null } {
+  const media = photo.webImage && typeof photo.webImage === 'object' ? photo.webImage : null
+  const url = sourcePhotoWebImageUrl(media)
+  const base = imageBasenameFromUrlOrKey(url) || (url ? `source-photo-${photo.id}-web` : null)
+  return { url, base }
+}
+
 export function smallPhotoImage(photo: {
   id: number
   webImage?: number | Media | null
 }): string | null {
-  const media = photo.webImage && typeof photo.webImage === 'object' ? photo.webImage : null
-  const url = sourcePhotoWebImageUrl(media)
-  const base = imageBasenameFromUrlOrKey(url) || (url ? `source-photo-${photo.id}-web` : null)
+  const { url, base } = photoImageBase(photo)
   return base ? derivativePublicUrl(base, '400w') : url ?? null
+}
+
+export function photoImageSizes(photo: {
+  id: number
+  webImage?: number | Media | null
+}): { image: string | null; image800: string | null; image1200: string | null } {
+  const { url, base } = photoImageBase(photo)
+  return {
+    image: base ? derivativePublicUrl(base, '400w') : url ?? null,
+    image800: base ? derivativePublicUrl(base, '800w') : url ?? null,
+    image1200: base ? derivativePublicUrl(base, '1200w') : url ?? null,
+  }
 }
 
 export function smallMediaImage(media: unknown): string | null {

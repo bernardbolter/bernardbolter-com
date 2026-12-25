@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 
 import { photoCanBePainted } from '@/lib/mapFeeds/canBePainted'
-import { smallPhotoImage } from '@/lib/mapFeeds/images'
+import { photoImageSizes } from '@/lib/mapFeeds/images'
 import { PHOTO_FEED_SELECT, loadNeighbourhoodIndex } from '@/lib/mapFeeds/load'
 import type { FeedLocale } from '@/lib/mapFeeds/locale'
 import { photographPlace, publicNeighbourhoodRef } from '@/lib/mapFeeds/place'
@@ -57,7 +57,7 @@ export async function buildPhotographsFeed(payload: Payload, locale: FeedLocale)
         ...photoYearFields(photo),
         place,
         neighbourhood: publicNeighbourhoodRef(neighbourhood),
-        image: smallPhotoImage(photo),
+        ...photoImageSizes(photo),
         captureTechnology: captureTechnologyName(photo.imageCaptureType),
         captureNote: typeof photo.captureNote === 'string' ? photo.captureNote : null,
         credit: typeof photo.credit === 'string' ? photo.credit : null,

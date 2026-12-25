@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { photoCanBePainted } from '@/lib/mapFeeds/canBePainted'
+import { photoImageSizes } from '@/lib/mapFeeds/images'
 import { parseFeedLocale } from '@/lib/mapFeeds/locale'
 import { ARTWORK_FEED_SELECT, MAP_SERIES, PHOTO_FEED_SELECT } from '@/lib/mapFeeds/load'
 import {
@@ -129,5 +130,18 @@ describe('map feeds', () => {
     expect(ARTWORK_FEED_SELECT.country).toBe(true)
     expect(PHOTO_FEED_SELECT.fitsA4).toBe(true)
     expect(PHOTO_FEED_SELECT.fitsA3).toBe(true)
+  })
+
+  it('builds 400, 800 and 1200 pixel photograph images', () => {
+    expect(
+      photoImageSizes({
+        id: 19,
+        webImage: { url: 'https://images.bernardbolter.com/source-photo-19-web.jpg' },
+      }),
+    ).toEqual({
+      image: 'https://images.bernardbolter.com/source-photo-19-web-400w.jpg',
+      image800: 'https://images.bernardbolter.com/source-photo-19-web-800w.jpg',
+      image1200: 'https://images.bernardbolter.com/source-photo-19-web-1200w.jpg',
+    })
   })
 })

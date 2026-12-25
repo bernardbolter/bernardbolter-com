@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import { lexicalToPlain } from '@/lib/artOfficial/lexicalToPlain'
 import { photoCanBePainted } from '@/lib/mapFeeds/canBePainted'
-import { smallArtworkImage, smallPhotoImage } from '@/lib/mapFeeds/images'
+import { photoImageSizes, smallArtworkImage, smallPhotoImage } from '@/lib/mapFeeds/images'
 import { photographPlace, publicNeighbourhoodRef } from '@/lib/mapFeeds/place'
 import { captureTechnologyName } from '@/lib/mapFeeds/photographs'
 import {
@@ -83,6 +83,10 @@ export async function buildNeighbourhoodPage(args: {
       slug: item.slug,
       name: item.name,
       published: item.published === true,
+      centre:
+        typeof item.centroidLat === 'number' && typeof item.centroidLng === 'number'
+          ? { lat: item.centroidLat, lng: item.centroidLng }
+          : null,
     }))
 
   const artworks = await payload.find({
@@ -203,7 +207,7 @@ export async function buildNeighbourhoodPage(args: {
       ...photoYearFields(photo),
       place: photographPlace(photo),
       neighbourhood: publicNeighbourhoodRef(placed),
-      image: smallPhotoImage(photo),
+      ...photoImageSizes(photo),
       captureTechnology: captureTechnologyName(photo.imageCaptureType),
       captureNote: typeof photo.captureNote === 'string' ? photo.captureNote : null,
       credit: typeof photo.credit === 'string' ? photo.credit : null,
