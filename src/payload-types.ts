@@ -1488,7 +1488,7 @@ export interface Artwork {
    */
   dateLatest?: string | null;
   /**
-   * Computed positioning date — internal layout only, never public.
+   * Computed layout date, sent publicly by /api/catalogue for the homepage timeline.
    */
   timelineDate?: string | null;
   /**
