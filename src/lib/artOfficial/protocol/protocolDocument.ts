@@ -5,6 +5,7 @@ import type { Payload } from 'payload'
 import { artOfficialProtocolPath } from '@/lib/artOfficial/contract/paths'
 import {
   fillProtocolVersion,
+  normalizeProtocolText,
   parseVersionFromProtocolText,
   protocolTitle,
 } from '@/lib/artOfficial/protocol/fillProtocolVersion'
@@ -44,7 +45,7 @@ async function loadFromDatabase(payload: Payload): Promise<LiveProtocolDocument 
 
 async function loadFromLastCorpusBuild(cwd?: string): Promise<LiveProtocolDocument> {
   const raw = await readFile(artOfficialProtocolPath(cwd), 'utf8')
-  const text = raw.replace(/\n$/, '')
+  const text = normalizeProtocolText(raw)
   const version = parseVersionFromProtocolText(text)
   if (!text.trim() || !version) {
     throw new Error(

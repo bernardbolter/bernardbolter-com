@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 import type { Payload } from 'payload'
 
-import { fillProtocolVersion, suggestNextProtocolVersions } from '@/lib/artOfficial/protocol/fillProtocolVersion'
+import { fillProtocolVersion, protocolTextsMatch, suggestNextProtocolVersions } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
 import { corpusBriefingPath } from '@/lib/corpus/artifact/paths'
 import { checkProtocolDraft } from '@/lib/protocol/checkProtocolDraft'
@@ -45,7 +45,7 @@ export async function studioProtocolSnapshot(payload: Payload) {
   const briefing = await readLiveBriefingSnapshot()
   const mismatch =
     briefing.protocolVersion !== live.version ||
-    (briefing.protocolText ?? '').trim() !== live.text.trim()
+    !protocolTextsMatch(briefing.protocolText ?? '', live.text)
 
   const draftFound = await payload.find({
     collection: 'protocol-versions',

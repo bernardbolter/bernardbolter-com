@@ -432,7 +432,7 @@ export async function assembleCorpusArtifact(
   const corpusJson = `${JSON.stringify(artifact)}\n`
   const briefingJson = `${JSON.stringify(briefing)}\n`
   const contractJson = `${JSON.stringify(contract, null, 2)}\n`
-  const protocolText = `${protocolDoc.text}\n`
+  const protocolText = protocolDoc.text
   const corpusBytes = Buffer.byteLength(corpusJson, 'utf8')
   const briefingBytes = Buffer.byteLength(briefingJson, 'utf8')
   const briefingChars = briefingJson.length

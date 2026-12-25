@@ -7,7 +7,12 @@ import { describe, expect, it } from 'vitest'
 
 import { ProtocolNotes } from '@/collections/ProtocolNotes'
 import { ProtocolVersions } from '@/collections/ProtocolVersions'
-import { fillProtocolVersion, templateFromFilledProtocol } from '@/lib/artOfficial/protocol/fillProtocolVersion'
+import {
+  fillProtocolVersion,
+  normalizeProtocolText,
+  protocolTextsMatch,
+  templateFromFilledProtocol,
+} from '@/lib/artOfficial/protocol/fillProtocolVersion'
 import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
 import { acquireCorpusBuildLock } from '@/lib/corpus/artifact/corpusBuildLock'
 import { protocolVersionImportNote } from '@/lib/artOfficial/contract/validateEnvelopeDryRun'
@@ -24,6 +29,41 @@ describe('studio protocol tab', () => {
     expect(template).toContain('{version}')
     expect(template).not.toContain('1.2.0')
     expect(fillProtocolVersion(template, '1.2.0')).toBe(FILLED_1_2_0)
+    expect(protocolTextsMatch(fillProtocolVersion(template, '1.2.0'), FILLED_1_2_0)).toBe(true)
+    expect(normalizeProtocolText(FILLED_1_2_0).replace(/\n$/, '')).toBe(FILLED_1_2_0.replace(/\n$/, ''))
+  })
+
+  it('treats a missing last newline, one newline, and three as the same text', () => {
+    const body = FILLED_1_2_0.replace(/\n$/, '')
+    expect(normalizeProtocolText(body)).toBe(`${body}\n`)
+    expect(normalizeProtocolText(`${body}\n`)).toBe(`${body}\n`)
+    expect(normalizeProtocolText(`${body}\n\n\n`)).toBe(`${body}\n`)
+    expect(protocolTextsMatch(body, `${body}\n`)).toBe(true)
+    expect(protocolTextsMatch(`${body}\n`, `${body}\n\n\n`)).toBe(true)
+  })
+
+  it('fails the protocol text check when one word is missing', () => {
+    const missing = FILLED_1_2_0.replace('One session, one primary artwork.', 'One session, one artwork.')
+    expect(missing).not.toBe(FILLED_1_2_0)
+    expect(protocolTextsMatch(missing, FILLED_1_2_0)).toBe(false)
+  })
+
+  it('trims blank lines at the end when a draft is saved', async () => {
+    const beforeValidate = ProtocolVersions.hooks?.beforeValidate?.[0]
+    const data = { status: 'draft', version: '1.2.1', text: `${FILLED_1_2_0}\n\n` }
+    await beforeValidate?.({
+      data,
+      operation: 'create',
+      req: {
+        payload: {
+          find: async () => ({ docs: [] }),
+        },
+      },
+      context: {},
+    } as never)
+    expect(data.text).toBe(normalizeProtocolText(FILLED_1_2_0))
+    expect(data.text.endsWith('\n')).toBe(true)
+    expect(data.text.endsWith('\n\n')).toBe(false)
   })
 
   it('stops publishing when the draft names an unknown field', () => {
@@ -101,7 +141,7 @@ describe('studio protocol tab', () => {
     }
     const live = await loadLiveProtocol(payload as never, cwd)
     expect(live.source).toBe('corpus-build')
-    expect(live.text).toBe(FILLED_1_2_0.replace(/\n$/, ''))
+    expect(live.text).toBe(normalizeProtocolText(FILLED_1_2_0))
     rmSync(cwd, { recursive: true, force: true })
   })
 
@@ -164,6 +204,7 @@ describe('studio protocol tab', () => {
       changeNote: 'Test failed build.',
       cwd,
       skipR2: true,
+      skipCache: true,
       skipPublicReadback: true,
       assemble: async () => {
         throw new Error('build failed')

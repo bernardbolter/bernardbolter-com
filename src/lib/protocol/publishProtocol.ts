@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import type { Payload } from 'payload'
 
-import { fillProtocolVersion } from '@/lib/artOfficial/protocol/fillProtocolVersion'
+import { fillProtocolVersion, normalizeProtocolText, protocolTextsMatch } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
 import { pathsToAbsoluteUrls, purgeCloudflareCache } from '@/lib/cache/purgeCloudflare'
 import { assembleCorpusArtifact } from '@/lib/corpus/artifact/assembleCorpusArtifact'
@@ -75,10 +75,10 @@ async function verifyBesideBuild(args: {
   if (briefing['art-official:protocolVersion'] !== args.version) {
     return `Beside briefing version is ${briefing['art-official:protocolVersion'] ?? 'missing'}, not ${args.version}.`
   }
-  if ((briefing.protocol ?? '').trim() !== args.filledText.trim()) {
+  if (!protocolTextsMatch(briefing.protocol ?? '', args.filledText)) {
     return 'Beside briefing does not contain the full draft text.'
   }
-  if (protocolRaw.replace(/\n$/, '') !== args.filledText.replace(/\n$/, '')) {
+  if (!protocolTextsMatch(protocolRaw, args.filledText)) {
     return 'Beside protocol file does not contain the full draft text.'
   }
   if (briefingRaw.length > BRIEFING_HARD_CHAR_LIMIT) {
@@ -138,7 +138,7 @@ async function readPublic(origin: string, version: string, filledText: string): 
   if (briefing['art-official:protocolVersion'] !== version) {
     return `Public briefing still says ${briefing['art-official:protocolVersion'] ?? 'missing'}.`
   }
-  if ((briefing.protocol ?? '').trim() !== filledText.trim()) {
+  if (!protocolTextsMatch(briefing.protocol ?? '', filledText)) {
     return 'Public briefing does not contain the full new text.'
   }
   return null
@@ -167,7 +167,16 @@ export async function publishProtocol(input: PublishProtocolInput): Promise<Publ
   }
 
   const live = await loadLiveProtocol(input.payload, cwd)
-  const filled = fillProtocolVersion(draft.text, version)
+  const draftText = normalizeProtocolText(draft.text)
+  if (draftText !== draft.text) {
+    await input.payload.update({
+      collection: 'protocol-versions',
+      id: draft.id,
+      data: { text: draftText },
+      overrideAccess: true,
+    })
+  }
+  const filled = fillProtocolVersion(draftText, version)
   let previousWorkCount: number | null = null
   let previousBriefingChars = 0
   try {

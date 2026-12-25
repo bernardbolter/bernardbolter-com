@@ -1,6 +1,6 @@
 import { requireStudio } from '@/lib/studio/requireStudio'
 import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
-import { fillProtocolVersion } from '@/lib/artOfficial/protocol/fillProtocolVersion'
+import { fillProtocolVersion, normalizeProtocolText } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 import { checkProtocolDraft } from '@/lib/protocol/checkProtocolDraft'
 import { readLiveBriefingSnapshot } from '@/lib/protocol/studioProtocolData'
 
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   }
 
   const live = await loadLiveProtocol(payload)
-  let template = live.template
+  let template = normalizeProtocolText(live.template)
   if (typeof body.fromId === 'number') {
     const source = await payload.findByID({
       collection: 'protocol-versions',
@@ -37,9 +37,9 @@ export async function POST(request: Request) {
       depth: 0,
       overrideAccess: true,
     })
-    if (typeof source.text === 'string') template = source.text
+    if (typeof source.text === 'string') template = normalizeProtocolText(source.text)
   } else if (typeof body.text === 'string' && body.text.trim()) {
-    template = body.text
+    template = normalizeProtocolText(body.text)
   }
 
   const versions = await payload.find({
@@ -92,7 +92,7 @@ export async function PATCH(request: Request) {
   const draft = existing.docs[0]
   if (!draft) return Response.json({ error: 'There is no draft.' }, { status: 404 })
 
-  const text = typeof body.text === 'string' ? body.text : String(draft.text ?? '')
+  const text = normalizeProtocolText(typeof body.text === 'string' ? body.text : String(draft.text ?? ''))
   const version =
     typeof body.version === 'string' && body.version.trim() ? body.version.trim() : String(draft.version)
 

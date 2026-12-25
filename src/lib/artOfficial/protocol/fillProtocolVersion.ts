@@ -3,6 +3,16 @@ export function fillProtocolVersion(template: string, version: string): string {
   return template.split('{version}').join(version)
 }
 
+/** Trim blank lines at the end and keep exactly one newline. */
+export function normalizeProtocolText(text: string): string {
+  return `${text.replace(/(?:[ \t]*\r?\n)+$/u, '')}\n`
+}
+
+/** Same text, ignoring only blank lines at the very end. */
+export function protocolTextsMatch(left: string, right: string): boolean {
+  return normalizeProtocolText(left) === normalizeProtocolText(right)
+}
+
 export function protocolTitle(version: string): string {
   return `Art/Official: Artwork Cataloguing Session Protocol (v${version})`
 }

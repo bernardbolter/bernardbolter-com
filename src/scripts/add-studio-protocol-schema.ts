@@ -21,7 +21,7 @@ dotenv.config({ path: '.env.local', override: true })
 
 import { getPayload } from 'payload'
 import config from '@/payload.config'
-import { templateFromFilledProtocol } from '@/lib/artOfficial/protocol/fillProtocolVersion'
+import { normalizeProtocolText, templateFromFilledProtocol } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 
 type PgClient = {
   query: (
@@ -218,7 +218,7 @@ async function applySchema(client: PgClient): Promise<void> {
     path.join(process.cwd(), 'tests/fixtures/protocol-1.2.0-filled.txt'),
     'utf8',
   )
-  const template = templateFromFilledProtocol(filled, '1.2.0')
+  const template = templateFromFilledProtocol(normalizeProtocolText(filled), '1.2.0')
   const existing = await client.query(
     `SELECT id, version, status FROM "public"."protocol_versions" WHERE "status" = 'live' LIMIT 1`,
   )

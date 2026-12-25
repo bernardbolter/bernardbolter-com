@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { APIError } from 'payload'
 
 import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
+import { normalizeProtocolText } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 
 export const PROTOCOL_VERSION_STATUSES = ['draft', 'live', 'old'] as const
 
@@ -55,6 +56,10 @@ export const ProtocolVersions: CollectionConfig = {
 
         if (nextStatus === 'live' && !context?.protocolPublish) {
           throw new APIError('Publish from the Protocol tab. A live version is not set by hand.', 400)
+        }
+
+        if (nextStatus === 'draft' && typeof data?.text === 'string') {
+          data.text = normalizeProtocolText(data.text)
         }
 
         return data
