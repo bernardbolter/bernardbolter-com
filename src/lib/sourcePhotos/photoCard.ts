@@ -14,6 +14,7 @@ export const SOURCE_PHOTO_CARD_FIELD_KEYS = [
   'approximateDate',
   'approximateDateYear',
   'imageCaptureType',
+  'captureNote',
   'city',
   'neighbourhood',
   'use',
@@ -59,6 +60,7 @@ export type SourcePhotoCardFields = {
   approximateDate?: string
   approximateDateYear?: number
   imageCaptureType?: string
+  captureNote?: string
   city?: string
   neighbourhood?: string
   use?: string
@@ -190,6 +192,7 @@ function parseField(
 ): { value: SourcePhotoCardFields[SourcePhotoCardFieldKey] } | { error: string } {
   switch (key) {
     case 'approximateDate':
+    case 'captureNote':
     case 'institution':
     case 'creator':
     case 'licenceUrl':

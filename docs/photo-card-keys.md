@@ -25,6 +25,7 @@ A wrong `card`, or a `label` / `confidence` of the wrong type, blocks the card.
 | `approximateDate` | string | any string, including empty |
 | `approximateDateYear` | integer | whole year, 1–9999. Shown only. Save still derives the stored year from `approximateDate`. |
 | `imageCaptureType` | string | non-empty slug. The panel skips a slug that is not a capture technology. |
+| `captureNote` | string | any string. One line about what you can see because of how the picture was made. |
 | `city` | string | non-empty city slug. Apply sets the city control only when that slug exists. |
 | `neighbourhood` | string | non-empty slug. The panel skips a slug that is not a neighbourhood. Applying a real slug turns neighbourhood override on. |
 | `use` | string | `paintable`, `b-roll`, `not-usable` |

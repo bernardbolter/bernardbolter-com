@@ -81,6 +81,7 @@ type PhotoEditorProps = {
     bearing?: number | null
     bearingLocked?: boolean | null
     imageCaptureTypeId?: number | null
+    captureNote?: string | null
     streetView?: {
       panoId?: string | null
       heading?: number | null
@@ -126,6 +127,7 @@ type EditorForm = {
   notes: string
   storyNotes: string
   imageCaptureType: string
+  captureNote: string
   neighbourhood: string
   bearing: number | null
   bearingLocked: boolean
@@ -181,6 +183,7 @@ function formFromPhoto(
     notes: photo.notes ?? '',
     storyNotes: photo.storyNotesText ?? '',
     imageCaptureType: photo.imageCaptureTypeId != null ? String(photo.imageCaptureTypeId) : '',
+    captureNote: photo.captureNote ?? '',
     neighbourhood: neighbourhoodId(photo.neighbourhood),
     bearing: typeof photo.bearing === 'number' ? photo.bearing : null,
     bearingLocked: Boolean(photo.bearingLocked),
@@ -304,6 +307,7 @@ export function PhotoEditor({
     approximateDateYear: year,
     imageCaptureType:
       captureTechnologies.find((item) => String(item.id) === form.imageCaptureType)?.slug ?? '',
+    captureNote: form.captureNote,
     city: selectedCity?.slug ?? form.city,
     neighbourhood:
       neighbourhoods.find((item) => String(item.id) === form.neighbourhood)?.slug ?? form.neighbourhood,
@@ -391,6 +395,7 @@ export function PhotoEditor({
         const match = captureTechnologies.find((item) => item.slug === fields.imageCaptureType)
         if (match) next.imageCaptureType = String(match.id)
       }
+      if (fields.captureNote !== undefined) next.captureNote = fields.captureNote
       if (fields.neighbourhood) {
         const match = neighbourhoods.find((item) => item.slug === fields.neighbourhood)
         if (match) {
@@ -501,6 +506,7 @@ export function PhotoEditor({
           notes: current.notes,
           storyNotes: current.storyNotes,
           imageCaptureType: current.imageCaptureType ? Number(current.imageCaptureType) : null,
+          captureNote: current.captureNote,
           neighbourhood: neighbourhoodOverride && current.neighbourhood ? Number(current.neighbourhood) : null,
           neighbourhoodOverride,
           bearing: current.bearingLocked ? current.bearing : undefined,
@@ -788,6 +794,16 @@ export function PhotoEditor({
               </StudioButton>
             </div>
           ) : null}
+          <label>
+            Capture note
+            <input
+              value={form.captureNote}
+              onChange={(event) => patchForm({ captureNote: event.target.value })}
+            />
+          </label>
+          <p className="studio-muted">
+            What you can see in this picture because of how it was made. Only if the process is known.
+          </p>
         </div>
       </section>
 

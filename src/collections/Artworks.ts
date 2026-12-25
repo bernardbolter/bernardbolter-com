@@ -2407,8 +2407,7 @@ export const Artworks: CollectionConfig = {
                       name: 'tourSequence',
                       type: 'number',
                       admin: {
-                        description:
-                          'Position in the series tour for this artwork city. Set only when a tour is active.',
+                        description: 'Not used. The order is set on the tour.',
                       },
                     },
                     {
@@ -2431,7 +2430,7 @@ export const Artworks: CollectionConfig = {
                       localized: true,
                       admin: {
                         description:
-                          'What Bernard says when this stop is active in a tour. 2–4 sentences, first person. Never drafted by the agent.',
+                          'Written in the cataloguing session from Bernard\'s own answers, and approved by him.',
                       },
                     },
                   ],

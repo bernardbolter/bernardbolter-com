@@ -183,6 +183,7 @@ export const ARTWORK_FIELD_CATALOG: CatalogField[] = [
   { field: 'ach.mapAndTour.mapPresence', category: 'series-specific', layer: 'agent', tier: 'studio' },
   { field: 'ach.mapAndTour.lat', category: 'series-specific', layer: 'agent', tier: 'studio' },
   { field: 'ach.mapAndTour.lng', category: 'series-specific', layer: 'agent', tier: 'studio' },
+  { field: 'ach.mapAndTour.tourStopCopy', category: 'series-specific', layer: 'artist', tier: 'studio' },
   { field: 'ach.revealSlider.sliderAxis', category: 'series-specific', layer: 'agent', tier: 'studio' },
   { field: 'ach.revealSlider.transferImage', category: 'series-specific', layer: 'artist', tier: 'studio' },
   { field: 'ach.revealSlider.photoRect', category: 'series-specific', layer: 'artist', tier: 'studio' },

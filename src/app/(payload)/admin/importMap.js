@@ -25,6 +25,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { EditionVocabularySelectField as EditionVocabularySelectField_f5b824fcf970ea5025d72d7cd8022bdc } from '../../../components/admin/EditionVocabularySelectField'
 import { ArtworkMediumSelectField as ArtworkMediumSelectField_79dce10235086ee032b826997a448574 } from '../../../components/admin/ArtworkMediumSelectField'
 import { MapField as MapField_1fab2107b56b859e2d0bd231f3236bc9 } from '../../../components/admin/MapField'
+import { TourStopReadinessField as TourStopReadinessField_11a2b720ce2e1427376125c3662909d7 } from '../../../components/admin/TourStopReadinessField'
 import { ArtOfficialDashboardLink as ArtOfficialDashboardLink_4073412bffa07671731c75432da8cbf3 } from '../../../components/admin/ArtOfficialDashboardLink'
 import { StudioDashboardLink as StudioDashboardLink_43641fc7b74866575d223b300e63a75a } from '../../../components/admin/StudioDashboardLink'
 import { ArtOfficialNavLink as ArtOfficialNavLink_d089545826d58bb72f7914c7a484afa8 } from '../../../components/admin/ArtOfficialNavLink'
@@ -64,6 +65,7 @@ export const importMap = {
   "/components/admin/EditionVocabularySelectField#EditionVocabularySelectField": EditionVocabularySelectField_f5b824fcf970ea5025d72d7cd8022bdc,
   "/components/admin/ArtworkMediumSelectField#ArtworkMediumSelectField": ArtworkMediumSelectField_79dce10235086ee032b826997a448574,
   "/components/admin/MapField#MapField": MapField_1fab2107b56b859e2d0bd231f3236bc9,
+  "/components/admin/TourStopReadinessField#TourStopReadinessField": TourStopReadinessField_11a2b720ce2e1427376125c3662909d7,
   "/components/admin/ArtOfficialDashboardLink#ArtOfficialDashboardLink": ArtOfficialDashboardLink_4073412bffa07671731c75432da8cbf3,
   "/components/admin/StudioDashboardLink#StudioDashboardLink": StudioDashboardLink_43641fc7b74866575d223b300e63a75a,
   "/components/admin/ArtOfficialNavLink#ArtOfficialNavLink": ArtOfficialNavLink_d089545826d58bb72f7914c7a484afa8,

@@ -18,6 +18,7 @@ describe('parseSourcePhotoCard', () => {
       approximateDate: 'c. 1860',
       approximateDateYear: 1860,
       imageCaptureType: 'wet-plate-collodion',
+      captureNote: 'The plate edge is visible as a dark rim.',
       city: 'berlin',
       neighbourhood: 'mitte',
       use: 'paintable',
@@ -50,6 +51,7 @@ describe('parseSourcePhotoCard', () => {
     expect(parsed.confidence).toBe('estimate')
     expect(parsed.issues).toEqual([])
     expect(parsed.fields.city).toBe('berlin')
+    expect(parsed.fields.captureNote).toBe('The plate edge is visible as a dark rim.')
     expect(parsed.fields.objectPin).toEqual({ lat: 52.517, lng: 13.389 })
     expect(parsed.fields.depicts).toEqual(['Q82425'])
     expect(parsed.fields).not.toHaveProperty('label')

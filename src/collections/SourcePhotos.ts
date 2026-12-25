@@ -209,6 +209,15 @@ export const SourcePhotos: CollectionConfig = {
       relationTo: 'image-capture-technologies',
     },
     {
+      name: 'captureNote',
+      type: 'text',
+      localized: true,
+      admin: {
+        description:
+          'What you can see in this picture because of how it was made. Only if the process is known.',
+      },
+    },
+    {
       name: 'wikidataUri',
       type: 'text',
     },

@@ -1,17 +1,19 @@
 import type { CollectionConfig } from 'payload'
 
-import { isArtistOrAdmin } from '@/access/isArtistOrAdmin'
+import { isArtistOrAdmin, privateFieldAccess } from '@/access/isArtistOrAdmin'
 import {
   NEIGHBOURHOOD_LEVEL_OPTIONS,
   NEIGHBOURHOOD_PRIMARY_LEVEL_OPTIONS,
   NEIGHBOURHOOD_RELEASE_STATE_OPTIONS,
 } from '@/fields/sourcePhotoShared'
 import {
+  neighbourhoodsAfterChange,
   neighbourhoodsBeforeChange,
   neighbourhoodsValidateBoundary,
 } from '@/hooks/neighbourhoodsBeforeChange'
 import { validateIanaTimeZone } from '@/fields/ianaTimeZone'
 import { validateGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
+import { validateStreets } from '@/lib/sourcePhotos/outline'
 
 export const Neighbourhoods: CollectionConfig = {
   slug: 'neighbourhoods',
@@ -33,6 +35,7 @@ export const Neighbourhoods: CollectionConfig = {
   hooks: {
     beforeValidate: [neighbourhoodsValidateBoundary],
     beforeChange: [neighbourhoodsBeforeChange],
+    afterChange: [neighbourhoodsAfterChange],
   },
   fields: [
     {
@@ -45,6 +48,7 @@ export const Neighbourhoods: CollectionConfig = {
       name: 'hidden',
       type: 'checkbox',
       defaultValue: false,
+      access: privateFieldAccess,
       admin: {
         position: 'sidebar',
         description: 'Water-only or otherwise excluded from Studio lists, the pool, and neighbour lists.',
@@ -55,6 +59,7 @@ export const Neighbourhoods: CollectionConfig = {
       type: 'select',
       defaultValue: 'researching',
       options: [...NEIGHBOURHOOD_RELEASE_STATE_OPTIONS],
+      access: privateFieldAccess,
       admin: { position: 'sidebar' },
     },
     {
@@ -158,6 +163,27 @@ export const Neighbourhoods: CollectionConfig = {
       validate: (value: unknown) => validateGeoJsonBoundary(value),
     },
     {
+      name: 'outline',
+      type: 'json',
+      admin: {
+        description:
+          'Simplified boundary for maps. Made from boundary. Shared borders are simplified the same way on both sides.',
+      },
+      validate: (value: unknown) => validateGeoJsonBoundary(value),
+    },
+    {
+      name: 'streets',
+      type: 'json',
+      admin: {
+        description: 'A few main streets as GeoJSON lines. Coordinates are [lng, lat].',
+      },
+      validate: (value: unknown) => validateStreets(value),
+    },
+    {
+      name: 'streetsCredit',
+      type: 'text',
+    },
+    {
       name: 'aliases',
       type: 'array',
       labels: { singular: 'Alias', plural: 'Aliases' },
@@ -167,6 +193,7 @@ export const Neighbourhoods: CollectionConfig = {
       name: 'externalId',
       type: 'text',
       index: true,
+      access: privateFieldAccess,
       admin: { description: 'Source code used for re-imports, e.g. ALKIS id, SF name, CBS wijkcode.' },
     },
     {
@@ -191,6 +218,7 @@ export const Neighbourhoods: CollectionConfig = {
     {
       name: 'importedAt',
       type: 'date',
+      access: privateFieldAccess,
     },
     {
       name: 'intro',

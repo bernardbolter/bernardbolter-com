@@ -46,6 +46,7 @@ import { Redirects } from './collections/Redirects'
 import { SourcePhotoOriginals } from './collections/SourcePhotoOriginals'
 import { SourcePhotos } from './collections/SourcePhotos'
 import { Neighbourhoods } from './collections/Neighbourhoods'
+import { Tours } from './collections/Tours'
 import { NowLines } from './collections/NowLines'
 import { Moments } from './collections/Moments'
 import { Stories } from './collections/Stories'
@@ -171,6 +172,7 @@ export default buildConfig({
     SourcePhotoOriginals,
     SourcePhotos,
     Neighbourhoods,
+    Tours,
     NowLines,
     Moments,
     Stories,

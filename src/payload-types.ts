@@ -101,6 +101,7 @@ export interface Config {
     'source-photo-originals': SourcePhotoOriginal;
     'source-photos': SourcePhoto;
     neighbourhoods: Neighbourhood;
+    tours: Tour;
     'now-lines': NowLine;
     moments: Moment;
     stories: Story;
@@ -156,6 +157,7 @@ export interface Config {
     'source-photo-originals': SourcePhotoOriginalsSelect<false> | SourcePhotoOriginalsSelect<true>;
     'source-photos': SourcePhotosSelect<false> | SourcePhotosSelect<true>;
     neighbourhoods: NeighbourhoodsSelect<false> | NeighbourhoodsSelect<true>;
+    tours: ToursSelect<false> | ToursSelect<true>;
     'now-lines': NowLinesSelect<false> | NowLinesSelect<true>;
     moments: MomentsSelect<false> | MomentsSelect<true>;
     stories: StoriesSelect<false> | StoriesSelect<true>;
@@ -2510,7 +2512,7 @@ export interface Artwork {
        */
       cityPlaceholderColor?: string | null;
       /**
-       * Position in the series tour for this artwork city. Set only when a tour is active.
+       * Not used. The order is set on the tour.
        */
       tourSequence?: number | null;
       /**
@@ -2522,7 +2524,7 @@ export interface Artwork {
        */
       grandTourSequence?: number | null;
       /**
-       * What Bernard says when this stop is active in a tour. 2–4 sentences, first person. Never drafted by the agent.
+       * Written in the cataloguing session from Bernard's own answers, and approved by him.
        */
       tourStopCopy?: {
         root: {
@@ -4789,6 +4791,10 @@ export interface SourcePhoto {
   dateTo?: number | null;
   datePrecision?: ('exact-year' | 'circa' | 'range' | 'decade') | null;
   imageCaptureType?: (number | null) | ImageCaptureTechnology;
+  /**
+   * What you can see in this picture because of how it was made. Only if the process is known.
+   */
+  captureNote?: string | null;
   wikidataUri?: string | null;
   /**
    * Commons file page or museum catalogue page.
@@ -5025,6 +5031,31 @@ export interface Neighbourhood {
     | number
     | boolean
     | null;
+  /**
+   * Simplified boundary for maps. Made from boundary. Shared borders are simplified the same way on both sides.
+   */
+  outline?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * A few main streets as GeoJSON lines. Coordinates are [lng, lat].
+   */
+  streets?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  streetsCredit?: string | null;
   aliases?:
     | {
         alias: string;
@@ -5334,6 +5365,52 @@ export interface Redirect {
    */
   toPath: string;
   source: 'session' | 'throughline' | 'bio-entry' | 'manual';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Ordered walks for acolorfulhistory.com. The stop order lives here, not on the painting.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tours".
+ */
+export interface Tour {
+  id: number;
+  published?: boolean | null;
+  title: string;
+  slug: string;
+  idea?: string | null;
+  introduction?: string | null;
+  closing?: string | null;
+  /**
+   * Tour order. The same painting cannot appear twice.
+   */
+  stops?:
+    | {
+        artwork: number | Artwork;
+        /**
+         * One extra picture, for example a detail of an old map.
+         */
+        image?: (number | null) | Media;
+        caption?: string | null;
+        credit?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * GeoJSON LineString or MultiLineString, for example the customs wall. Coordinates are [lng, lat].
+   */
+  line?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lineLabel?: string | null;
+  lineCredit?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5797,6 +5874,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'neighbourhoods';
         value: number | Neighbourhood;
+      } | null)
+    | ({
+        relationTo: 'tours';
+        value: number | Tour;
       } | null)
     | ({
         relationTo: 'now-lines';
@@ -8113,6 +8194,7 @@ export interface SourcePhotosSelect<T extends boolean = true> {
   dateTo?: T;
   datePrecision?: T;
   imageCaptureType?: T;
+  captureNote?: T;
   wikidataUri?: T;
   sourceUrl?: T;
   institution?: T;
@@ -8196,6 +8278,9 @@ export interface NeighbourhoodsSelect<T extends boolean = true> {
   centroidLat?: T;
   centroidLng?: T;
   boundary?: T;
+  outline?: T;
+  streets?: T;
+  streetsCredit?: T;
   aliases?:
     | T
     | {
@@ -8212,6 +8297,32 @@ export interface NeighbourhoodsSelect<T extends boolean = true> {
   video?: T;
   videoPoster?: T;
   videoCaptions?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tours_select".
+ */
+export interface ToursSelect<T extends boolean = true> {
+  published?: T;
+  title?: T;
+  slug?: T;
+  idea?: T;
+  introduction?: T;
+  closing?: T;
+  stops?:
+    | T
+    | {
+        artwork?: T;
+        image?: T;
+        caption?: T;
+        credit?: T;
+        id?: T;
+      };
+  line?: T;
+  lineLabel?: T;
+  lineCredit?: T;
   updatedAt?: T;
   createdAt?: T;
 }

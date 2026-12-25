@@ -207,6 +207,7 @@ export type PhotoWriteInput = {
   notes?: string
   storyNotes?: string
   imageCaptureType?: number | null
+  captureNote?: string
   objectLat?: number | null
   objectLng?: number | null
   viewpointLat?: number | null
@@ -257,6 +258,7 @@ export function photoDataFromInput(input: PhotoWriteInput) {
   assign('sharpEnough', input.sharpEnough)
   assign('notes', input.notes)
   assign('imageCaptureType', input.imageCaptureType)
+  assign('captureNote', input.captureNote)
   assign('objectLat', input.objectLat)
   assign('objectLng', input.objectLng)
   assign('viewpointLat', input.viewpointLat)

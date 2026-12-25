@@ -1,8 +1,13 @@
-import type { CollectionBeforeChangeHook, CollectionBeforeValidateHook } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionBeforeValidateHook,
+} from 'payload'
 
 import { cityRelationId } from '@/lib/sourcePhotos/cityRelation'
 import { slugUniqueInCity } from '@/lib/sourcePhotos/neighbourhoodAssign'
 import { boundaryCentroid, validateGeoJsonBoundary } from '@/lib/sourcePhotos/geo'
+import { simplifySharedOutlines } from '@/lib/sourcePhotos/outline'
 
 function slugify(input: string): string {
   return input
@@ -96,4 +101,49 @@ export const neighbourhoodsBeforeChange: CollectionBeforeChangeHook = async ({
     data.centroidLng = centroid.lng
   }
   return data
+}
+
+export const neighbourhoodsAfterChange: CollectionAfterChangeHook = async ({
+  doc,
+  previousDoc,
+  req,
+  context,
+}) => {
+  if (context?.skipNeighbourhoodHooks) return doc
+  if (!req?.payload) return doc
+  const boundaryChanged =
+    JSON.stringify(doc.boundary ?? null) !== JSON.stringify(previousDoc?.boundary ?? null)
+  if (!boundaryChanged && doc.outline) return doc
+
+  const cityId =
+    cityRelationId(doc.city) ?? (doc.level === 'city' && typeof doc.id === 'number' ? doc.id : null)
+  if (cityId == null) return doc
+
+  const found = await req.payload.find({
+    collection: 'neighbourhoods',
+    where: {
+      or: [{ id: { equals: cityId } }, { city: { equals: cityId } }],
+    },
+    limit: 2000,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  })
+  const outlines = simplifySharedOutlines(
+    found.docs.map((item) => ({ id: item.id, boundary: item.boundary })),
+  )
+  for (const item of found.docs) {
+    const outline = outlines.get(item.id) ?? null
+    if (JSON.stringify(item.outline ?? null) === JSON.stringify(outline)) continue
+    await req.payload.update({
+      collection: 'neighbourhoods',
+      id: item.id,
+      data: { outline },
+      overrideAccess: true,
+      req,
+      context: { skipNeighbourhoodHooks: true },
+    })
+  }
+  return doc
 }

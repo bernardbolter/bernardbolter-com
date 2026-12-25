@@ -1043,6 +1043,22 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 60 — Tour and map fields (2026-12-25)
+
+**Branch only.** `tour-and-map-feeds`, from `main` at `cc6e80d`. Production was read, not written. Schema script `src/scripts/add-tour-and-map-schema.ts` was rehearsed twice on local `tour_and_map_test` and not run on production. Full report: `docs/addendum-tour-and-map-fields-dec2026.md`. Part 2 feeds were not started.
+
+**`timelineDate` (decided, not yet propagated).** The field note says “never public,” and `/api/catalogue` still sends it. The public homepage timeline uses it for layout (`getArtworkDate` / `generateTimeline`). Published `sortIndex` is empty, and 28 published works have a `timelineDate`. Removing it would move those works on the strip, which hard rule 7 forbids. Left in the catalogue answer. The field note was not rewritten.
+
+**`captureNote`.** New localized public text on `source-photos`. Not the DCS photo field of the same name.
+
+**Tours.** Collection `tours`. Order lives on `stops[]`, not on `ach.mapAndTour.tourSequence`. `tourSequence` stays, marked unused. `tourStopCopy` note now says the text is written in the session from Bernard’s answers and approved by him. No tour row on production. Payload’s own public route will be `/api/tours`; Part 2 must not name a feed that.
+
+**Outlines.** `outline` is a simplified copy of `boundary`. Shared borders are simplified once. On the throwaway copy, all Berlin outlines are 111,852 bytes (`JSON.stringify`), under 200 KB. Kreuzberg stays recognisable (about 86 m maximum deviation). The San Francisco city record has no boundary, so it has no outline. `boundary` is unchanged.
+
+**Neighbourhood privacy.** `hidden`, `releaseState`, `externalId`, and `importedAt` use `privateFieldAccess` (artist or admin). Studio lists and the import script still read them. The pool still filters `hidden` with access override. Anonymous reads omit the four fields.
+
+---
+
 ## Standing process
 
 1. Any chat session that finds a spec/reality mismatch, or makes a flow-level decision (retiring a mechanism, resolving an edge case), logs it here **the same session** — not left in chat scrollback for someone to rediscover later.
