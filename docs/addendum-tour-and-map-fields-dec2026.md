@@ -151,7 +151,7 @@ Outline fill then wrote 403 outlines. Production `bernardbolter`, checked after 
 
 ## Decisions and mismatches
 
-- `timelineDate` stays in `/api/catalogue`. The public timeline layout reads it, and `sortIndex` is empty on published works. Decided here; the field note still says “never public.” Decided, not yet propagated into that field note.
+- `timelineDate` stays in `/api/catalogue`. The public timeline layout reads it, and `sortIndex` is empty on published works. The field note now says it is a computed layout date, sent publicly by `/api/catalogue` for the homepage timeline.
 - `hidden`, `releaseState`, `externalId`, and `importedAt` use `privateFieldAccess` (artist or admin). That is the existing private-field rule. A signed-in reader still cannot see them.
 - `dcs-capture-photos.captureNote` was not reused. The new field is on `source-photos`.
 - The San Francisco city record has no boundary, so the fill leaves its outline empty.

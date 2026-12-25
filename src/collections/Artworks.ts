@@ -361,7 +361,8 @@ export const Artworks: CollectionConfig = {
                       admin: {
                         width: '50%',
                         readOnly: true,
-                        description: 'Computed positioning date — internal layout only, never public.',
+                        description:
+                          'Computed layout date, sent publicly by /api/catalogue for the homepage timeline.',
                       },
                     },
                     {

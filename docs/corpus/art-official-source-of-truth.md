@@ -1047,7 +1047,7 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 **Branch only.** `tour-and-map-feeds`, from `main` at `cc6e80d`. Production was read, not written. Schema script `src/scripts/add-tour-and-map-schema.ts` was rehearsed twice on local `tour_and_map_test` and not run on production. Full report: `docs/addendum-tour-and-map-fields-dec2026.md`. Part 2 feeds were not started.
 
-**`timelineDate` (decided, not yet propagated).** The field note says “never public,” and `/api/catalogue` still sends it. The public homepage timeline uses it for layout (`getArtworkDate` / `generateTimeline`). Published `sortIndex` is empty, and 28 published works have a `timelineDate`. Removing it would move those works on the strip, which hard rule 7 forbids. Left in the catalogue answer. The field note was not rewritten.
+**`timelineDate` (resolved 2026-12-25).** The public homepage timeline uses it for layout (`getArtworkDate` / `generateTimeline`). Published `sortIndex` is empty, and 28 published works have a `timelineDate`. Removing it would move those works on the strip, which hard rule 7 forbids. Left in the catalogue answer. The field note now says it is a computed layout date, sent publicly by `/api/catalogue` for the homepage timeline.
 
 **`captureNote`.** New localized public text on `source-photos`. Not the DCS photo field of the same name.
 
