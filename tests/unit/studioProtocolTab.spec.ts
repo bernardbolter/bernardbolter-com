@@ -15,6 +15,7 @@ import {
 } from '@/lib/artOfficial/protocol/fillProtocolVersion'
 import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
 import { acquireCorpusBuildLock } from '@/lib/corpus/artifact/corpusBuildLock'
+import { writeProtocolPublishStatus } from '@/lib/protocol/publishStatus'
 import { protocolVersionImportNote } from '@/lib/artOfficial/contract/validateEnvelopeDryRun'
 import { checkProtocolDraft, protocolChecksAllowPublish } from '@/lib/protocol/checkProtocolDraft'
 
@@ -158,6 +159,40 @@ describe('studio protocol tab', () => {
       /already running/,
     )
     await second.release()
+    rmSync(cwd, { recursive: true, force: true })
+  })
+
+  it('does not let a second publish overwrite the running publish status', async () => {
+    const { publishProtocol } = await import('@/lib/protocol/publishProtocol')
+    const cwd = await mkdtemp(path.join(os.tmpdir(), 'protocol-publish-lock-'))
+    mkdirSync(path.join(cwd, 'data', 'corpus'), { recursive: true })
+    await writeProtocolPublishStatus(
+      {
+        state: 'running',
+        step: 'building',
+        message: 'Building the new briefing and corpus beside the current ones.',
+        version: '1.2.1',
+      },
+      cwd,
+    )
+    const held = await acquireCorpusBuildLock('protocol-publish 1.2.1', cwd)
+    const result = await publishProtocol({
+      payload: { find: async () => ({ docs: [] }) } as never,
+      version: '1.2.1',
+      changeNote: 'Second publish.',
+      cwd,
+      skipR2: true,
+      skipCache: true,
+      skipPublicReadback: true,
+    })
+    expect(result.ok).toBe(false)
+    expect(result.message).toMatch(/already running/)
+    const status = JSON.parse(
+      readFileSync(path.join(cwd, 'data', 'corpus', 'protocol-publish-status.json'), 'utf8'),
+    ) as { state: string; message: string }
+    expect(status.state).toBe('running')
+    expect(status.message).toMatch(/Building/)
+    await held.release()
     rmSync(cwd, { recursive: true, force: true })
   })
 

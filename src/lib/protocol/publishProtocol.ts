@@ -151,70 +151,69 @@ export async function publishProtocol(input: PublishProtocolInput): Promise<Publ
   if (!version) return { ok: false, message: 'Give the new version number.' }
   if (!changeNote) return { ok: false, message: 'Write the change note.' }
 
-  await setStatus('checks', 'Running the checks again.', version, cwd)
-
-  const draftFound = await input.payload.find({
-    collection: 'protocol-versions',
-    where: { status: { equals: 'draft' } },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  })
-  const draft = draftFound.docs[0]
-  if (!draft || typeof draft.text !== 'string') {
-    await setStatus('failed', 'There is no draft to publish.', version, cwd, 'failed')
-    return { ok: false, message: 'There is no draft to publish.' }
-  }
-
-  const live = await loadLiveProtocol(input.payload, cwd)
-  const draftText = normalizeProtocolText(draft.text)
-  if (draftText !== draft.text) {
-    await input.payload.update({
-      collection: 'protocol-versions',
-      id: draft.id,
-      data: { text: draftText },
-      overrideAccess: true,
-    })
-  }
-  const filled = fillProtocolVersion(draftText, version)
-  let previousWorkCount: number | null = null
-  let previousBriefingChars = 0
-  try {
-    const currentBriefing = await readFile(path.join(corpusArtifactDir(cwd), 'briefing.json'), 'utf8')
-    previousBriefingChars = currentBriefing.length
-    const parsed = JSON.parse(currentBriefing) as { works?: unknown[]; protocol?: string }
-    previousWorkCount = Array.isArray(parsed.works) ? parsed.works.length : null
-    previousBriefingChars = currentBriefing.length
-  } catch {
-    previousWorkCount = null
-  }
-
-  const estimated =
-    previousBriefingChars > 0
-      ? previousBriefingChars - live.text.length + filled.length
-      : filled.length
-  const checks = checkProtocolDraft({
-    text: filled,
-    liveText: live.text,
-    briefingChars: estimated,
-  })
-  if (!protocolChecksAllowPublish(checks)) {
-    const message = checks.stops.map((issue) => `Line ${issue.line}: ${issue.reason}`).join(' ')
-    await setStatus('failed', message, version, cwd, 'failed')
-    return { ok: false, message }
-  }
-
   let lock
   try {
     lock = await acquireCorpusBuildLock(`protocol-publish ${version}`, cwd)
   } catch (error) {
     const message = error instanceof Error ? error.message : 'A corpus build is already running.'
-    await setStatus('failed', message, version, cwd, 'failed')
     return { ok: false, message }
   }
 
   const nextDir = corpusNextDir(cwd)
   try {
+    await setStatus('checks', 'Running the checks again.', version, cwd)
+
+    const draftFound = await input.payload.find({
+      collection: 'protocol-versions',
+      where: { status: { equals: 'draft' } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const draft = draftFound.docs[0]
+    if (!draft || typeof draft.text !== 'string') {
+      await setStatus('failed', 'There is no draft to publish.', version, cwd, 'failed')
+      return { ok: false, message: 'There is no draft to publish.' }
+    }
+
+    const live = await loadLiveProtocol(input.payload, cwd)
+    const draftText = normalizeProtocolText(draft.text)
+    if (draftText !== draft.text) {
+      await input.payload.update({
+        collection: 'protocol-versions',
+        id: draft.id,
+        data: { text: draftText },
+        overrideAccess: true,
+      })
+    }
+    const filled = fillProtocolVersion(draftText, version)
+    let previousWorkCount: number | null = null
+    let previousBriefingChars = 0
+    try {
+      const currentBriefing = await readFile(path.join(corpusArtifactDir(cwd), 'briefing.json'), 'utf8')
+      previousBriefingChars = currentBriefing.length
+      const parsed = JSON.parse(currentBriefing) as { works?: unknown[]; protocol?: string }
+      previousWorkCount = Array.isArray(parsed.works) ? parsed.works.length : null
+      previousBriefingChars = currentBriefing.length
+    } catch {
+      previousWorkCount = null
+    }
+
+    const estimated =
+      previousBriefingChars > 0
+        ? previousBriefingChars - live.text.length + filled.length
+        : filled.length
+    const checks = checkProtocolDraft({
+      text: filled,
+      liveText: live.text,
+      briefingChars: estimated,
+    })
+    if (!protocolChecksAllowPublish(checks)) {
+      const message = checks.stops.map((issue) => `Line ${issue.line}: ${issue.reason}`).join(' ')
+      await setStatus('failed', message, version, cwd, 'failed')
+      return { ok: false, message }
+    }
+
     await setStatus('building', 'Building the new briefing and corpus beside the current ones.', version, cwd)
     await rm(nextDir, { recursive: true, force: true })
     await mkdir(nextDir, { recursive: true })
