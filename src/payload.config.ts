@@ -51,6 +51,8 @@ import { Moments } from './collections/Moments'
 import { Stories } from './collections/Stories'
 import { Subjects } from './collections/Subjects'
 import { PhotoCollections } from './collections/PhotoCollections'
+import { ProtocolVersions } from './collections/ProtocolVersions'
+import { ProtocolNotes } from './collections/ProtocolNotes'
 import { WebhookEvents } from './collections/WebhookEvents'
 import { Campaigns } from './collections/Campaigns'
 import { Themes } from './collections/Themes'
@@ -174,6 +176,8 @@ export default buildConfig({
     Stories,
     Subjects,
     PhotoCollections,
+    ProtocolVersions,
+    ProtocolNotes,
     WebhookEvents,
   ],
   globals: [PrintSetConfig, ArtOfficialSettings, NeighborhoodCommissions, IsSentences],

@@ -97,20 +97,20 @@ if [[ "$ok" -ne 1 ]]; then
 fi
 
 echo "==> corpus build if protocol version changed"
-CODE_PROTOCOL="$(sed -n "s/.*ART_OFFICIAL_PROTOCOL_VERSION = '\\([^']*\\)'.*/\\1/p" src/lib/artOfficial/contract/versions.ts | head -1)"
+LIVE_PROTOCOL="$(npx tsx src/scripts/readLiveProtocolVersion.ts 2>/dev/null | tail -1)"
 ARTIFACT_PROTOCOL=""
 if [[ -f data/corpus/briefing.json ]]; then
   ARTIFACT_PROTOCOL="$(python3 -c 'import json,sys; print(json.load(open("data/corpus/briefing.json")).get("art-official:protocolVersion") or "")' 2>/dev/null || true)"
 fi
-if [[ -z "$CODE_PROTOCOL" ]]; then
+if [[ -z "$LIVE_PROTOCOL" ]]; then
   echo "ERROR: could not read live protocol version; corpus build skipped. Deploy was not undone." >&2
-elif [[ "$CODE_PROTOCOL" != "$ARTIFACT_PROTOCOL" ]]; then
-  echo "    protocol ${ARTIFACT_PROTOCOL:-missing} -> ${CODE_PROTOCOL}; running corpus:build"
+elif [[ "$LIVE_PROTOCOL" != "$ARTIFACT_PROTOCOL" ]]; then
+  echo "    protocol ${ARTIFACT_PROTOCOL:-missing} -> ${LIVE_PROTOCOL}; running corpus:build"
   if ! npm run corpus:build; then
     echo "ERROR: corpus build failed after deploy. The new site is still live; the previous corpus artifact was left in place if the build refused to overwrite it." >&2
   fi
 else
-  echo "    protocol ${CODE_PROTOCOL} unchanged; corpus build skipped"
+  echo "    protocol ${LIVE_PROTOCOL} unchanged; corpus build skipped"
 fi
 
 echo ""

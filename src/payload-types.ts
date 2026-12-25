@@ -106,6 +106,8 @@ export interface Config {
     stories: Story;
     subjects: Subject;
     'photo-collections': PhotoCollection;
+    'protocol-versions': ProtocolVersion;
+    'protocol-notes': ProtocolNote;
     'webhook-events': WebhookEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -159,6 +161,8 @@ export interface Config {
     stories: StoriesSelect<false> | StoriesSelect<true>;
     subjects: SubjectsSelect<false> | SubjectsSelect<true>;
     'photo-collections': PhotoCollectionsSelect<false> | PhotoCollectionsSelect<true>;
+    'protocol-versions': ProtocolVersionsSelect<false> | ProtocolVersionsSelect<true>;
+    'protocol-notes': ProtocolNotesSelect<false> | ProtocolNotesSelect<true>;
     'webhook-events': WebhookEventsSelect<false> | WebhookEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -5536,6 +5540,46 @@ export interface PhotoCollection {
   createdAt: string;
 }
 /**
+ * Cataloguing protocol. One live, one draft. Live and old versions cannot be edited.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "protocol-versions".
+ */
+export interface ProtocolVersion {
+  id: number;
+  /**
+   * For example 1.2.0. The text uses {version} wherever this number appears.
+   */
+  version: string;
+  /**
+   * Markdown. Write {version} wherever the version number should appear.
+   */
+  text: string;
+  status: 'draft' | 'live' | 'old';
+  /**
+   * What changed and why, one or two lines.
+   */
+  changeNote?: string | null;
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Things to change in the protocol next time, noted after a session.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "protocol-notes".
+ */
+export interface ProtocolNote {
+  id: number;
+  note: string;
+  date: string;
+  artwork?: (number | null) | Artwork;
+  status: 'open' | 'used' | 'dropped';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Inbound Vendure sale webhooks. Unique on orderCode so retries never double-apply counts.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5773,6 +5817,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'photo-collections';
         value: number | PhotoCollection;
+      } | null)
+    | ({
+        relationTo: 'protocol-versions';
+        value: number | ProtocolVersion;
+      } | null)
+    | ({
+        relationTo: 'protocol-notes';
+        value: number | ProtocolNote;
       } | null)
     | ({
         relationTo: 'webhook-events';
@@ -8280,6 +8332,31 @@ export interface PhotoCollectionsSelect<T extends boolean = true> {
   slug?: T;
   description?: T;
   photos?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "protocol-versions_select".
+ */
+export interface ProtocolVersionsSelect<T extends boolean = true> {
+  version?: T;
+  text?: T;
+  status?: T;
+  changeNote?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "protocol-notes_select".
+ */
+export interface ProtocolNotesSelect<T extends boolean = true> {
+  note?: T;
+  date?: T;
+  artwork?: T;
+  status?: T;
   updatedAt?: T;
   createdAt?: T;
 }

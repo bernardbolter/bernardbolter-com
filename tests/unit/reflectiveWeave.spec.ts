@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
+
+const PROTOCOL_TEXT = readFileSync(
+  path.join(process.cwd(), 'tests/fixtures/protocol-1.2.0-filled.txt'),
+  'utf8',
+)
 
 import {
   buildAchSessionBlock,
@@ -56,7 +64,7 @@ describe('reflective weave prompt blocks', () => {
   })
 
   it('uses protocol beat 8b as the ACH session block', () => {
-    const block = buildAchSessionBlock()
+    const block = buildAchSessionBlock(PROTOCOL_TEXT)
     expect(block).toContain('### 8b. The place (A Colorful History)')
     expect(block).toContain('a-colorful-history')
     expect(block).toContain('gates-of-perception')

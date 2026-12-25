@@ -1,5 +1,4 @@
 import type { ArtOfficialContract } from '@/lib/artOfficial/contract/types'
-import { getArtOfficialProtocolDocument } from '@/lib/artOfficial/protocol/protocolDocument'
 import { CORPUS_BASE } from '@/lib/corpus/constants'
 import type {
   ArtOfficialContractBrief,
@@ -179,9 +178,9 @@ function sessionLedgerSummary(
 
 export function buildCorpusBriefing(
   artifact: CorpusArtifact,
-  options: { contract: ArtOfficialContract; protocolText?: string },
+  options: { contract: ArtOfficialContract; protocolText: string },
 ): CorpusBriefing {
-  const protocol = options.protocolText ?? getArtOfficialProtocolDocument().text
+  const protocol = options.protocolText
   const works = artifact.works.map(workBriefingEnvelope)
   const coverage = coverageFromArtifact(artifact)
 

@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
+
+const PROTOCOL_TEXT = readFileSync(
+  path.join(process.cwd(), 'tests/fixtures/protocol-1.2.0-filled.txt'),
+  'utf8',
+)
 
 import { omitPrivateArtworkCommerceFields } from '@/hooks/artworkAfterRead'
 import { Artworks } from '@/collections/Artworks'
@@ -94,7 +102,7 @@ describe('Art/Official content fields', () => {
   })
 
   it('uses the same ACH beat 8b text as the protocol', () => {
-    const block = buildAchSessionBlock()
+    const block = buildAchSessionBlock(PROTOCOL_TEXT)
     expect(block).toContain('### 8b. The place (A Colorful History)')
     expect(block).toContain('ach.location.keyHistoricalDates')
     expect(block).toContain('ach.location.colorfulFact')

@@ -108,6 +108,7 @@ type EnvelopeImportResult = {
   sessionId?: string
   status: 'saved' | 'skipped' | 'failed'
   reason?: string
+  warnings?: string[]
 }
 
 async function postImport(kind: ImportKind, body: string) {
@@ -148,7 +149,10 @@ function formatEnvelopeSuccess(results: EnvelopeImportResult[] | undefined): str
         : row.sessionId
           ? `${row.collection}/${row.sessionId}`
           : row.collection
-      return row.reason ? `${target}: ${row.status} (${row.reason})` : `${target}: ${row.status}`
+      const warning = row.warnings?.length ? ` ${row.warnings.join(' ')}` : ''
+      return row.reason
+        ? `${target}: ${row.status} (${row.reason})${warning}`
+        : `${target}: ${row.status}${warning}`
     })
     .join(' · ')
 }

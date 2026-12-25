@@ -1,20 +1,42 @@
 import type { Metadata } from 'next'
+import { getPayload } from 'payload'
 
 import { DocumentScrollShell } from '@/components/layout/DocumentScrollShell'
-import { loadArtOfficialProtocolText } from '@/lib/artOfficial/contract/readContractArtifact'
-import { ART_OFFICIAL_PROTOCOL_VERSION } from '@/lib/artOfficial/contract/versions'
+import { loadLiveProtocol } from '@/lib/artOfficial/protocol/protocolDocument'
 import { buildPageMetadata } from '@/lib/seo/pageMetadata'
+import config from '@payload-config'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = buildPageMetadata({
-  title: 'Art/Official protocol',
-  description: `Artwork cataloguing session protocol v${ART_OFFICIAL_PROTOCOL_VERSION} — beats, conduct, confirmation.`,
-  path: '/art-official/protocol',
-})
+export async function generateMetadata(): Promise<Metadata> {
+  let version = ''
+  try {
+    const payload = await getPayload({ config })
+    version = (await loadLiveProtocol(payload)).version
+  } catch {
+    try {
+      version = (await loadLiveProtocol(null)).version
+    } catch {
+      version = ''
+    }
+  }
+  return buildPageMetadata({
+    title: 'Art/Official protocol',
+    description: version
+      ? `Artwork cataloguing session protocol v${version} — beats, conduct, confirmation.`
+      : 'Artwork cataloguing session protocol — beats, conduct, confirmation.',
+    path: '/art-official/protocol',
+  })
+}
 
 export default async function ArtOfficialProtocolPage() {
-  const text = await loadArtOfficialProtocolText()
+  let text = ''
+  try {
+    const payload = await getPayload({ config })
+    text = (await loadLiveProtocol(payload)).text
+  } catch {
+    text = (await loadLiveProtocol(null)).text
+  }
 
   return (
     <div className="bio-page__container">

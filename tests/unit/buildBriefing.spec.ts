@@ -1,7 +1,15 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { buildArtOfficialContract } from '@/lib/artOfficial/contract/buildContractArtifact'
 import { buildCorpusBriefing } from '@/lib/corpus/artifact/buildBriefing'
+
+const PROTOCOL_TEXT = readFileSync(
+  path.join(process.cwd(), 'tests/fixtures/protocol-1.2.0-filled.txt'),
+  'utf8',
+)
 import type { CorpusArtifact, CorpusWorkEnvelope } from '@/lib/corpus/artifact/types'
 import { BRIEFING_FETCH_CHAR_BUDGET } from '@/lib/corpus/constants'
 
@@ -103,6 +111,7 @@ describe('buildCorpusBriefing', () => {
     ])
     const briefing = buildCorpusBriefing(a, {
       contract: buildArtOfficialContract('2026-10-13T14:00:00.000Z'),
+      protocolText: PROTOCOL_TEXT,
     })
     const keys = Object.keys(briefing)
     expect(keys.slice(0, 3)).toEqual([
@@ -157,6 +166,7 @@ describe('buildCorpusBriefing', () => {
     ]
     const briefing = buildCorpusBriefing(artifact(works), {
       contract: buildArtOfficialContract('2026-10-13T14:00:00.000Z'),
+      protocolText: PROTOCOL_TEXT,
     })
     const chars = JSON.stringify(briefing).length
     expect(chars).toBeLessThanOrEqual(BRIEFING_FETCH_CHAR_BUDGET)

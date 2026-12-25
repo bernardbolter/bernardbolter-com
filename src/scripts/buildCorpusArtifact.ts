@@ -20,14 +20,19 @@ dotenv.config({ path: '.env.local', override: true })
 import { getPayload } from 'payload'
 
 import { assembleCorpusArtifact } from '@/lib/corpus/artifact/assembleCorpusArtifact'
+import { acquireCorpusBuildLock } from '@/lib/corpus/artifact/corpusBuildLock'
 import { corpusBuildReportPath } from '@/lib/corpus/artifact/paths'
 import { uploadCorpusArtifactToR2 } from '@/lib/corpus/artifact/uploadCorpusArtifactR2'
 import config from '@payload-config'
 
 async function main() {
   const skipR2 = process.argv.includes('--skip-r2')
+  const lock = await acquireCorpusBuildLock('nightly-or-manual-corpus-build')
+  try {
   const payload = await getPayload({ config })
-  const { report, paths } = await assembleCorpusArtifact(payload)
+  const assembled = await assembleCorpusArtifact(payload)
+  const report = assembled.report
+  const paths = assembled.paths
 
   const briefingRefused = report.warnings.some((warning) =>
     warning.startsWith('BRIEFING OVER HARD LIMIT:'),
@@ -92,11 +97,15 @@ async function main() {
     process.exit(2)
   }
   if (briefingRefused) {
-    process.exit(1)
+    process.exitCode = 1
+    return
+  }
+  } finally {
+    await lock.release()
   }
   // Payload/getPayload leaves open handles — exit explicitly so systemd oneshot
   // does not sit until TimeoutStartSec and report "failed (Result: timeout)".
-  process.exit(0)
+  process.exit(process.exitCode ?? 0)
 }
 
 main().catch((error) => {

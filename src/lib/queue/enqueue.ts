@@ -4,6 +4,7 @@ import {
   type GenerateTimelapsePayload,
   type ProcessFieldNotePayload,
   type ResizeImageOnUploadPayload,
+  type PublishProtocolPayload,
   type TranscodeStudioVideoPayload,
 } from '@/lib/queue/jobs'
 
@@ -38,4 +39,14 @@ export async function enqueueTranscodeStudioVideo(
 ): Promise<string | null> {
   const boss = await getBoss()
   return boss.send(JOB_NAMES.TRANSCODE_STUDIO_VIDEO, input)
+}
+
+export async function enqueuePublishProtocol(
+  input: PublishProtocolPayload,
+): Promise<string | null> {
+  const boss = await getBoss()
+  return boss.send(JOB_NAMES.PUBLISH_PROTOCOL, input, {
+    singletonKey: 'publish-protocol',
+    retryLimit: 0,
+  })
 }
