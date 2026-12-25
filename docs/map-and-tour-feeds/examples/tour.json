@@ -1,0 +1,67 @@
+{
+  "locale": "en",
+  "slug": "gates-of-perception",
+  "title": "Gates of Perception",
+  "idea": "A walk from gate to gate.",
+  "introduction": "Start at the river.",
+  "closing": "The wall is gone.",
+  "line": {
+    "type": "LineString",
+    "coordinates": [
+      [
+        13.3777,
+        52.5163
+      ],
+      [
+        13.418,
+        52.499
+      ]
+    ]
+  },
+  "lineLabel": "Customs wall",
+  "lineCredit": "throwaway rehearsal",
+  "stops": [
+    {
+      "painting": {
+        "slug": "brandenburger-tor-1899",
+        "title": "Brandenburger Tor. 1899",
+        "year": 2017,
+        "image": "https://images.bernardbolter.com/brandenburger-tor-1899-400w.jpg"
+      },
+      "tourText": null,
+      "photograph": {
+        "image": "https://images.bernardbolter.com/source-photo-19-web-400w.jpg",
+        "year": {
+          "year": "c. 1899",
+          "yearFrom": 1899,
+          "yearTo": 1899,
+          "precision": "circa"
+        },
+        "credit": "Lévy & Fils (L.L.), Paris — attributed, Brandenburger Tor, Berlin, 1899, c. 1899. public-domain."
+      },
+      "extraImage": null,
+      "place": {
+        "lat": 52.5163,
+        "lng": 13.3777
+      },
+      "neighbourhood": {
+        "slug": "mitte",
+        "name": "Mitte",
+        "city": "berlin"
+      }
+    },
+    {
+      "painting": {
+        "slug": "kotbusser-tor-2018",
+        "title": "Kotbusser Tor 2018",
+        "year": 2018,
+        "image": "https://images.bernardbolter.com/kotbusser-tor-2018-400w.jpg"
+      },
+      "tourText": null,
+      "photograph": null,
+      "extraImage": null,
+      "place": null,
+      "neighbourhood": null
+    }
+  ]
+}

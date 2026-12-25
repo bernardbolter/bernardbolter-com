@@ -1043,15 +1043,27 @@ Inventory helper left at `src/scripts/listVisibleOwnershipAttribution.ts` (SQL w
 
 ---
 
+## Part 61 — Protocol 1.3.0 and map/tour feeds (2026-12-25)
+
+**Protocol 1.3.0 live (2026-12-25).** Published from the Studio protocol flow after backup `/home/bernard/backups/bernardbolter-20261225-1420.sql.gz`. `/art-official/protocol` and `/api/corpus/briefing` report 1.3.0, including step 8c. 1.2.0 is marked old. Production code is still `c20978f`.
+
+**Part 2 branch only (2026-12-25).** `map-and-tour-feeds`, from `main` at `c20978f`. Feeds: `/api/map/paintings`, `/api/map/photographs`, `/api/map/outlines?city=`, `/api/neighbourhood-page/{city}/{slug}`, `/api/tour/{slug}`. Not merged, pushed, or deployed. Production still 404s those addresses. Tours 0. Published neighbourhoods 0. Streets not written. Full report: `docs/addendum-map-and-tour-feeds-dec2026.md`.
+
+**Kotbusser Tor 2018 pin (open).** The spec says this painting uses `ach.mapAndTour.lat/lng` because the photograph is lost. The live record has neither a linked photograph nor a painting pin, so the feed returns no place. Cataloguing still needs to fill the pin.
+
+**Gates count.** Protocol 1.3.0 names 16 gates. Fourteen published paintings are series `gates-of-perception`. Brandenburger Tor 1899 and Hallesches Tor 1901 are `a-colorful-history`. The paintings feed includes all three series, so all 16 appear.
+
 ## Part 60 — Tour and map fields (2026-12-25)
 
-**Branch only.** `tour-and-map-feeds`, from `main` at `cc6e80d`. Production was read, not written. Schema script `src/scripts/add-tour-and-map-schema.ts` was rehearsed twice on local `tour_and_map_test` and not run on production. Full report: `docs/addendum-tour-and-map-fields-dec2026.md`. Part 2 feeds were not started.
+**Live (2026-12-25).** Part 1 is on production at `c20978f`. Backup `/home/bernard/backups/bernardbolter-20261225-1350.sql.gz`. Schema script COMMITTED on database `bernardbolter`. Outline fill wrote 404 records, 403 non-null; boundary snapshot md5 `ea70ee620e49545681e98e600ee3d1b6` unchanged. Tours rows 0. Published neighbourhoods 0. Part 2 feeds were not started. Signed-in Studio photo page and tour admin were not opened: both redirect to login, and no live session was available.
+
+**Branch only (superseded by the live entry above).** `tour-and-map-feeds`, from `main` at `cc6e80d`. Production was read, not written. Schema script `src/scripts/add-tour-and-map-schema.ts` was rehearsed twice on local `tour_and_map_test` and not run on production. Full report: `docs/addendum-tour-and-map-fields-dec2026.md`. Part 2 feeds were not started.
 
 **`timelineDate` (resolved 2026-12-25).** The public homepage timeline uses it for layout (`getArtworkDate` / `generateTimeline`). Published `sortIndex` is empty, and 28 published works have a `timelineDate`. Removing it would move those works on the strip, which hard rule 7 forbids. Left in the catalogue answer. The field note now says it is a computed layout date, sent publicly by `/api/catalogue` for the homepage timeline.
 
 **`captureNote`.** New localized public text on `source-photos`. Not the DCS photo field of the same name.
 
-**Tours.** Collection `tours`. Order lives on `stops[]`, not on `ach.mapAndTour.tourSequence`. `tourSequence` stays, marked unused. `tourStopCopy` note now says the text is written in the session from Bernard’s answers and approved by him. No tour row on production. Payload’s own public route will be `/api/tours`; Part 2 must not name a feed that.
+**Tours.** Collection `tours`. Order lives on `stops[]`, not on `ach.mapAndTour.tourSequence`. `tourSequence` stays, marked unused. `tourStopCopy` note now says the text is written in the session from Bernard’s answers and approved by him. No tour row on production. Payload’s own public route is `/api/tours`. The Part 2 website feed is `/api/tour/{slug}`.
 
 **Outlines.** `outline` is a simplified copy of `boundary`. Shared borders are simplified once. On the throwaway copy, all Berlin outlines are 111,852 bytes (`JSON.stringify`), under 200 KB. Kreuzberg stays recognisable (about 86 m maximum deviation). The San Francisco city record has no boundary, so it has no outline. `boundary` is unchanged.
 

@@ -1,0 +1,862 @@
+{
+  "locale": "en",
+  "paintings": [
+    {
+      "slug": "vietnam-war-in-video-stills",
+      "title": "Vietnam War in Video Stills",
+      "series": "mediums-of-perception",
+      "paintingYear": 2024,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/vietnam-war-in-video-stills-400w.jpg"
+    },
+    {
+      "slug": "world-war-two",
+      "title": "World War Two",
+      "series": "mediums-of-perception",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/world-war-two-400w.jpg"
+    },
+    {
+      "slug": "world-war-one",
+      "title": "World War One",
+      "series": "mediums-of-perception",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/world-war-one-400w.jpg"
+    },
+    {
+      "slug": "brandenburg-gate-1947-1961-2020",
+      "title": "Brandenburg Gate . 1947-1961-2020",
+      "series": "a-colorful-history",
+      "paintingYear": 2025,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/brandenburg-gate-1947-1961-2020-400w.jpg"
+    },
+    {
+      "slug": "checkpoint-charlie-1961-2025",
+      "title": "CHeckpoint Charlie . 1961-2025",
+      "series": "a-colorful-history",
+      "paintingYear": 2025,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/checkpoint-charlie-1961-2025-400w.jpg"
+    },
+    {
+      "slug": "reichstag-1971-2020",
+      "title": "Reichstag . 1971 - 2020",
+      "series": "a-colorful-history",
+      "paintingYear": 2025,
+      "photographYear": null,
+      "place": {
+        "lat": 52.518942293816494,
+        "lng": 13.375253685735897
+      },
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/reichstag-1971-2020-400w.jpg"
+    },
+    {
+      "slug": "dennewitz-strasse-1905",
+      "title": "Dennewitz Strasse 1905",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/dennewitz-strasse-1905-400w.jpg"
+    },
+    {
+      "slug": "bulowstrasse-1912-2022",
+      "title": "Bulowstrasse 1912-2022",
+      "series": "a-colorful-history",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": {
+        "lat": 52.49773707954951,
+        "lng": 13.36217349007922
+      },
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/bulowstrasse-1912-2022-400w.jpg"
+    },
+    {
+      "slug": "berlin-wall-1961-2020",
+      "title": "Berlin Wall . 1961-2020",
+      "series": "a-colorful-history",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": {
+        "lat": 52.516266,
+        "lng": 13.377775
+      },
+      "neighbourhood": {
+        "slug": "mitte",
+        "name": "Mitte",
+        "city": "berlin"
+      },
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/brandenburg-gate-1961-2020-400w.jpg"
+    },
+    {
+      "slug": "brandenburg-gate-1857-1984",
+      "title": "Brandenburg Gate 1857-1984",
+      "series": "a-colorful-history",
+      "paintingYear": 2024,
+      "photographYear": null,
+      "place": {
+        "lat": 52.516266,
+        "lng": 13.377775
+      },
+      "neighbourhood": {
+        "slug": "mitte",
+        "name": "Mitte",
+        "city": "berlin"
+      },
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/brandenburg-gate-1961-2020-400w.jpg"
+    },
+    {
+      "slug": "friedrichstrasse-1912-2022",
+      "title": "Friedrichstrasse 1912-2022",
+      "series": "a-colorful-history",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/friedrichstrasse-1912-2022-400w.jpg"
+    },
+    {
+      "slug": "potsdammer-platz-1912-2022",
+      "title": "Potsdammer Platz 1912-2022",
+      "series": "a-colorful-history",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/potsdammer-platz-1912-2022-400w.jpg"
+    },
+    {
+      "slug": "berlin-1911-2011",
+      "title": "Berlin 1911-2011",
+      "series": "a-colorful-history",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/berlin-1911-2011-400w.jpg"
+    },
+    {
+      "slug": "new-york-1912-2012",
+      "title": "New York 1912-2012",
+      "series": "a-colorful-history",
+      "paintingYear": 2022,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/new-york-1912-2012-400w.jpg"
+    },
+    {
+      "slug": "reichstag-2020",
+      "title": "Reichstag 2020",
+      "series": "a-colorful-history",
+      "paintingYear": 2020,
+      "photographYear": null,
+      "place": {
+        "lat": 52.518942293816494,
+        "lng": 13.375253685735897
+      },
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/reichstag-2020-400w.jpg"
+    },
+    {
+      "slug": "reichstag-1894",
+      "title": "Reichstag 1894",
+      "series": "a-colorful-history",
+      "paintingYear": 2020,
+      "photographYear": null,
+      "place": {
+        "lat": 52.518942293816494,
+        "lng": 13.375253685735897
+      },
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/reichstag-1894-400w.jpg"
+    },
+    {
+      "slug": "elbphilharmonie-2019",
+      "title": "Elbphilharmonie 2019",
+      "series": "a-colorful-history",
+      "paintingYear": 2019,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/elbphilharmonie-2019-400w.jpg"
+    },
+    {
+      "slug": "kaiserspeicher-a-1875",
+      "title": "Kaiserspeicher A 1875",
+      "series": "a-colorful-history",
+      "paintingYear": 2019,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/kaiserspeicher-a-1875-400w.jpg"
+    },
+    {
+      "slug": "jungfernstieg-1890",
+      "title": "Jungfernstieg 1890",
+      "series": "a-colorful-history",
+      "paintingYear": 2019,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/jungfernstieg-1890-400w.jpg"
+    },
+    {
+      "slug": "hamburg-hafen-1890",
+      "title": "Hamburg Hafen 1890",
+      "series": "a-colorful-history",
+      "paintingYear": 2019,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/hamburg-hafen-1890-400w.jpg"
+    },
+    {
+      "slug": "berliner-schloss-2019",
+      "title": "Berliner Schloss 2019",
+      "series": "a-colorful-history",
+      "paintingYear": 2019,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/berliner-schloss-2019-400w.jpg"
+    },
+    {
+      "slug": "berliner-schloss-1900",
+      "title": "Berliner Schloss 1900",
+      "series": "a-colorful-history",
+      "paintingYear": 2019,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/berliner-schloss-1900-400w.jpg"
+    },
+    {
+      "slug": "kotbusser-tor-2018",
+      "title": "Kotbusser Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/kotbusser-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "prenzlauer-tor-2018",
+      "title": "Prenzlauer Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/prenzlauer-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "gorlitzer-tor-2018",
+      "title": "Gorlitzer Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/gorlitzer-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "schonhauser-tor-2018",
+      "title": "Schonhauser Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/schonhauser-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "frankfurtor-tor-2018",
+      "title": "Frankfurtor Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/frankfurtor-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "landsberger-tor-2018",
+      "title": "Landsberger Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/landsberger-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "anhalters-tor-2018",
+      "title": "Anhalters Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/anhalters-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "potsdammer-tor-2018",
+      "title": "Potsdammer Tor 2018",
+      "series": "gates-of-perception",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/potsdammer-tor-2018-400w.jpg"
+    },
+    {
+      "slug": "russian-hill-1875",
+      "title": "Russian Hill 1875",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/russian-hill-1875-400w.jpg"
+    },
+    {
+      "slug": "clay-street-1875",
+      "title": "Clay Street 1875",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/clay-street-1875-400w.jpg"
+    },
+    {
+      "slug": "telegraph-hill-1920",
+      "title": "Telegraph Hill 1920",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "on-loan",
+      "image": "https://images.bernardbolter.com/telegraph-hill-1920-400w.jpg"
+    },
+    {
+      "slug": "rosenthaler-tor-1860",
+      "title": "Rosenthaler Tor 1860",
+      "series": "gates-of-perception",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/rosenthaler-tor-1860-400w.jpg"
+    },
+    {
+      "slug": "oranienburger-tor-1867",
+      "title": "Oranienburger Tor . 1867",
+      "series": "gates-of-perception",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/oranienburger-tor-1867-400w.jpg"
+    },
+    {
+      "slug": "schlesisches-tor-1910",
+      "title": "Schlesisches Tor 1910",
+      "series": "gates-of-perception",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/schlesisches-tor-1910-400w.jpg"
+    },
+    {
+      "slug": "stralauer-tor-1902",
+      "title": "Stralauer Tor 1902",
+      "series": "gates-of-perception",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/stralauer-tor-1902-400w.jpg"
+    },
+    {
+      "slug": "wasser-tor-1865",
+      "title": "Wasser Tor 1865",
+      "series": "gates-of-perception",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/wasser-tor-1865-400w.jpg"
+    },
+    {
+      "slug": "hallesches-tor-1901",
+      "title": "Hallesches Tor 1901",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": {
+        "year": "1901",
+        "yearFrom": 1901,
+        "yearTo": 1901,
+        "precision": "exact-year"
+      },
+      "place": {
+        "lat": 52.49776,
+        "lng": 13.391969
+      },
+      "neighbourhood": {
+        "slug": "kreuzberg",
+        "name": "Kreuzberg",
+        "city": "berlin"
+      },
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/hallesches-tor-1901-400w.jpg"
+    },
+    {
+      "slug": "charlottenburger-tor-1910",
+      "title": "Charlottenburger Tor 1910",
+      "series": "gates-of-perception",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/charlottenburger-tor-1910-400w.jpg"
+    },
+    {
+      "slug": "adolf-sutro-1830-1898",
+      "title": "Adolf Sutro . 1830-1898",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/adolf-sutro-1830-1898-400w.jpg"
+    },
+    {
+      "slug": "baker-beach-1935",
+      "title": "Baker Beach . 1935",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/baker-beach-1935-400w.jpg"
+    },
+    {
+      "slug": "cliff-house-1899",
+      "title": "Cliff House . 1899",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/cliff-house-1899-400w.jpg"
+    },
+    {
+      "slug": "emperor-norton-1818-1880",
+      "title": "Emperor Norton . 1818 - 1880",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "available",
+      "image": "https://images.bernardbolter.com/emperor-norton-1818-1880-400w.jpg"
+    },
+    {
+      "slug": "alcatraz-1938",
+      "title": "Alcatraz . 1938",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/alcatraz-1938-400w.jpg"
+    },
+    {
+      "slug": "san-francisco-city-1906",
+      "title": "San Francisco City 1906",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/san-francisco-city-1906-400w.jpg"
+    },
+    {
+      "slug": "north-beach-1856",
+      "title": "North Beach . 1856",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/north-beach-1856-400w.jpg"
+    },
+    {
+      "slug": "cliff-house-1901",
+      "title": "Cliff House . 1901",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/cliff-house-1901-400w.jpg"
+    },
+    {
+      "slug": "candlestick-park-1956",
+      "title": "Candlestick Park . 1956",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/candlestick-park-1956-400w.jpg"
+    },
+    {
+      "slug": "dennewitzstrasse-1905",
+      "title": "Dennewitzstrasse . 1905",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/dennewitzstrasse-1905-400w.jpg"
+    },
+    {
+      "slug": "spittlemarkt-1909",
+      "title": "Spittlemarkt . 1909",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/spittlemarkt-1909-400w.jpg"
+    },
+    {
+      "slug": "alexanderplatz-1903",
+      "title": "Alexanderplatz . 1903",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/alexanderplatz-1903-400w.jpg"
+    },
+    {
+      "slug": "hallesches-tor-1894",
+      "title": "Hallesches Tor . 1894",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": {
+        "year": "1894",
+        "yearFrom": 1894,
+        "yearTo": 1894,
+        "precision": "exact-year"
+      },
+      "place": {
+        "lat": 52.498,
+        "lng": 13.3911
+      },
+      "neighbourhood": {
+        "slug": "kreuzberg",
+        "name": "Kreuzberg",
+        "city": "berlin"
+      },
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/hallesches-tor-1894-400w.jpg"
+    },
+    {
+      "slug": "judah-street-1903",
+      "title": "Judah Street . 1903",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/judah-street-1903-400w.jpg"
+    },
+    {
+      "slug": "cliff-house-1902",
+      "title": "Cliff House . 1902",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/cliff-house-1902-400w.jpg"
+    },
+    {
+      "slug": "city-hall-1906",
+      "title": "City Hall . 1906",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/city-hall-1906-400w.jpg"
+    },
+    {
+      "slug": "yerba-buena-1936",
+      "title": "Yerba Buena . 1936",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/yerba-buena-1936-400w.jpg"
+    },
+    {
+      "slug": "waterfront-1950",
+      "title": "Waterfront . 1950",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/waterfront-1950-400w.jpg"
+    },
+    {
+      "slug": "twin-peaks-1882",
+      "title": "Twin Peaks . 1882",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/twin-peaks-1882-400w.jpg"
+    },
+    {
+      "slug": "ferry-building-1875",
+      "title": "Ferry Building . 1875",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/ferry-building-1875-400w.jpg"
+    },
+    {
+      "slug": "west-portal-1920",
+      "title": "West Portal . 1920",
+      "series": "a-colorful-history",
+      "paintingYear": 2015,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/west-portal-1920-400w.jpg"
+    },
+    {
+      "slug": "union-rally-1861",
+      "title": "Union Rally . 1861",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/union-rally-1861-400w.jpg"
+    },
+    {
+      "slug": "portsmouth-square-1851",
+      "title": "Portsmouth Square . 1851",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/portsmouth-square-1851-400w.jpg"
+    },
+    {
+      "slug": "south-park-1865",
+      "title": "South Park . 1865",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/south-park-1865-400w.jpg"
+    },
+    {
+      "slug": "lombard-street-1922",
+      "title": "Lombard Street . 1922",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/lombard-street-1922-v2-400w.jpg"
+    },
+    {
+      "slug": "powell-street-1895",
+      "title": "Powell Street . 1895",
+      "series": "a-colorful-history",
+      "paintingYear": 2018,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/powell-street-1895-v2-400w.jpg"
+    },
+    {
+      "slug": "market-street-1906",
+      "title": "Market Street . 1906",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/market-street-1906-400w.jpg"
+    },
+    {
+      "slug": "grant-street-1906",
+      "title": "Grant Street . 1906",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/grant-street-1906-400w.jpg"
+    },
+    {
+      "slug": "golden-gate-bridge-1935",
+      "title": "Golden Gate Bridge . 1935",
+      "series": "a-colorful-history",
+      "paintingYear": 2016,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/golden-gate-bridge-1935-v2-400w.jpg"
+    },
+    {
+      "slug": "telegraph-hill-1868",
+      "title": "Telegraph Hill .1868",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": null,
+      "neighbourhood": null,
+      "saleStatus": "not-for-sale",
+      "image": "https://images.bernardbolter.com/telegraph-hill-1868-400w.jpg"
+    },
+    {
+      "slug": "cliff-house-1863",
+      "title": "Cliff House . 1863",
+      "series": "a-colorful-history",
+      "paintingYear": 2014,
+      "photographYear": null,
+      "place": {
+        "lat": 37.7769,
+        "lng": -122.513
+      },
+      "neighbourhood": null,
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/cliff-house-1863-400w.jpg"
+    },
+    {
+      "slug": "brandenburger-tor-1899",
+      "title": "Brandenburger Tor. 1899",
+      "series": "a-colorful-history",
+      "paintingYear": 2017,
+      "photographYear": {
+        "year": "c. 1899",
+        "yearFrom": 1899,
+        "yearTo": 1899,
+        "precision": "circa"
+      },
+      "place": {
+        "lat": 52.5163,
+        "lng": 13.3777
+      },
+      "neighbourhood": {
+        "slug": "mitte",
+        "name": "Mitte",
+        "city": "berlin"
+      },
+      "saleStatus": "sold",
+      "image": "https://images.bernardbolter.com/brandenburger-tor-1899-400w.jpg"
+    }
+  ]
+}

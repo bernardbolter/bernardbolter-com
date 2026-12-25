@@ -1,0 +1,93 @@
+{
+  "locale": "en",
+  "photographs": [
+    {
+      "id": 19,
+      "title": "Brandenburger Tor, Berlin, 1899",
+      "year": "c. 1899",
+      "yearFrom": 1899,
+      "yearTo": 1899,
+      "precision": "circa",
+      "place": {
+        "lat": 52.5163,
+        "lng": 13.3777
+      },
+      "neighbourhood": {
+        "slug": "mitte",
+        "name": "Mitte",
+        "city": "berlin"
+      },
+      "image": "https://images.bernardbolter.com/source-photo-19-web-400w.jpg",
+      "captureTechnology": "Dry plate",
+      "captureNote": null,
+      "credit": "Lévy & Fils (L.L.), Paris — attributed, Brandenburger Tor, Berlin, 1899, c. 1899. public-domain.",
+      "canBePainted": false
+    },
+    {
+      "id": 17,
+      "title": "Hallesches Tor, Berlin, 1901",
+      "year": "1901",
+      "yearFrom": 1901,
+      "yearTo": 1901,
+      "precision": "exact-year",
+      "place": {
+        "lat": 52.49776,
+        "lng": 13.391969
+      },
+      "neighbourhood": {
+        "slug": "kreuzberg",
+        "name": "Kreuzberg",
+        "city": "berlin"
+      },
+      "image": "https://images.bernardbolter.com/source-photo-17-web-400w.jpg",
+      "captureTechnology": "Dry plate",
+      "captureNote": null,
+      "credit": "Waldemar Titzenthaler, Hallesches Tor, Berlin, 1901, 1901. public-domain.",
+      "canBePainted": false
+    },
+    {
+      "id": 4,
+      "title": "Hallesches Tor, Berlin, 1894",
+      "year": "1894",
+      "yearFrom": 1894,
+      "yearTo": 1894,
+      "precision": "exact-year",
+      "place": {
+        "lat": 52.498,
+        "lng": 13.3911
+      },
+      "neighbourhood": {
+        "slug": "kreuzberg",
+        "name": "Kreuzberg",
+        "city": "berlin"
+      },
+      "image": "https://images.bernardbolter.com/source-photo-4-web-400w.jpg",
+      "captureTechnology": "Dry plate",
+      "captureNote": null,
+      "credit": "Robert Prager, Hallesches Tor, Berlin, 1894, 1894. Berlinische Galerie. public-domain.",
+      "canBePainted": true
+    },
+    {
+      "id": 3,
+      "title": "Berlin, Schloss, Schlossfreiheit und Schlossbruecke, Foto von Albert Schwartz, 1860.jpg",
+      "year": "c. 1860",
+      "yearFrom": 1860,
+      "yearTo": 1860,
+      "precision": "circa",
+      "place": {
+        "lat": 52.5174,
+        "lng": 13.4022
+      },
+      "neighbourhood": {
+        "slug": "mitte",
+        "name": "Mitte",
+        "city": "berlin"
+      },
+      "image": "https://images.bernardbolter.com/source-photo-3-web-400w.jpg",
+      "captureTechnology": "Wet plate collodion",
+      "captureNote": null,
+      "credit": "Friedrich Albert Schwartz, Berlin, Schloss, Schlossfreiheit und Schlossbruecke, Foto von Albert Schwartz, 1860.jpg, c. 1860. public-domain.",
+      "canBePainted": true
+    }
+  ]
+}
